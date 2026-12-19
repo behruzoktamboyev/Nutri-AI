@@ -79,7 +79,7 @@ class ApiPlanRepository implements PlanRepository {
     required MealPlan plan,
     required String itemId,
   }) async {
-    PlannedMealSource? current;
+    PlanMealSource? current;
     for (final day in plan.days) {
       for (final item in day.items) {
         if (item.id == itemId) {

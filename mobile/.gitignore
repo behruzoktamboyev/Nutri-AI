@@ -33,6 +33,9 @@ migrate_working_dir/
 /build/
 /coverage/
 
+# Local build toolchain copy (see android/local.properties)
+/.local-sdk/
+
 # Symbolication related
 app.*.symbols
 
