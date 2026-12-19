@@ -1,6 +1,6 @@
 from datetime import date
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Body, Depends
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
@@ -94,6 +94,14 @@ def _serialize_plan(db: Session, plan: MealPlan) -> MealPlanOut:
                     scaled_ingredients=scaled_ings,
                 )
             )
+        grouped: dict[str, list[MealPlanItemOut]] = {
+            "nonushta": [],
+            "tushlik": [],
+            "kechki_ovqat": [],
+            "tamaddi": [],
+        }
+        for item_out in items_out:
+            grouped.setdefault(item_out.meal_slot, []).append(item_out)
         days_out.append(
             MealPlanDayOut(
                 id=day.id,
@@ -104,6 +112,7 @@ def _serialize_plan(db: Session, plan: MealPlan) -> MealPlanOut:
                 total_fat_g=day.total_fat_g,
                 total_carbs_g=day.total_carbs_g,
                 items=items_out,
+                grouped_meals=grouped,
             )
         )
 
@@ -151,7 +160,7 @@ def _get_owned_plan(db: Session, plan_id: int, user_id: int) -> MealPlan:
     responses=error_responses(401, 403, 422),
 )
 def generate_meal_plan(
-    payload: MealPlanGenerateIn,
+    payload: MealPlanGenerateIn = Body(default_factory=MealPlanGenerateIn),
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
     settings: Settings = Depends(get_settings),

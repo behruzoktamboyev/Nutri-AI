@@ -25,8 +25,8 @@ from app.api.routes.system import system_router
 from app.core.config import Settings, get_settings
 from app.core.errors import ErrorCode, ErrorResponse, register_exception_handlers
 from app.db.base import Base
+from app.db.migrations import run_db_migrations
 from app.db.models import seed_platform_defaults
-from app.db.schema_sync import ensure_schema_columns
 from app.db.seed_data import seed_uzbek_catalog_and_demo_users
 from app.db.seed_diet import seed_demo_onboarding, seed_diet_tables
 from app.db.seed_marketplace import seed_marketplace_and_subscriptions
@@ -35,9 +35,8 @@ from app.db.session import SessionLocal, engine
 
 
 def init_database(settings: Settings) -> None:
-    """Create missing tables, apply additive schema checks, and seed idempotent data."""
-    Base.metadata.create_all(bind=engine)
-    ensure_schema_columns(engine)
+    """Run Alembic schema migrations and seed idempotent baseline data."""
+    run_db_migrations(engine)
     with SessionLocal() as db:
         seed_platform_defaults(db, settings)
         seed_uzbek_catalog_and_demo_users(db, settings)

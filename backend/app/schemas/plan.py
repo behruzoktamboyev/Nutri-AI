@@ -76,6 +76,7 @@ class MealPlanDayOut(BaseModel):
     total_fat_g: float
     total_carbs_g: float
     items: list[MealPlanItemOut]
+    grouped_meals: dict[str, list[MealPlanItemOut]] = Field(default_factory=dict)
 
 
 class GroceryListItemOut(BaseModel):

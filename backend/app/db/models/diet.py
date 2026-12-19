@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from sqlalchemy import JSON, Boolean, DateTime, Float, ForeignKey, Integer, String, Text
+from sqlalchemy import JSON, Boolean, DateTime, Float, ForeignKey, Index, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base, TimestampMixin
@@ -142,6 +142,9 @@ class DietAssignment(TimestampMixin, Base):
     """Deterministic assignment result; old rows are archived with superseded_at."""
 
     __tablename__ = "diet_assignments"
+    __table_args__ = (
+        Index("ix_diet_assignments_user_active", "user_id", "active"),
+    )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     user_id: Mapped[int] = mapped_column(

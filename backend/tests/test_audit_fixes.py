@@ -8,6 +8,7 @@ import yaml
 from app.core.config import Settings
 from app.core.rate_limit import rate_limiter
 from app.db.base import utc_now
+from app.db.migrations import run_db_migrations
 from app.db.models.diet import (
     DietTable,
     DietTableSlotRule,
@@ -16,7 +17,7 @@ from app.db.models.diet import (
     UserMedicalCondition,
 )
 from app.db.models.profile import UserProfile
-from app.db.schema_sync import ensure_schema_columns
+from app.db.models.dish import Dish
 from app.db.seed_data import seed_uzbek_catalog_and_demo_users
 from app.db.seed_diet import seed_diet_tables
 from app.db.session import SessionLocal
@@ -110,7 +111,7 @@ def test_openapi_security_schemes_and_new_routes() -> None:
         assert path in schema["paths"], f"Missing OpenAPI route: {path}"
 
 
-def test_startup_schema_check_adds_extended_health_columns_to_existing_db(tmp_path: Path) -> None:
+def test_alembic_adds_health_columns_and_active_assignment_index(tmp_path: Path) -> None:
     db_file = tmp_path / "legacy_upgrade.db"
     legacy_engine = create_engine(f"sqlite:///{db_file}", future=True)
     with legacy_engine.begin() as conn:
@@ -123,11 +124,21 @@ def test_startup_schema_check_adds_extended_health_columns_to_existing_db(tmp_pa
                 "age INTEGER NOT NULL DEFAULT 30)"
             )
         )
-    ensure_schema_columns(legacy_engine)
-    # Must be idempotent when called repeatedly
-    ensure_schema_columns(legacy_engine)
+        conn.execute(
+            text(
+                "CREATE TABLE diet_assignments ("
+                "id INTEGER PRIMARY KEY AUTOINCREMENT, "
+                "user_id INTEGER NOT NULL, "
+                "primary_table_id INTEGER NOT NULL, "
+                "active BOOLEAN NOT NULL DEFAULT 1)"
+            )
+        )
+    run_db_migrations(legacy_engine)
+    run_db_migrations(legacy_engine)
     cols = {c["name"] for c in inspect(legacy_engine).get_columns("user_profiles")}
     assert {"health_conditions", "medications", "health_notes"}.issubset(cols)
+    indexes = {idx["name"] for idx in inspect(legacy_engine).get_indexes("diet_assignments")}
+    assert "ix_diet_assignments_user_active" in indexes
 
 
 def test_legacy_profile_persists_extended_health_fields() -> None:
@@ -552,3 +563,121 @@ def test_chat_context_safety_filter_rate_limit_and_demo_security() -> None:
             assert third_demo.status_code == 429
             assert third_demo.json()["error_code"] == "RATE_LIMITED"
         rate_limiter.reset()
+
+
+def test_meal_plan_grouped_slots_empty_body_and_forbidden_rejection() -> None:
+    from app.adapters.llm import MealPlanGenerationResult, PlannedMealSlot
+
+    with TestClient(app) as client:
+        free_h = _login(client, "free@nutriai.uz")
+
+        # Empty-body POST /meal-plans/generate uses profile & diet assignment defaults
+        gen_res = client.post("/api/v1/meal-plans/generate", headers=free_h)
+        assert gen_res.status_code == 201, gen_res.text
+        plan = gen_res.json()
+        day0 = plan["days"][0]
+        assert "grouped_meals" in day0
+        grouped = day0["grouped_meals"]
+        assert set(grouped.keys()) == {"nonushta", "tushlik", "kechki_ovqat", "tamaddi"}
+        assert len(grouped["nonushta"]) == 1
+        assert len(grouped["tushlik"]) == 1
+        assert len(grouped["kechki_ovqat"]) == 1
+
+        # GET /active preserves clean grouping
+        active = client.get("/api/v1/meal-plans/active", headers=free_h).json()
+        assert active["days"][0]["grouped_meals"]["nonushta"] == day0["grouped_meals"]["nonushta"]
+
+        with SessionLocal() as db:
+            nut_dish = db.scalar(select(Dish).where(Dish.slug == "yong-oq-orik-gazak"))
+            palov_dish = db.scalar(select(Dish).where(Dish.slug == "choyxona-palov"))
+            assert nut_dish is not None and palov_dish is not None
+            nut_id, palov_id = nut_dish.id, palov_dish.id
+
+        # Simulate unsafe LLM returning nut-allergen dish, table-banned palov, and duplicate breakfast
+        class FakeUnsafePlanner:
+            provider_name = "deepseek"
+
+            def generate_plan(self, request):
+                return MealPlanGenerationResult(
+                    provider="deepseek",
+                    items=(
+                        PlannedMealSlot(1, "nonushta", nut_id, 180),
+                        PlannedMealSlot(1, "nonushta", palov_id, 200),
+                        PlannedMealSlot(1, "tushlik", palov_id, 300),
+                        PlannedMealSlot(1, "kechki_ovqat", palov_id, 250),
+                    ),
+                )
+
+        with patch("app.services.meal_planner.get_llm_planner", return_value=FakeUnsafePlanner()):
+            safe_res = client.post("/api/v1/meal-plans/generate", headers=free_h, json={})
+            assert safe_res.status_code == 201
+            safe_day = safe_res.json()["days"][0]
+            dish_ids = {it["dish_id"] for it in safe_day["items"]}
+            assert nut_id not in dish_ids
+            assert palov_id not in dish_ids
+            assert len(safe_day["grouped_meals"]["nonushta"]) == 1
+
+        # Manual swap to forbidden dish returns 422 VALIDATION_ERROR
+        item_id = safe_day["items"][0]["id"]
+        bad_swap = client.post(
+            f"/api/v1/meal-plans/{safe_res.json()['id']}/items/{item_id}/swap",
+            headers=free_h,
+            json={"preferred_dish_id": nut_id},
+        )
+        assert bad_swap.status_code == 422
+        assert bad_swap.json()["error_code"] == "VALIDATION_ERROR"
+
+
+def test_subscription_hides_photo_ai_and_exercise_fields_removed() -> None:
+    with TestClient(app) as client:
+        plans = client.get("/api/v1/subscriptions/plans").json()["plans"]
+        premium = next(p for p in plans if p["tier"] == "premium")
+        assert all("foto ai" not in f.lower() for f in premium["features_uz"])
+
+        # Dormant PHOTO-01 route still exists on backend
+        prem_h = _login(client, "premium@nutriai.uz")
+        assert client.get("/api/v1/photo-analyses", headers=prem_h).status_code == 200
+
+        # Legacy PUT /profile works without activity_level; onboarding accepts schedule_pattern & strips exercise_*
+        reg = client.post(
+            "/api/v1/auth/register",
+            json={"email": "no_exercise@nutriai.uz", "password": "Password123", "full_name": "Sarvar"},
+        )
+        h = {"Authorization": f"Bearer {reg.json()['access_token']}"}
+        prof_res = client.put(
+            "/api/v1/profile",
+            headers=h,
+            json={
+                "age": 29,
+                "gender": "male",
+                "height_cm": 175.0,
+                "current_weight_kg": 78.0,
+                "target_weight_kg": 73.0,
+                "goal": "lose",
+            },
+        )
+        assert prof_res.status_code == 200
+
+        sched_res = client.put(
+            "/api/v1/onboarding/step/schedule",
+            headers=h,
+            json={
+                "data": {
+                    "wake_time": "07:00",
+                    "sleep_time": "23:00",
+                    "schedule_pattern": "standard_day",
+                    "occupation": "office",
+                    "meals_per_day": 4,
+                    "caffeine": "moderate",
+                    "smoking": "no",
+                    "alcohol": "no",
+                    "exercise_days": 3,
+                    "exercise_time": "18:00",
+                }
+            },
+        )
+        assert sched_res.status_code == 200
+        saved_sched = sched_res.json()["data"]["schedule"]
+        assert "exercise_days" not in saved_sched
+        assert "exercise_time" not in saved_sched
+        assert saved_sched["caffeine"] == "moderate"

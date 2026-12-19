@@ -1993,7 +1993,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/MealPlanGenerateIn'
-        required: true
       responses:
         '201':
           description: Successful Response
@@ -10833,6 +10832,13 @@ components:
             $ref: '#/components/schemas/MealPlanItemOut'
           type: array
           title: Items
+        grouped_meals:
+          additionalProperties:
+            items:
+              $ref: '#/components/schemas/MealPlanItemOut'
+            type: array
+          type: object
+          title: Grouped Meals
       type: object
       required:
       - id
@@ -12525,6 +12531,7 @@ components:
           title: Target Weight Kg
         activity_level:
           $ref: '#/components/schemas/ActivityLevel'
+          default: moderate
         goal:
           $ref: '#/components/schemas/NutritionGoal'
         meals_per_day:
@@ -12597,7 +12604,6 @@ components:
       - height_cm
       - current_weight_kg
       - target_weight_kg
-      - activity_level
       - goal
       title: ProfileUpsertIn
       description: Onboarding biometrics and lifestyle preferences (metric units).

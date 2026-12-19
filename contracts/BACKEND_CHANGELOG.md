@@ -2,6 +2,15 @@
 
 Append-only log (**newest entry at the top**) documenting every API change for the Flutter frontend agent.
 
+## 2026-12-19 — Alembic migrations, Meal Plan grouping & constraints, Subscription copy cleanup
+- Endpoint(s): `POST /api/v1/meal-plans/generate`, `GET /api/v1/meal-plans/active`, `POST /api/v1/meal-plans/{plan_id}/days/{day_index}/regenerate`, `POST /api/v1/meal-plans/{plan_id}/items/{item_id}/swap`, `GET /api/v1/subscriptions/plans`, `PUT /api/v1/profile`, `PUT /api/v1/onboarding/step/{step_key}`
+- Key changes:
+  - Added Alembic migration configuration (`backend/alembic.ini`, `backend/alembic/`, `0001_baseline_health`) with composite index `ix_diet_assignments_user_active` and idempotent startup execution (`run_db_migrations`).
+  - `MealPlanDayOut` now includes `grouped_meals` (`nonushta`, `tushlik`, `kechki_ovqat`, `tamaddi`) alongside `items` with deduplicated primary slots, empty-body `{}` support on `POST /meal-plans/generate` using `UserProfile`/`DietAssignment` defaults, and server-side rejection of allergen/disliked/table-forbidden dishes across generate/regenerate/swap.
+  - Removed `Foto AI` from `GET /api/v1/subscriptions/plans` Premium copy while preserving `/api/v1/photo-analyses/*` dormant on backend; removed exercise intake fields and sport copy while keeping optional `activity_level` default (`moderate`).
+- Auth / Errors: `403 PREMIUM_REQUIRED`, `422 VALIDATION_ERROR` on swapping to a forbidden dish
+- BREAKING: None (additive `grouped_meals` field on `MealPlanDayOut`)
+
 ## 2026-12-19 — Audit fixes: contracts, Alembic, validation, provenance seeding, Kundalik & Chat safety
 - Endpoint(s): `PUT/GET /api/v1/profile`, `PUT /api/v1/onboarding/step/{step_key}`, `POST /api/v1/onboarding/complete`, `PATCH /api/v1/profile/diet-inputs`, `GET /api/v1/conditions`, `POST/PATCH /api/v1/admin/conditions*`, `PATCH/POST /api/v1/admin/diet-tables/{table_id}*`, `GET /api/v1/kundalik*`, `POST /api/v1/chat/message`, `GET /api/v1/auth/demo-accounts`
 - Key changes:

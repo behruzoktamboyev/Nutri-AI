@@ -67,7 +67,6 @@ def get_subscription_plans(
                 features_uz=[
                     "To'liq 7 kunlik AI shaxsiy ratsionlar",
                     "Cheksiz taom almashtirish va kunni qayta tuzish",
-                    "Taom suratini AI tahlil qilish (Foto AI)",
                     "Avtomatik aqlli xarid ro'yxati",
                     "Oila rejimi (porsiya va masalliq masshtablash)",
                 ],

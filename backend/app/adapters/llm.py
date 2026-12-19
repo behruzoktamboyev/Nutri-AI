@@ -186,6 +186,7 @@ class DeepSeekLLMPlannerProvider:
                 raw_items = parsed.get("items", [])
 
                 validated: list[PlannedMealSlot] = []
+                seen_primary_slots: set[tuple[int, str]] = set()
                 for item in raw_items:
                     dish_id = int(item["dish_id"])
                     day_index = int(item["day_index"])
@@ -197,6 +198,10 @@ class DeepSeekLLMPlannerProvider:
                         continue
                     if meal_slot not in slots_order:
                         continue
+                    if meal_slot in ("nonushta", "tushlik", "kechki_ovqat"):
+                        if (day_index, meal_slot) in seen_primary_slots:
+                            continue
+                        seen_primary_slots.add((day_index, meal_slot))
                     validated.append(
                         PlannedMealSlot(
                             day_index=day_index,

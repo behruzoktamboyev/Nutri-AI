@@ -305,7 +305,7 @@ def _validate_step(
                 status_code=422,
                 details={"field": "activity_level"},
             )
-        shift_type = payload.get("shift_type")
+        shift_type = payload.get("shift_type") or payload.get("schedule_pattern")
         if shift_type not in (None, "") and str(shift_type) not in SHIFT_TYPES:
             raise AppError(
                 ErrorCode.VALIDATION_ERROR,
@@ -330,7 +330,11 @@ def _validate_step(
                 status_code=422,
                 details={"field": "sleep_time"},
             )
-        pref_windows = payload.get("preferred_meal_windows") or payload.get("preferred_windows")
+        pref_windows = (
+            payload.get("preferred_meal_windows")
+            or payload.get("preferred_windows")
+            or payload.get("meal_windows")
+        )
         if pref_windows is not None:
             if not isinstance(pref_windows, dict):
                 raise AppError(
@@ -639,7 +643,12 @@ def save_onboarding_step(
     if step_key == "medical":
         current = _merge_medical_step(current, payload)
     else:
-        current.update(payload)
+        cleaned = {
+            k: v
+            for k, v in payload.items()
+            if k not in ("exercise_days", "exercise_time", "exercise_type", "workout_days")
+        }
+        current.update(cleaned)
     data[step_key] = current
     _validate_cross_step_age(data)
     row.data = data
@@ -675,9 +684,11 @@ def onboarding_missing(
                 if step_data.get(field) in (None, ""):
                     fields.append(field)
         elif step == "schedule":
-            for field in ("wake_time", "sleep_time", "shift_type", "occupation", "meals_per_day"):
+            for field in ("wake_time", "sleep_time", "occupation", "meals_per_day"):
                 if step_data.get(field) in (None, ""):
                     fields.append(field)
+            if step_data.get("shift_type") in (None, "") and step_data.get("schedule_pattern") in (None, ""):
+                fields.append("shift_type")
         elif step == "medical":
             if "conditions" not in step_data and not step_data.get("no_conditions"):
                 fields.append("conditions")
@@ -1117,23 +1128,28 @@ def evaluate_assignment(
         meal_count = inputs["meals_per_day"]
 
     sched = inputs["schedule"]
+    shift_value = str(sched.get("shift_type") or sched.get("schedule_pattern") or "standard_day")
     windows = compute_meal_windows(
         wake_time=sched.get("wake_time"),
         sleep_time=sched.get("sleep_time"),
-        shift_type=str(sched.get("shift_type") or "standard_day"),
+        shift_type=shift_value,
         meal_count=meal_count,
         work_start=sched.get("work_start"),
         work_end=sched.get("work_end"),
-        preferred_windows=sched.get("preferred_meal_windows") or sched.get("preferred_windows"),
+        preferred_windows=(
+            sched.get("preferred_meal_windows")
+            or sched.get("preferred_windows")
+            or sched.get("meal_windows")
+        ),
     )
-    if str(sched.get("shift_type") or "").endswith("shift"):
+    if shift_value.endswith("shift"):
         work_note = (
             f" ({sched['work_start']}–{sched['work_end']} ish smenasi)"
             if sched.get("work_start") and sched.get("work_end")
             else ""
         )
         reasons.append(
-            f"Kundalik rejim ({sched.get('shift_type')}){work_note} asosida ovqat vaqtlari "
+            f"Kundalik rejim ({shift_value}){work_note} asosida ovqat vaqtlari "
             f"{sched.get('wake_time') or '07:00'}–{sched.get('sleep_time') or '23:00'} uyqu davriga moslashtirildi."
         )
     targets = {

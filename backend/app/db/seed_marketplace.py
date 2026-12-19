@@ -124,7 +124,7 @@ SEED_KITCHENS: tuple[dict[str, object], ...] = (
     {
         "slug": "jayhun-gril-balans",
         "name_uz": "Jayhun Gril va Balans",
-        "description_uz": "Amudaryo balig'i, yog'siz gril go'shtlar va sportchilar uchun yuqori oqsilli taomlar.",
+        "description_uz": "Amudaryo balig'i, yog'siz gril go'shtlar va yuqori oqsilli parhez taomlar.",
         "address_uz": "Urganch sh., Pahlavon Mahmud ko'chasi 52",
         "zone_slugs": ["urganch-markaz", "gaybu-janubiy"],
         "working_hours": "10:00-23:00",

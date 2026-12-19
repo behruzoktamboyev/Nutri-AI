@@ -5,15 +5,32 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
 from app.adapters.llm import (
+    SLOTS_BY_MEALS_COUNT,
     MealCandidateInput,
     MealPlanGenerationRequest,
     get_llm_planner,
 )
 from app.core.config import Settings
+from app.core.errors import AppError, ErrorCode
 from app.core.uzbek import normalize_uzbek_latin
+from app.db.models.diet import (
+    DietAssignment,
+    DietTableSlotRule,
+    OnboardingProfile,
+    UserAllergy,
+    UserDislikedFood,
+)
 from app.db.models.dish import Dish, DishVariant
 from app.db.models.plan import GroceryListItem, MealPlan, MealPlanDay, MealPlanItem
 from app.db.models.profile import UserProfile
+from app.services.diet_engine import _ALLERGY_ALIASES, _term_matches
+
+_CANONICAL_SLOT_RANK = {
+    "nonushta": 0,
+    "tushlik": 1,
+    "kechki_ovqat": 2,
+    "tamaddi": 3,
+}
 
 
 @dataclass(slots=True)
@@ -58,6 +75,172 @@ class _WorkingMealItem:
         return round(self.carbs_per_100g * self.weight_g / 100.0, 1)
 
 
+@dataclass(slots=True)
+class _PlanConstraints:
+    allergies: set[str]
+    dislikes: set[str]
+    restrictions: set[str]
+    forbidden_dish_ids: set[int]
+    forbidden_ingredient_ids: set[int]
+    forbidden_names: set[str]
+    target_kcal: int
+    target_protein_g: int
+    target_fat_g: int
+    target_carbs_g: int
+    meals_per_day: int
+    goal: str
+    budget_level: str
+
+
+def _resolve_plan_constraints(
+    db: Session,
+    user_id: int,
+    profile: UserProfile | None,
+) -> _PlanConstraints:
+    onboarding = db.scalar(
+        select(OnboardingProfile).where(OnboardingProfile.user_id == user_id)
+    )
+    assignment = db.scalar(
+        select(DietAssignment)
+        .where(DietAssignment.user_id == user_id, DietAssignment.active.is_(True))
+        .order_by(DietAssignment.id.desc())
+        .limit(1)
+    )
+
+    allergies: set[str] = set()
+    if profile and profile.allergies:
+        allergies.update(normalize_uzbek_latin(a) for a in profile.allergies if a.strip())
+    for row in db.scalars(select(UserAllergy).where(UserAllergy.user_id == user_id)).all():
+        for raw in (row.allergen_slug, row.allergen_name_uz):
+            norm = normalize_uzbek_latin(raw or "")
+            if norm:
+                allergies.add(norm)
+    if onboarding and isinstance(onboarding.data, dict):
+        prefs = onboarding.data.get("preferences") or {}
+        if isinstance(prefs, dict):
+            for item in prefs.get("allergies") or []:
+                if isinstance(item, str) and item.strip():
+                    allergies.add(normalize_uzbek_latin(item))
+                elif isinstance(item, dict):
+                    for k in ("slug", "name_uz", "name"):
+                        if item.get(k):
+                            allergies.add(normalize_uzbek_latin(str(item[k])))
+
+    # Expand Uzbek allergy aliases (e.g. yong'oq -> yongoq, yeryongoq, findiq)
+    expanded_allergies = set(allergies)
+    for key in list(allergies):
+        for alias in _ALLERGY_ALIASES.get(key, []):
+            expanded_allergies.add(normalize_uzbek_latin(alias))
+    allergies = {a for a in expanded_allergies if a}
+
+    dislikes: set[str] = set()
+    if profile and profile.disliked_foods:
+        dislikes.update(normalize_uzbek_latin(d) for d in profile.disliked_foods if d.strip())
+    for row in db.scalars(select(UserDislikedFood).where(UserDislikedFood.user_id == user_id)).all():
+        norm = normalize_uzbek_latin(row.food_name_uz or "")
+        if norm:
+            dislikes.add(norm)
+
+    restrictions = {
+        normalize_uzbek_latin(r)
+        for r in (profile.dietary_restrictions if profile and profile.dietary_restrictions else ())
+        if r.strip()
+    }
+
+    forbidden_dish_ids: set[int] = set()
+    forbidden_ingredient_ids: set[int] = set()
+    forbidden_names: set[str] = set()
+    if assignment is not None:
+        table_ids = [assignment.primary_table_id, *(assignment.secondary_table_ids or ())]
+        avoid_rules = db.scalars(
+            select(DietTableSlotRule).where(
+                DietTableSlotRule.diet_table_id.in_(table_ids),
+                DietTableSlotRule.rule_type == "avoid",
+            )
+        ).all()
+        for rule in avoid_rules:
+            if rule.dish_id is not None:
+                forbidden_dish_ids.add(rule.dish_id)
+            if rule.ingredient_id is not None:
+                forbidden_ingredient_ids.add(rule.ingredient_id)
+            norm = normalize_uzbek_latin(rule.food_name_uz or "")
+            if norm:
+                forbidden_names.add(norm)
+
+    assigned_targets = assignment.computed_targets if (assignment and assignment.computed_targets) else {}
+    target_kcal = (
+        (profile.manual_target_kcal if profile and profile.manual_target_kcal else None)
+        or (profile.calculated_target_kcal if profile else None)
+        or int(assigned_targets.get("target_kcal") or 2000)
+    )
+    target_protein_g = (
+        (profile.manual_protein_g if profile and profile.manual_protein_g else None)
+        or (profile.calculated_protein_g if profile else None)
+        or int(assigned_targets.get("protein_g") or 110)
+    )
+    target_fat_g = (
+        (profile.manual_fat_g if profile and profile.manual_fat_g else None)
+        or (profile.calculated_fat_g if profile else None)
+        or int(assigned_targets.get("fat_g") or 60)
+    )
+    target_carbs_g = (
+        (profile.manual_carbs_g if profile and profile.manual_carbs_g else None)
+        or (profile.calculated_carbs_g if profile else None)
+        or int(assigned_targets.get("carbs_g") or 240)
+    )
+    meals_per_day = (
+        profile.meals_per_day
+        if profile is not None
+        else int(assigned_targets.get("meal_count") or 3)
+    )
+    return _PlanConstraints(
+        allergies=allergies,
+        dislikes=dislikes,
+        restrictions=restrictions,
+        forbidden_dish_ids=forbidden_dish_ids,
+        forbidden_ingredient_ids=forbidden_ingredient_ids,
+        forbidden_names=forbidden_names,
+        target_kcal=int(target_kcal),
+        target_protein_g=int(target_protein_g),
+        target_fat_g=int(target_fat_g),
+        target_carbs_g=int(target_carbs_g),
+        meals_per_day=max(2, min(6, int(meals_per_day))),
+        goal=profile.goal if profile else "maintain",
+        budget_level=profile.budget_level if profile else "standard",
+    )
+
+
+def _is_dish_forbidden(dish: Dish, constraints: _PlanConstraints) -> bool:
+    if dish.id in constraints.forbidden_dish_ids:
+        return True
+    dish_allergens = {normalize_uzbek_latin(a) for a in (dish.allergens or [])}
+    if constraints.allergies & dish_allergens:
+        return True
+    if "laktozasiz" in constraints.restrictions and "sut" in dish_allergens:
+        return True
+    if "glutensiz" in constraints.restrictions and "gluten" in dish_allergens:
+        return True
+
+    for ing in dish.ingredients or []:
+        if ing.ingredient_id and ing.ingredient_id in constraints.forbidden_ingredient_ids:
+            return True
+        ing_norm = normalize_uzbek_latin(ing.ingredient_name_uz or "")
+        if any(_term_matches(a, ing_norm) for a in constraints.allergies if a):
+            return True
+        if any(_term_matches(d, ing_norm) for d in constraints.dislikes if d):
+            return True
+
+    if any(
+        _term_matches(term, dish.name_normalized)
+        or _term_matches(term, dish.search_text_normalized)
+        for term in (*constraints.allergies, *constraints.dislikes, *constraints.forbidden_names)
+        if term
+    ):
+        return True
+
+    return False
+
+
 def _select_variant_for_mode(dish: Dish, mode: str) -> DishVariant | None:
     target_ctx = "home" if mode == "home_cook" else "restaurant"
     for v in dish.variants:
@@ -66,31 +249,21 @@ def _select_variant_for_mode(dish: Dish, mode: str) -> DishVariant | None:
     return dish.variants[0] if dish.variants else None
 
 
-def _filter_dishes_for_profile(
+def _filter_dishes_for_constraints(
     dishes: list[Dish],
-    profile: UserProfile | None,
+    constraints: _PlanConstraints,
 ) -> list[Dish]:
-    if profile is None:
-        return dishes
-
-    allergies = {normalize_uzbek_latin(a) for a in profile.allergies if a.strip()}
-    disliked = {normalize_uzbek_latin(d) for d in profile.disliked_foods if d.strip()}
-    restrictions = {normalize_uzbek_latin(r) for r in profile.dietary_restrictions if r.strip()}
-
-    filtered: list[Dish] = []
-    for dish in dishes:
-        dish_allergens = {normalize_uzbek_latin(a) for a in dish.allergens}
-        if allergies & dish_allergens:
-            continue
-        if any(term in dish.search_text_normalized for term in disliked if term):
-            continue
-        if "laktozasiz" in restrictions and "sut" in dish_allergens:
-            continue
-        if "glutensiz" in restrictions and "gluten" in dish_allergens:
-            continue
-        filtered.append(dish)
-
-    return filtered or dishes
+    filtered = [dish for dish in dishes if not _is_dish_forbidden(dish, constraints)]
+    if filtered:
+        return filtered
+    # Safety fallback: never return allergen/forbidden_dish_id dishes even if catalog is sparse
+    hard_safe = [
+        d
+        for d in dishes
+        if d.id not in constraints.forbidden_dish_ids
+        and not (constraints.allergies & {normalize_uzbek_latin(a) for a in (d.allergens or [])})
+    ]
+    return hard_safe or dishes
 
 
 def _scale_day_items_to_target(
@@ -110,17 +283,12 @@ def _scale_day_items_to_target(
         scaled = round(it.weight_g * ratio)
         it.weight_g = max(50, min(950, scaled))
 
-    # Fine-tune across up to 3 passes to stay strictly within ±5% (aiming for ±1%)
     for _ in range(3):
         current_total = sum(it.kcal for it in items)
         diff_kcal = target_kcal - current_total
         if abs(diff_kcal) <= max(15, int(target_kcal * 0.015)):
             break
-        adjustable = sorted(
-            items,
-            key=lambda x: x.kcal_per_100g,
-            reverse=True,
-        )
+        adjustable = sorted(items, key=lambda x: x.kcal_per_100g, reverse=True)
         for it in adjustable:
             if it.kcal_per_100g <= 0:
                 continue
@@ -134,7 +302,6 @@ def _scale_day_items_to_target(
 def _build_candidates(dishes: list[Dish]) -> tuple[MealCandidateInput, ...]:
     candidates: list[MealCandidateInput] = []
     for dish in dishes:
-        # Avoid pure low-calorie beverages as primary meal candidates
         if dish.category == "ichimlik" and dish.kcal_per_100g < 50:
             continue
         for slot in dish.meal_slots or ["tushlik"]:
@@ -151,6 +318,77 @@ def _build_candidates(dishes: list[Dish]) -> tuple[MealCandidateInput, ...]:
                 )
             )
     return tuple(candidates)
+
+
+def _normalize_day_working_items(
+    raw_items: list[_WorkingMealItem],
+    *,
+    eligible_dishes: list[Dish],
+    meals_per_day: int,
+    target_kcal: int,
+    default_mode: str,
+) -> list[_WorkingMealItem]:
+    """Ensure clean meal_slot grouping (unique primary slots, no duplicate breakfasts, valid safe dishes)."""
+    expected_slots = list(
+        SLOTS_BY_MEALS_COUNT.get(
+            meals_per_day,
+            ("nonushta", "tushlik", "kechki_ovqat", "tamaddi")[:meals_per_day],
+        )
+    )
+    selected: list[_WorkingMealItem] = []
+    used_dish_ids: set[int] = set()
+    used_primary_slots: set[str] = set()
+
+    # Keep valid non-duplicate items first
+    for wi in raw_items:
+        if wi.meal_slot in ("nonushta", "tushlik", "kechki_ovqat"):
+            if wi.meal_slot in used_primary_slots:
+                continue
+            used_primary_slots.add(wi.meal_slot)
+        if wi.dish.id in used_dish_ids and len(eligible_dishes) > len(used_dish_ids):
+            continue
+        used_dish_ids.add(wi.dish.id)
+        selected.append(wi)
+
+    # Backfill any missing expected slots cleanly from eligible catalog dishes
+    current_slot_counts: dict[str, int] = {}
+    for wi in selected:
+        current_slot_counts[wi.meal_slot] = current_slot_counts.get(wi.meal_slot, 0) + 1
+
+    needed_slot_counts: dict[str, int] = {}
+    for slot in expected_slots:
+        needed_slot_counts[slot] = needed_slot_counts.get(slot, 0) + 1
+
+    per_meal_kcal = max(150, target_kcal // max(1, len(expected_slots)))
+    meal_pool = [d for d in eligible_dishes if not (d.category == "ichimlik" and d.kcal_per_100g < 50)] or eligible_dishes
+
+    for slot, need_cnt in needed_slot_counts.items():
+        have_cnt = current_slot_counts.get(slot, 0)
+        while have_cnt < need_cnt and meal_pool:
+            slot_matches = [
+                d for d in meal_pool if slot in (d.meal_slots or []) and d.id not in used_dish_ids
+            ]
+            if not slot_matches:
+                slot_matches = [d for d in meal_pool if d.id not in used_dish_ids] or meal_pool
+            dish = slot_matches[0]
+            used_dish_ids.add(dish.id)
+            variant = _select_variant_for_mode(dish, default_mode)
+            kcal_100 = max(1.0, variant.kcal_per_100g if variant else dish.kcal_per_100g)
+            weight_g = max(50, min(800, round((per_meal_kcal * 100) / kcal_100)))
+            selected.append(
+                _WorkingMealItem(
+                    meal_slot=slot,
+                    dish=dish,
+                    variant=variant,
+                    weight_g=weight_g,
+                    fulfillment_mode=default_mode,
+                    sort_order=len(selected),
+                )
+            )
+            have_cnt += 1
+
+    selected.sort(key=lambda it: (_CANONICAL_SLOT_RANK.get(it.meal_slot, 99), it.sort_order))
+    return selected
 
 
 def recalculate_day_totals(day: MealPlanDay) -> None:
@@ -240,19 +478,9 @@ def generate_and_persist_meal_plan(
     default_mode: str,
     settings: Settings,
 ) -> MealPlan:
-    """Build a 1-day or 7-day Uzbek meal plan using real DB dishes and ±5% scaling."""
+    """Build a 1-day or 7-day Uzbek meal plan using real DB dishes, diet constraints, and ±5% scaling."""
     profile = db.scalar(select(UserProfile).where(UserProfile.user_id == user_id))
-    target_kcal = (
-        (profile.manual_target_kcal or profile.calculated_target_kcal) if profile else 2000
-    )
-    target_protein_g = (
-        (profile.manual_protein_g or profile.calculated_protein_g) if profile else 110
-    )
-    target_fat_g = (profile.manual_fat_g or profile.calculated_fat_g) if profile else 60
-    target_carbs_g = (profile.manual_carbs_g or profile.calculated_carbs_g) if profile else 240
-    meals_per_day = profile.meals_per_day if profile else 3
-    goal = profile.goal if profile else "maintain"
-    budget_level = profile.budget_level if profile else "standard"
+    constraints = _resolve_plan_constraints(db, user_id, profile)
 
     all_dishes = db.scalars(
         select(Dish)
@@ -260,7 +488,7 @@ def generate_and_persist_meal_plan(
         .where(Dish.is_archived.is_(False))
         .order_by(Dish.id.asc())
     ).all()
-    eligible_dishes = _filter_dishes_for_profile(list(all_dishes), profile)
+    eligible_dishes = _filter_dishes_for_constraints(list(all_dishes), constraints)
     dish_by_id = {d.id: d for d in eligible_dishes}
     candidates = _build_candidates(eligible_dishes)
 
@@ -268,47 +496,31 @@ def generate_and_persist_meal_plan(
     gen_result = planner.generate_plan(
         MealPlanGenerationRequest(
             days=days_count,
-            meals_per_day=meals_per_day,
-            target_kcal=target_kcal,
+            meals_per_day=constraints.meals_per_day,
+            target_kcal=constraints.target_kcal,
             tolerance_pct=5,
             candidates=candidates,
-            target_protein_g=target_protein_g,
-            target_fat_g=target_fat_g,
-            target_carbs_g=target_carbs_g,
-            goal=goal,
-            budget_level=budget_level,
+            target_protein_g=constraints.target_protein_g,
+            target_fat_g=constraints.target_fat_g,
+            target_carbs_g=constraints.target_carbs_g,
+            goal=constraints.goal,
+            budget_level=constraints.budget_level,
         )
     )
 
-    # Deactivate previous active plans for this user
     prev_plans = db.scalars(
         select(MealPlan).where(MealPlan.user_id == user_id, MealPlan.is_active.is_(True))
     ).all()
     for prev in prev_plans:
         prev.is_active = False
 
-    plan = MealPlan(
-        user_id=user_id,
-        title_uz=f"{days_count} kunlik shaxsiy o'zbekcha ratsion",
-        days_count=days_count,
-        start_date=start_date,
-        target_kcal=target_kcal,
-        target_protein_g=target_protein_g,
-        target_fat_g=target_fat_g,
-        target_carbs_g=target_carbs_g,
-        tolerance_pct=5,
-        household_multiplier=household_multiplier,
-        provider=gen_result.provider,
-        source="ai",
-        is_active=True,
-    )
-    db.add(plan)
-    db.flush()
-
+    # Server-side validation of LLM items against eligible/allowed dishes + duplicate slot prevention
     slots_by_day: dict[int, list[_WorkingMealItem]] = {d: [] for d in range(1, days_count + 1)}
+    rejected_forbidden = False
     for idx, slot_item in enumerate(gen_result.items):
         dish = dish_by_id.get(slot_item.dish_id)
-        if dish is None:
+        if dish is None or _is_dish_forbidden(dish, constraints):
+            rejected_forbidden = True
             continue
         variant = _select_variant_for_mode(dish, default_mode)
         slots_by_day.setdefault(slot_item.day_index, []).append(
@@ -322,9 +534,37 @@ def generate_and_persist_meal_plan(
             )
         )
 
+    provider_label = gen_result.provider
+    if rejected_forbidden and provider_label == "deepseek":
+        provider_label = "deepseek_filtered"
+
+    plan = MealPlan(
+        user_id=user_id,
+        title_uz=f"{days_count} kunlik shaxsiy o'zbekcha ratsion",
+        days_count=days_count,
+        start_date=start_date,
+        target_kcal=constraints.target_kcal,
+        target_protein_g=constraints.target_protein_g,
+        target_fat_g=constraints.target_fat_g,
+        target_carbs_g=constraints.target_carbs_g,
+        tolerance_pct=5,
+        household_multiplier=household_multiplier,
+        provider=provider_label,
+        source="ai",
+        is_active=True,
+    )
+    db.add(plan)
+    db.flush()
+
     for day_idx in range(1, days_count + 1):
-        working_items = slots_by_day.get(day_idx, [])
-        _scale_day_items_to_target(working_items, target_kcal)
+        working_items = _normalize_day_working_items(
+            slots_by_day.get(day_idx, []),
+            eligible_dishes=eligible_dishes,
+            meals_per_day=constraints.meals_per_day,
+            target_kcal=constraints.target_kcal,
+            default_mode=default_mode,
+        )
+        _scale_day_items_to_target(working_items, constraints.target_kcal)
 
         day_row = MealPlanDay(
             meal_plan_id=plan.id,
@@ -363,28 +603,37 @@ def swap_single_plan_item(
     item: MealPlanItem,
     preferred_dish_id: int | None = None,
 ) -> MealPlan:
-    """Swap one meal item for a different catalog dish while keeping the day within ±5% kcal."""
+    """Swap one meal item for a different safe catalog dish while keeping the day within ±5% kcal."""
     profile = db.scalar(select(UserProfile).where(UserProfile.user_id == plan.user_id))
+    constraints = _resolve_plan_constraints(db, plan.user_id, profile)
     all_dishes = db.scalars(
         select(Dish)
         .options(selectinload(Dish.variants), selectinload(Dish.ingredients))
         .where(Dish.is_archived.is_(False))
         .order_by(Dish.id.asc())
     ).all()
-    eligible = _filter_dishes_for_profile(list(all_dishes), profile)
+    eligible = _filter_dishes_for_constraints(list(all_dishes), constraints)
     dish_by_id = {d.id: d for d in eligible}
 
     day = item.meal_plan_day
     sibling_dish_ids = {si.dish_id for si in day.items}
 
     if preferred_dish_id is not None:
-        new_dish = dish_by_id.get(preferred_dish_id)
-        if new_dish is None:
-            new_dish = db.scalar(
-                select(Dish)
-                .options(selectinload(Dish.variants))
-                .where(Dish.id == preferred_dish_id, Dish.is_archived.is_(False))
+        raw_dish = db.scalar(
+            select(Dish)
+            .options(selectinload(Dish.variants), selectinload(Dish.ingredients))
+            .where(Dish.id == preferred_dish_id, Dish.is_archived.is_(False))
+        )
+        if raw_dish is None:
+            raise AppError(ErrorCode.NOT_FOUND, "Tanlangan taom topilmadi", status_code=404)
+        if _is_dish_forbidden(raw_dish, constraints):
+            raise AppError(
+                ErrorCode.VALIDATION_ERROR,
+                "Allergiya yoki parhez cheklovi sababli ushbu taomni tanlab bo'lmaydi",
+                status_code=422,
+                details={"dish_id": preferred_dish_id},
             )
+        new_dish = dish_by_id.get(preferred_dish_id) or raw_dish
     else:
         slot_matches = [
             d
@@ -433,15 +682,16 @@ def regenerate_plan_day(
     day: MealPlanDay,
     settings: Settings,
 ) -> MealPlan:
-    """Regenerate all items for one day while preserving ±5% target kcal balance."""
+    """Regenerate all items for one day while enforcing diet constraints & ±5% target kcal balance."""
     profile = db.scalar(select(UserProfile).where(UserProfile.user_id == plan.user_id))
+    constraints = _resolve_plan_constraints(db, plan.user_id, profile)
     all_dishes = db.scalars(
         select(Dish)
         .options(selectinload(Dish.variants), selectinload(Dish.ingredients))
         .where(Dish.is_archived.is_(False))
         .order_by(Dish.id.asc())
     ).all()
-    eligible = _filter_dishes_for_profile(list(all_dishes), profile)
+    eligible = _filter_dishes_for_constraints(list(all_dishes), constraints)
     current_ids = {it.dish_id for it in day.items}
     rotated = [d for d in eligible if d.id not in current_ids] + [
         d for d in eligible if d.id in current_ids
@@ -449,23 +699,26 @@ def regenerate_plan_day(
     dish_by_id = {d.id: d for d in rotated}
 
     planner = get_llm_planner(settings)
+    meals_count = max(2, len(day.items) or constraints.meals_per_day)
     gen = planner.generate_plan(
         MealPlanGenerationRequest(
             days=1,
-            meals_per_day=max(2, len(day.items)),
+            meals_per_day=meals_count,
             target_kcal=plan.target_kcal,
             tolerance_pct=plan.tolerance_pct,
             candidates=_build_candidates(rotated),
             target_protein_g=plan.target_protein_g,
             target_fat_g=plan.target_fat_g,
             target_carbs_g=plan.target_carbs_g,
+            goal=constraints.goal,
+            budget_level=constraints.budget_level,
         )
     )
 
     working: list[_WorkingMealItem] = []
     for idx, gen_item in enumerate(gen.items):
         dish = dish_by_id.get(gen_item.dish_id)
-        if dish is None:
+        if dish is None or _is_dish_forbidden(dish, constraints):
             continue
         mode = day.items[idx].fulfillment_mode if idx < len(day.items) else "home_cook"
         variant = _select_variant_for_mode(dish, mode)
@@ -480,11 +733,18 @@ def regenerate_plan_day(
             )
         )
 
-    _scale_day_items_to_target(working, plan.target_kcal)
+    normalized_working = _normalize_day_working_items(
+        working,
+        eligible_dishes=rotated,
+        meals_per_day=meals_count,
+        target_kcal=plan.target_kcal,
+        default_mode="home_cook",
+    )
+    _scale_day_items_to_target(normalized_working, plan.target_kcal)
     day.items.clear()
     db.flush()
 
-    for idx, wi in enumerate(working):
+    for idx, wi in enumerate(normalized_working):
         day.items.append(
             MealPlanItem(
                 meal_slot=wi.meal_slot,

@@ -14,7 +14,7 @@ class ProfileUpsertIn(BaseModel):
     height_cm: float = Field(ge=100.0, le=250.0)
     current_weight_kg: float = Field(ge=30.0, le=300.0)
     target_weight_kg: float = Field(ge=30.0, le=300.0)
-    activity_level: ActivityLevel
+    activity_level: ActivityLevel = ActivityLevel.MODERATE
     goal: NutritionGoal
     meals_per_day: int = Field(default=3, ge=2, le=6)
 
