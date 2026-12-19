@@ -2,6 +2,24 @@
 
 Append-only log (**newest entry at the top**) documenting every API change for the Flutter frontend agent.
 
+## 2026-12-19 — SUB-01 ready
+- Endpoint(s): `GET /api/v1/subscriptions/plans`, `GET /api/v1/subscriptions/me`, `POST /api/v1/subscriptions/upgrade`, `POST /api/v1/subscriptions/cancel`, `GET /api/v1/subscriptions/billing-history`
+- Key changes: Free vs Premium (`39 000 so'm/oy` from `platform_settings`) plans, 7-day trial & promo-code (`URGANCH30`, `XUSH50`, `PILOT7`) upgrade via `PaymentProvider`, immediate live DB `subscription_tier` unlock for `PLAN-01` & `PHOTO-01` even with existing JWT, cancellation, and integer UZS billing history.
+- Auth / Errors: `Public` (`/plans`), `Authenticated`; `401 UNAUTHORIZED`, `404 NOT_FOUND`, `422 VALIDATION_ERROR`
+- BREAKING: None
+
+## 2026-12-19 — PAY-01 & ORD-01 ready
+- Endpoint(s): `GET/POST/DELETE /api/v1/cart*`, `PATCH/DELETE /api/v1/cart/items/{cart_item_id}`, `POST /api/v1/orders/checkout`, `GET /api/v1/orders`, `GET /api/v1/orders/{order_id}`, `PATCH /api/v1/orders/{order_id}/status`, `POST /api/v1/orders/{order_id}/demo-advance`, `POST /api/v1/orders/{order_id}/review`, `GET /api/v1/payments/methods`, `GET /api/v1/payments/{transaction_id}`, `POST /api/v1/payments/{transaction_id}/confirm`
+- Key changes: Uzbekistan payment methods (`payme`, `click`, `uzum`, `cash_on_delivery`) with local mock checkout; immutable checkout snapshots (`subtotal_uzs`, `delivery_fee_uzs`, `total_uzs`, `commission_rate_bps`, `commission_uzs`, `kitchen_payout_uzs`, item `weight_g`/macros/`unit_price_uzs`); stock decrement; full lifecycle with timestamps & idempotent `auto_log_delivered_order` into `food_logs` on `delivered`; post-delivery rating + `portion_accurate` review; seeded sample orders in `delivered` & `preparing`.
+- Auth / Errors: `Authenticated` (orders/cart/payments), `Kitchen`/`Admin` (lifecycle `/status`); `401 UNAUTHORIZED`, `403 FORBIDDEN_ROLE`, `404 NOT_FOUND`, `409 CONFLICT`, `422 VALIDATION_ERROR`
+- BREAKING: None
+
+## 2026-12-19 — MKT-01 ready
+- Endpoint(s): `GET /api/v1/marketplace/kitchens`, `GET /api/v1/marketplace/kitchens/{kitchen_id}`, `GET /api/v1/marketplace/menu-items`, `POST /api/v1/marketplace/kitchens/{kitchen_id}/menu-items`, `GET /api/v1/marketplace/meal-plan-matches/{plan_item_id}`, `POST /api/v1/marketplace/meal-plan-matches/{plan_item_id}/link`, `POST /api/v1/marketplace/meal-boxes/checkout`
+- Key changes: Seeded 5 Urganch partner kitchens across seeded Urganch delivery zones (32 standardized-portion menu items + kitchen owner account `+998900000004`); filters (`delivery_zone_id`, kcal, protein, `dietary_tag`, `exclude_allergen`, `max_price_uzs`, `max_prep_minutes`, `min_rating`, `fits_remaining_macros=true`); strict portion-standard validation (`422 VALIDATION_ERROR`); ±10% kcal meal-plan-to-order bridge & multi-day meal-box bundle checkout.
+- Auth / Errors: `Public` (browse), `Authenticated` (`fits_remaining_macros=true`, plan bridge, meal-box checkout), `Kitchen`/`Admin` (create menu item); `401 UNAUTHORIZED`, `403 FORBIDDEN_ROLE`, `404 NOT_FOUND`, `422 VALIDATION_ERROR`
+- BREAKING: None
+
 ## 2026-12-19 — PHOTO-01 ready
 - Endpoint(s): `POST /api/v1/photo-analyses/analyze`, `POST /api/v1/photo-analyses/{analysis_id}/confirm`, `GET /api/v1/photo-analyses`, `GET /api/v1/photo-analyses/{analysis_id}`
 - Key changes: Multipart meal photo upload (JPEG/PNG/WEBP, size validated), DB-first Uzbek dish matching via `DeepSeekVLMPhotoProvider` (`deepseek-flash`, base64 `image_url`, `reasoning_effort="none"`) with automatic local mock fallback (`fallback_used`), failure-safe `draft` state before mandatory user confirm/edit step with dish/gram adjustment and add-ons (`extra_yog`, `non`, `salat`, `qatiq`), storing both raw AI prediction JSON and final corrected values (`was_corrected`) + creating `food_logs` entry on confirm.
