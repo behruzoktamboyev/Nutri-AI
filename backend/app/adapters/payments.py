@@ -10,10 +10,11 @@ from app.core.money import ensure_int_uzs
 class PaymentMethod(str, Enum):
     """Supported payment methods in Uzbekistan."""
 
-    MOCK_CARD = "mock_card"
     PAYME = "payme"
     CLICK = "click"
+    UZUM = "uzum"
     CASH_ON_DELIVERY = "cash_on_delivery"
+    MOCK_CARD = "mock_card"
 
 
 class PaymentStatus(str, Enum):
@@ -38,7 +39,7 @@ class PaymentIntentResult:
 
 
 class PaymentProvider(Protocol):
-    """Protocol for payment gateways (Payme, Click, Cash on Delivery, Mock)."""
+    """Protocol for payment gateways (Payme, Click, Uzum, Cash on Delivery, Mock)."""
 
     provider_name: str
 
@@ -51,9 +52,18 @@ class PaymentProvider(Protocol):
         """Create a payment transaction for an integer UZS amount."""
         ...
 
+    def confirm_payment(
+        self,
+        external_reference: str,
+        amount_uzs: int,
+        method: PaymentMethod,
+    ) -> PaymentIntentResult:
+        """Confirm a pending payment transaction."""
+        ...
+
 
 class MockPaymentProvider:
-    """Local mock payment driver supporting integer UZS card/Payme/Click and COD."""
+    """Local mock payment driver supporting Payme, Click, Uzum, and Cash on Delivery."""
 
     provider_name = "mock"
 
@@ -64,7 +74,7 @@ class MockPaymentProvider:
         method: PaymentMethod,
     ) -> PaymentIntentResult:
         validated_amount = ensure_int_uzs(amount_uzs, "amount_uzs")
-        ref = f"mock-{order_reference}-{uuid4().hex[:8]}"
+        ref = f"mock-{method.value}-{order_reference}-{uuid4().hex[:8]}"
         status = (
             PaymentStatus.PENDING
             if method == PaymentMethod.CASH_ON_DELIVERY
@@ -76,6 +86,22 @@ class MockPaymentProvider:
             amount_uzs=validated_amount,
             method=method,
             status=status,
+            checkout_url=None,
+        )
+
+    def confirm_payment(
+        self,
+        external_reference: str,
+        amount_uzs: int,
+        method: PaymentMethod,
+    ) -> PaymentIntentResult:
+        validated_amount = ensure_int_uzs(amount_uzs, "amount_uzs")
+        return PaymentIntentResult(
+            provider=self.provider_name,
+            external_reference=external_reference,
+            amount_uzs=validated_amount,
+            method=method,
+            status=PaymentStatus.PAID,
             checkout_url=None,
         )
 

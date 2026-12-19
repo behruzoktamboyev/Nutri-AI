@@ -10,6 +10,15 @@ from app.db.models.dish import (
     Ingredient,
 )
 from app.db.models.log import FoodLog
+from app.db.models.marketplace import (
+    CartItem,
+    KitchenMenuItem,
+    Order,
+    OrderItem,
+    OrderReview,
+    PartnerKitchen,
+    PaymentTransaction,
+)
 from app.db.models.photo import AIPhotoAnalysis
 from app.db.models.plan import GroceryListItem, MealPlan, MealPlanDay, MealPlanItem
 from app.db.models.platform import (
@@ -19,6 +28,7 @@ from app.db.models.platform import (
     seed_platform_defaults,
 )
 from app.db.models.profile import UserProfile, WaterLog, WeightLog
+from app.db.models.subscription import PromoCode, Subscription
 
 __all__ = [
     "DeliveryZone",
@@ -45,4 +55,13 @@ __all__ = [
     "GroceryListItem",
     "FoodLog",
     "AIPhotoAnalysis",
+    "PartnerKitchen",
+    "KitchenMenuItem",
+    "CartItem",
+    "Order",
+    "OrderItem",
+    "OrderReview",
+    "PaymentTransaction",
+    "Subscription",
+    "PromoCode",
 ]
