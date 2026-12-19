@@ -46,6 +46,1332 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+  /api/v1/auth/pilot-status:
+    get:
+      tags:
+      - Auth
+      summary: Urganch pilot rejimi holati
+      description: Return whether closed-beta invite-code gating is currently active.
+      operationId: get_pilot_status_api_v1_auth_pilot_status_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PilotStatusOut'
+  /api/v1/auth/waitlist:
+    post:
+      tags:
+      - Auth
+      summary: Yopiq beta kutish ro'yxatiga qo'shilish
+      description: Register interest on the Urganch closed-beta waitlist.
+      operationId: join_waitlist_api_v1_auth_waitlist_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WaitlistIn'
+        required: true
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WaitlistOut'
+        '422':
+          description: Tekshiruv xatosi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/v1/auth/otp/request:
+    post:
+      tags:
+      - Auth
+      summary: Telefon yoki emailga bir martalik OTP kod yuborish
+      description: Generate and dispatch a 6-digit OTP code via the configured OTP
+        adapter.
+      operationId: request_otp_api_v1_auth_otp_request_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OTPRequestIn'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OTPRequestOut'
+        '422':
+          description: Tekshiruv xatosi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/v1/auth/otp/verify:
+    post:
+      tags:
+      - Auth
+      summary: OTP kodni tasdiqlash va tizimga kirish
+      description: Verify OTP code, enforce pilot invite gate for new accounts, and
+        issue JWT session.
+      operationId: verify_otp_api_v1_auth_otp_verify_post
+      parameters:
+      - name: user-agent
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: User-Agent
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OTPVerifyIn'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthTokenResponse'
+        '401':
+          description: Autentifikatsiya talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Ruxsat yo'q yoki Premium obuna talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Tekshiruv xatosi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/v1/auth/register:
+    post:
+      tags:
+      - Auth
+      summary: Parol bilan ro'yxatdan o'tish
+      description: Register a new B2C account with phone/email and password.
+      operationId: register_user_api_v1_auth_register_post
+      parameters:
+      - name: user-agent
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: User-Agent
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterIn'
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthTokenResponse'
+        '403':
+          description: Ruxsat yo'q yoki Premium obuna talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Ma'lumotlar ziddiyati
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Tekshiruv xatosi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/v1/auth/login:
+    post:
+      tags:
+      - Auth
+      summary: Telefon/email va parol bilan kirish
+      description: Authenticate an existing account with password and issue a JWT
+        session.
+      operationId: login_user_api_v1_auth_login_post
+      parameters:
+      - name: user-agent
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: User-Agent
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginIn'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthTokenResponse'
+        '401':
+          description: Autentifikatsiya talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Tekshiruv xatosi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/v1/auth/logout:
+    post:
+      tags:
+      - Auth
+      summary: Joriy sessiyani yakunlash
+      description: Revoke the active bearer session token.
+      operationId: logout_user_api_v1_auth_logout_post
+      parameters:
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LogoutResponse'
+        '401':
+          description: Autentifikatsiya talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/auth/me:
+    get:
+      tags:
+      - Auth
+      summary: Joriy foydalanuvchi ma'lumotlari
+      description: Return the authenticated user's profile summary, role, and tier.
+      operationId: get_me_api_v1_auth_me_get
+      parameters:
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserOut'
+        '401':
+          description: Autentifikatsiya talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/admin/pilot-mode:
+    patch:
+      tags:
+      - Auth
+      - Admin
+      summary: Urganch yopiq pilot rejimini yoqish/o'chirish (Admin)
+      description: Toggle Urganch closed-beta invite-only gate (Admin only).
+      operationId: update_pilot_mode_api_v1_admin_pilot_mode_patch
+      parameters:
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PilotModeUpdateIn'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PilotStatusOut'
+        '401':
+          description: Autentifikatsiya talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Ruxsat yo'q yoki Premium obuna talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/admin/invite-codes:
+    post:
+      tags:
+      - Auth
+      - Admin
+      summary: Yangi pilot taklif kodi yaratish (Admin)
+      description: Create a pilot invite code for Urganch closed beta (Admin only).
+      operationId: create_invite_code_api_v1_admin_invite_codes_post
+      parameters:
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InviteCodeCreateIn'
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InviteCodeOut'
+        '401':
+          description: Autentifikatsiya talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Ruxsat yo'q yoki Premium obuna talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Ma'lumotlar ziddiyati
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    get:
+      tags:
+      - Auth
+      - Admin
+      summary: Taklif kodlari ro'yxati (Admin)
+      description: List all pilot invite codes (Admin only).
+      operationId: list_invite_codes_api_v1_admin_invite_codes_get
+      parameters:
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/InviteCodeOut'
+                title: Response List Invite Codes Api V1 Admin Invite Codes Get
+        '401':
+          description: Autentifikatsiya talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Ruxsat yo'q yoki Premium obuna talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/profile:
+    get:
+      tags:
+      - Profile
+      summary: Foydalanuvchining biometrik profili va BMR/TDEE ko'rsatkichlari
+      description: Fetch the authenticated user's biometric profile and daily targets.
+      operationId: get_profile_api_v1_profile_get
+      parameters:
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProfileOut'
+        '401':
+          description: Autentifikatsiya talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Resurs topilmadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    put:
+      tags:
+      - Profile
+      summary: Onboarding biometrik profilini saqlash va BMR/TDEE hisoblash
+      description: Create or update onboarding biometrics and calculate Mifflin-St
+        Jeor targets.
+      operationId: upsert_profile_api_v1_profile_put
+      parameters:
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProfileUpsertIn'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProfileOut'
+        '401':
+          description: Autentifikatsiya talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Resurs topilmadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Tekshiruv xatosi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/v1/profile/targets:
+    patch:
+      tags:
+      - Profile
+      summary: Kunlik kcal, makro va suv me'yorini qo'lda tahrirlash
+      description: Allow manual overrides of calculated daily kcal, macro, and water
+        targets.
+      operationId: override_targets_api_v1_profile_targets_patch
+      parameters:
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TargetOverrideIn'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProfileOut'
+        '401':
+          description: Autentifikatsiya talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Resurs topilmadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Tekshiruv xatosi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/v1/profile/weights:
+    post:
+      tags:
+      - Profile
+      summary: Vazn qaydi qo'shish (kg)
+      description: Record a metric weight measurement (kg) and update profile current_weight_kg.
+      operationId: log_weight_api_v1_profile_weights_post
+      parameters:
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WeightLogIn'
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WeightLogOut'
+        '401':
+          description: Autentifikatsiya talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Tekshiruv xatosi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    get:
+      tags:
+      - Profile
+      summary: Vazn o'zgarishi tarixi (kg)
+      description: List user's chronological weight log entries.
+      operationId: list_weights_api_v1_profile_weights_get
+      parameters:
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 365
+          minimum: 1
+          default: 60
+          title: Limit
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/WeightLogOut'
+                title: Response List Weights Api V1 Profile Weights Get
+        '401':
+          description: Autentifikatsiya talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/profile/water:
+    post:
+      tags:
+      - Profile
+      summary: Ichilgan suv miqdorini qo'shish (ml)
+      description: Log water intake in milliliters (ml) and return the updated daily
+        summary.
+      operationId: log_water_api_v1_profile_water_post
+      parameters:
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WaterLogIn'
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WaterDailySummaryOut'
+        '401':
+          description: Autentifikatsiya talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Tekshiruv xatosi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    get:
+      tags:
+      - Profile
+      summary: Kunlik suv ichish hisoblagichi (ml)
+      description: Return daily water intake entries and remaining target in ml.
+      operationId: get_water_summary_api_v1_profile_water_get
+      parameters:
+      - name: date
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: date
+          - type: 'null'
+          title: Date
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WaterDailySummaryOut'
+        '401':
+          description: Autentifikatsiya talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/profile/progress:
+    get:
+      tags:
+      - Profile
+      summary: Vazn dinamikasi, maqsadgacha qolgan vazn va seriya (streak)
+      description: Return weight trend, goal delta, water progress, and consecutive
+        active streak days.
+      operationId: get_progress_api_v1_profile_progress_get
+      parameters:
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProfileProgressOut'
+        '401':
+          description: Autentifikatsiya talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Resurs topilmadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/dishes:
+    get:
+      tags:
+      - Dishes
+      summary: O'zbek taomlari bazasidan qidirish (apostrof va sinonim normallashtirish
+        bilan)
+      description: Search canonical Uzbek dishes using apostrophe-normalized Latin
+        + synonym matching.
+      operationId: search_dishes_api_v1_dishes_get
+      parameters:
+      - name: q
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          description: Taom nomi yoki sinonimi
+          title: Q
+        description: Taom nomi yoki sinonimi
+      - name: category
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Category
+      - name: meal_slot
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Meal Slot
+      - name: exclude_allergen
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: array
+            items:
+              type: string
+          - type: 'null'
+          title: Exclude Allergen
+      - name: verified_only
+        in: query
+        required: false
+        schema:
+          type: boolean
+          default: false
+          title: Verified Only
+      - name: max_kcal_per_100g
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: number
+            minimum: 0
+          - type: 'null'
+          title: Max Kcal Per 100G
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+          default: 20
+          title: Limit
+      - name: offset
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+          title: Offset
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DishListOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/dishes/{dish_id}:
+    get:
+      tags:
+      - Dishes
+      summary: Taom haqida to'liq ma'lumot, variantlar va masalliqlar
+      description: Return full dish details including home/restaurant variants and
+        gram breakdown.
+      operationId: get_dish_detail_api_v1_dishes__dish_id__get
+      parameters:
+      - name: dish_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Dish Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DishDetailOut'
+        '404':
+          description: Resurs topilmadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/ingredients:
+    get:
+      tags:
+      - Dishes
+      summary: Mahalliy masalliqlar ro'yxati va qidiruvi
+      description: List or search canonical Uzbek ingredients for custom recipe building.
+      operationId: list_ingredients_api_v1_ingredients_get
+      parameters:
+      - name: q
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Q
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 200
+          minimum: 1
+          default: 50
+          title: Limit
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/IngredientOut'
+                title: Response List Ingredients Api V1 Ingredients Get
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/recipes/preview-nutrition:
+    post:
+      tags:
+      - Dishes
+      summary: Shaxsiy retsept ozuqaviy qiymatini jonli hisoblash
+      description: Compute live per-100g and per-serving nutrition from ingredient
+        weights.
+      operationId: preview_recipe_nutrition_api_v1_recipes_preview_nutrition_post
+      parameters:
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RecipeNutritionPreviewIn'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RecipeNutritionSummaryOut'
+        '401':
+          description: Autentifikatsiya talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Resurs topilmadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Tekshiruv xatosi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/v1/recipes:
+    post:
+      tags:
+      - Dishes
+      summary: Foydalanuvchining shaxsiy retseptini yaratish
+      description: Create a personal recipe with automatic per-100g and per-serving
+        nutrition.
+      operationId: create_custom_recipe_api_v1_recipes_post
+      parameters:
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CustomRecipeCreateIn'
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomRecipeOut'
+        '401':
+          description: Autentifikatsiya talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Resurs topilmadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Tekshiruv xatosi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    get:
+      tags:
+      - Dishes
+      summary: Foydalanuvchining shaxsiy retseptlari
+      description: List non-archived custom recipes owned by the authenticated user.
+      operationId: list_custom_recipes_api_v1_recipes_get
+      parameters:
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CustomRecipeOut'
+                title: Response List Custom Recipes Api V1 Recipes Get
+        '401':
+          description: Autentifikatsiya talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/recipes/{recipe_id}:
+    delete:
+      tags:
+      - Dishes
+      summary: Shaxsiy retseptni arxivlash
+      description: Soft-archive a custom recipe so historical food logs remain intact.
+      operationId: archive_custom_recipe_api_v1_recipes__recipe_id__delete
+      parameters:
+      - name: recipe_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Recipe Id
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '204':
+          description: Successful Response
+        '401':
+          description: Autentifikatsiya talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Resurs topilmadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/admin/dishes:
+    post:
+      tags:
+      - Dishes
+      - Admin
+      summary: Asosiy bazaga yangi o'zbek taomi qo'shish (Admin)
+      description: Create a canonical dish with variants and ingredients (Admin only).
+      operationId: admin_create_dish_api_v1_admin_dishes_post
+      parameters:
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DishCreateIn'
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DishDetailOut'
+        '401':
+          description: Autentifikatsiya talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Ruxsat yo'q yoki Premium obuna talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Ma'lumotlar ziddiyati
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Tekshiruv xatosi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/v1/admin/dishes/{dish_id}:
+    patch:
+      tags:
+      - Dishes
+      - Admin
+      summary: Taomni tahrirlash, tasdiqlash yoki arxivlash (Admin)
+      description: Update dish metadata, dietitian verification, or archive status
+        (Admin only).
+      operationId: admin_update_dish_api_v1_admin_dishes__dish_id__patch
+      parameters:
+      - name: dish_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Dish Id
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DishUpdateIn'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DishDetailOut'
+        '401':
+          description: Autentifikatsiya talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Ruxsat yo'q yoki Premium obuna talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Resurs topilmadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/admin/dishes/import:
+    post:
+      tags:
+      - Dishes
+      - Admin
+      summary: Taomlarni ommaviy JSON import qilish (Admin)
+      description: Bulk-import canonical Uzbek dishes skipping duplicate slugs (Admin
+        only).
+      operationId: admin_import_dishes_api_v1_admin_dishes_import_post
+      parameters:
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DishBulkImportIn'
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DishBulkImportOut'
+        '401':
+          description: Autentifikatsiya talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Ruxsat yo'q yoki Premium obuna talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Tekshiruv xatosi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/v1/admin/dishes/export:
+    get:
+      tags:
+      - Dishes
+      - Admin
+      summary: Asosiy taomlar bazasini JSON yoki CSV formatda eksport qilish (Admin)
+      description: Export canonical Uzbek dishes as JSON or CSV (Admin only).
+      operationId: admin_export_dishes_api_v1_admin_dishes_export_get
+      parameters:
+      - name: export_format
+        in: query
+        required: false
+        schema:
+          type: string
+          pattern: ^(json|csv)$
+          default: json
+          title: Export Format
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '401':
+          description: Autentifikatsiya talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Ruxsat yo'q yoki Premium obuna talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
 components:
   schemas:
     ActiveProvidersOut:
@@ -70,6 +1396,194 @@ components:
       - payment
       title: ActiveProvidersOut
       description: Active external service adapter drivers.
+    ActivityLevel:
+      type: string
+      enum:
+      - sedentary
+      - light
+      - moderate
+      - active
+      - very_active
+      title: ActivityLevel
+    AuthTokenResponse:
+      properties:
+        access_token:
+          type: string
+          title: Access Token
+        token_type:
+          type: string
+          title: Token Type
+          default: bearer
+        expires_at:
+          type: string
+          format: date-time
+          title: Expires At
+        is_new_user:
+          type: boolean
+          title: Is New User
+          default: false
+        user:
+          $ref: '#/components/schemas/UserOut'
+      type: object
+      required:
+      - access_token
+      - expires_at
+      - user
+      title: AuthTokenResponse
+      description: Issued bearer session response.
+    CustomRecipeCreateIn:
+      properties:
+        name_uz:
+          type: string
+          maxLength: 160
+          minLength: 2
+          title: Name Uz
+        portion_unit:
+          type: string
+          enum:
+          - porsiya
+          - kosa
+          - dona
+          - bo'lak
+          - ml
+          title: Portion Unit
+          default: porsiya
+        servings_count:
+          type: integer
+          maximum: 50.0
+          minimum: 1.0
+          title: Servings Count
+          default: 1
+        ingredients:
+          items:
+            $ref: '#/components/schemas/RecipeIngredientIn'
+          type: array
+          minItems: 1
+          title: Ingredients
+        recipe_steps_uz:
+          items:
+            type: string
+          type: array
+          title: Recipe Steps Uz
+      type: object
+      required:
+      - name_uz
+      - ingredients
+      title: CustomRecipeCreateIn
+      description: Create a personal recipe from canonical ingredients.
+    CustomRecipeIngredientOut:
+      properties:
+        id:
+          type: integer
+          title: Id
+        ingredient_id:
+          type: integer
+          title: Ingredient Id
+        ingredient_name_uz:
+          type: string
+          title: Ingredient Name Uz
+        weight_g:
+          type: number
+          title: Weight G
+      type: object
+      required:
+      - id
+      - ingredient_id
+      - ingredient_name_uz
+      - weight_g
+      title: CustomRecipeIngredientOut
+      description: Stored ingredient line in a user's custom recipe.
+    CustomRecipeOut:
+      properties:
+        id:
+          type: integer
+          title: Id
+        user_id:
+          type: integer
+          title: User Id
+        name_uz:
+          type: string
+          title: Name Uz
+        portion_unit:
+          type: string
+          title: Portion Unit
+        servings_count:
+          type: integer
+          title: Servings Count
+        total_weight_g:
+          type: number
+          title: Total Weight G
+        kcal_per_100g:
+          type: number
+          title: Kcal Per 100G
+        protein_g_per_100g:
+          type: number
+          title: Protein G Per 100G
+        fat_g_per_100g:
+          type: number
+          title: Fat G Per 100G
+        carbs_g_per_100g:
+          type: number
+          title: Carbs G Per 100G
+        fiber_g_per_100g:
+          type: number
+          title: Fiber G Per 100G
+        per_serving_weight_g:
+          type: number
+          title: Per Serving Weight G
+        per_serving_kcal:
+          type: number
+          title: Per Serving Kcal
+        per_serving_protein_g:
+          type: number
+          title: Per Serving Protein G
+        per_serving_fat_g:
+          type: number
+          title: Per Serving Fat G
+        per_serving_carbs_g:
+          type: number
+          title: Per Serving Carbs G
+        per_serving_fiber_g:
+          type: number
+          title: Per Serving Fiber G
+        recipe_steps_uz:
+          items:
+            type: string
+          type: array
+          title: Recipe Steps Uz
+        ingredients:
+          items:
+            $ref: '#/components/schemas/CustomRecipeIngredientOut'
+          type: array
+          title: Ingredients
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+      type: object
+      required:
+      - id
+      - user_id
+      - name_uz
+      - portion_unit
+      - servings_count
+      - total_weight_g
+      - kcal_per_100g
+      - protein_g_per_100g
+      - fat_g_per_100g
+      - carbs_g_per_100g
+      - fiber_g_per_100g
+      - per_serving_weight_g
+      - per_serving_kcal
+      - per_serving_protein_g
+      - per_serving_fat_g
+      - per_serving_carbs_g
+      - per_serving_fiber_g
+      - recipe_steps_uz
+      - ingredients
+      - created_at
+      title: CustomRecipeOut
+      description: Stored user custom recipe with auto-calculated macros.
     DeliveryZoneOut:
       properties:
         id:
@@ -106,6 +1620,662 @@ components:
       - is_active
       title: DeliveryZoneOut
       description: Configurable delivery zone representation.
+    DishBulkImportIn:
+      properties:
+        dishes:
+          items:
+            $ref: '#/components/schemas/DishCreateIn'
+          type: array
+          minItems: 1
+          title: Dishes
+      type: object
+      required:
+      - dishes
+      title: DishBulkImportIn
+      description: Bulk JSON dish import payload for Admin console.
+    DishBulkImportOut:
+      properties:
+        created_count:
+          type: integer
+          title: Created Count
+        skipped_existing_slugs:
+          items:
+            type: string
+          type: array
+          title: Skipped Existing Slugs
+      type: object
+      required:
+      - created_count
+      - skipped_existing_slugs
+      title: DishBulkImportOut
+      description: Result summary for bulk dish import.
+    DishCreateIn:
+      properties:
+        slug:
+          type: string
+          maxLength: 140
+          minLength: 2
+          title: Slug
+        name_uz:
+          type: string
+          maxLength: 160
+          minLength: 2
+          title: Name Uz
+        synonyms:
+          items:
+            type: string
+          type: array
+          title: Synonyms
+        category:
+          type: string
+          enum:
+          - nonushta
+          - asosiy_taom
+          - shorva
+          - salat
+          - pishiriq
+          - ichimlik
+          - tamaddi
+          title: Category
+        meal_slots:
+          items:
+            type: string
+            enum:
+            - nonushta
+            - tushlik
+            - kechki_ovqat
+            - tamaddi
+          type: array
+          minItems: 1
+          title: Meal Slots
+        prep_time_min:
+          type: integer
+          maximum: 600.0
+          minimum: 1.0
+          title: Prep Time Min
+          default: 30
+        description_uz:
+          type: string
+          title: Description Uz
+          default: ''
+        kcal_per_100g:
+          type: number
+          maximum: 1000.0
+          minimum: 0.0
+          title: Kcal Per 100G
+        protein_g_per_100g:
+          type: number
+          maximum: 100.0
+          minimum: 0.0
+          title: Protein G Per 100G
+        fat_g_per_100g:
+          type: number
+          maximum: 100.0
+          minimum: 0.0
+          title: Fat G Per 100G
+        carbs_g_per_100g:
+          type: number
+          maximum: 100.0
+          minimum: 0.0
+          title: Carbs G Per 100G
+        fiber_g_per_100g:
+          type: number
+          maximum: 100.0
+          minimum: 0.0
+          title: Fiber G Per 100G
+          default: 0.0
+        default_portion_unit:
+          type: string
+          enum:
+          - porsiya
+          - kosa
+          - dona
+          - bo'lak
+          - ml
+          title: Default Portion Unit
+          default: porsiya
+        default_portion_g:
+          type: integer
+          maximum: 2000.0
+          exclusiveMinimum: 0.0
+          title: Default Portion G
+        recipe_steps_uz:
+          items:
+            type: string
+          type: array
+          title: Recipe Steps Uz
+        allergens:
+          items:
+            type: string
+          type: array
+          title: Allergens
+        seasonality_tag:
+          type: string
+          title: Seasonality Tag
+          default: yil_boyi
+        local_availability:
+          type: string
+          title: Local Availability
+          default: har_yerda
+        estimated_cost_uzs:
+          type: integer
+          minimum: 0.0
+          title: Estimated Cost Uzs
+          default: 0
+        image_url:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Image Url
+        verified_by_dietitian:
+          type: boolean
+          title: Verified By Dietitian
+          default: false
+        variants:
+          items:
+            $ref: '#/components/schemas/DishVariantCreateIn'
+          type: array
+          title: Variants
+        ingredients:
+          items:
+            $ref: '#/components/schemas/DishIngredientCreateIn'
+          type: array
+          title: Ingredients
+      type: object
+      required:
+      - slug
+      - name_uz
+      - category
+      - meal_slots
+      - kcal_per_100g
+      - protein_g_per_100g
+      - fat_g_per_100g
+      - carbs_g_per_100g
+      - default_portion_g
+      title: DishCreateIn
+      description: Admin payload to create or import a canonical Uzbek dish.
+    DishDetailOut:
+      properties:
+        id:
+          type: integer
+          title: Id
+        slug:
+          type: string
+          title: Slug
+        name_uz:
+          type: string
+          title: Name Uz
+        synonyms:
+          items:
+            type: string
+          type: array
+          title: Synonyms
+        category:
+          type: string
+          title: Category
+        meal_slots:
+          items:
+            type: string
+          type: array
+          title: Meal Slots
+        prep_time_min:
+          type: integer
+          title: Prep Time Min
+        kcal_per_100g:
+          type: number
+          title: Kcal Per 100G
+        protein_g_per_100g:
+          type: number
+          title: Protein G Per 100G
+        fat_g_per_100g:
+          type: number
+          title: Fat G Per 100G
+        carbs_g_per_100g:
+          type: number
+          title: Carbs G Per 100G
+        fiber_g_per_100g:
+          type: number
+          title: Fiber G Per 100G
+        default_portion_unit:
+          type: string
+          title: Default Portion Unit
+        default_portion_g:
+          type: integer
+          title: Default Portion G
+        default_portion_kcal:
+          type: integer
+          title: Default Portion Kcal
+        allergens:
+          items:
+            type: string
+          type: array
+          title: Allergens
+        seasonality_tag:
+          type: string
+          title: Seasonality Tag
+        estimated_cost_uzs:
+          type: integer
+          title: Estimated Cost Uzs
+        image_url:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Image Url
+        verified_by_dietitian:
+          type: boolean
+          title: Verified By Dietitian
+        description_uz:
+          type: string
+          title: Description Uz
+        local_availability:
+          type: string
+          title: Local Availability
+        recipe_steps_uz:
+          items:
+            type: string
+          type: array
+          title: Recipe Steps Uz
+        variants:
+          items:
+            $ref: '#/components/schemas/DishVariantOut'
+          type: array
+          title: Variants
+        ingredients:
+          items:
+            $ref: '#/components/schemas/DishIngredientOut'
+          type: array
+          title: Ingredients
+      type: object
+      required:
+      - id
+      - slug
+      - name_uz
+      - synonyms
+      - category
+      - meal_slots
+      - prep_time_min
+      - kcal_per_100g
+      - protein_g_per_100g
+      - fat_g_per_100g
+      - carbs_g_per_100g
+      - fiber_g_per_100g
+      - default_portion_unit
+      - default_portion_g
+      - default_portion_kcal
+      - allergens
+      - seasonality_tag
+      - estimated_cost_uzs
+      - image_url
+      - verified_by_dietitian
+      - description_uz
+      - local_availability
+      - recipe_steps_uz
+      - variants
+      - ingredients
+      title: DishDetailOut
+      description: Full dish record including variants, ingredients in grams, and
+        recipe steps.
+    DishIngredientCreateIn:
+      properties:
+        ingredient_name_uz:
+          type: string
+          maxLength: 140
+          minLength: 1
+          title: Ingredient Name Uz
+        weight_g:
+          type: number
+          maximum: 5000.0
+          exclusiveMinimum: 0.0
+          title: Weight G
+      type: object
+      required:
+      - ingredient_name_uz
+      - weight_g
+      title: DishIngredientCreateIn
+      description: Ingredient line for creating/importing a dish.
+    DishIngredientOut:
+      properties:
+        id:
+          type: integer
+          title: Id
+        ingredient_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Ingredient Id
+        ingredient_name_uz:
+          type: string
+          title: Ingredient Name Uz
+        weight_g:
+          type: number
+          title: Weight G
+      type: object
+      required:
+      - id
+      - ingredient_id
+      - ingredient_name_uz
+      - weight_g
+      title: DishIngredientOut
+      description: Ingredient entry in a dish recipe (metric grams).
+    DishListOut:
+      properties:
+        items:
+          items:
+            $ref: '#/components/schemas/DishSummaryOut'
+          type: array
+          title: Items
+        total:
+          type: integer
+          title: Total
+        limit:
+          type: integer
+          title: Limit
+        offset:
+          type: integer
+          title: Offset
+      type: object
+      required:
+      - items
+      - total
+      - limit
+      - offset
+      title: DishListOut
+      description: Paginated dish search response.
+    DishSummaryOut:
+      properties:
+        id:
+          type: integer
+          title: Id
+        slug:
+          type: string
+          title: Slug
+        name_uz:
+          type: string
+          title: Name Uz
+        synonyms:
+          items:
+            type: string
+          type: array
+          title: Synonyms
+        category:
+          type: string
+          title: Category
+        meal_slots:
+          items:
+            type: string
+          type: array
+          title: Meal Slots
+        prep_time_min:
+          type: integer
+          title: Prep Time Min
+        kcal_per_100g:
+          type: number
+          title: Kcal Per 100G
+        protein_g_per_100g:
+          type: number
+          title: Protein G Per 100G
+        fat_g_per_100g:
+          type: number
+          title: Fat G Per 100G
+        carbs_g_per_100g:
+          type: number
+          title: Carbs G Per 100G
+        fiber_g_per_100g:
+          type: number
+          title: Fiber G Per 100G
+        default_portion_unit:
+          type: string
+          title: Default Portion Unit
+        default_portion_g:
+          type: integer
+          title: Default Portion G
+        default_portion_kcal:
+          type: integer
+          title: Default Portion Kcal
+        allergens:
+          items:
+            type: string
+          type: array
+          title: Allergens
+        seasonality_tag:
+          type: string
+          title: Seasonality Tag
+        estimated_cost_uzs:
+          type: integer
+          title: Estimated Cost Uzs
+        image_url:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Image Url
+        verified_by_dietitian:
+          type: boolean
+          title: Verified By Dietitian
+      type: object
+      required:
+      - id
+      - slug
+      - name_uz
+      - synonyms
+      - category
+      - meal_slots
+      - prep_time_min
+      - kcal_per_100g
+      - protein_g_per_100g
+      - fat_g_per_100g
+      - carbs_g_per_100g
+      - fiber_g_per_100g
+      - default_portion_unit
+      - default_portion_g
+      - default_portion_kcal
+      - allergens
+      - seasonality_tag
+      - estimated_cost_uzs
+      - image_url
+      - verified_by_dietitian
+      title: DishSummaryOut
+      description: Dish list item for Uzbek dish search results.
+    DishUpdateIn:
+      properties:
+        name_uz:
+          anyOf:
+          - type: string
+            maxLength: 160
+            minLength: 2
+          - type: 'null'
+          title: Name Uz
+        synonyms:
+          anyOf:
+          - items:
+              type: string
+            type: array
+          - type: 'null'
+          title: Synonyms
+        verified_by_dietitian:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Verified By Dietitian
+        estimated_cost_uzs:
+          anyOf:
+          - type: integer
+            minimum: 0.0
+          - type: 'null'
+          title: Estimated Cost Uzs
+        is_archived:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Is Archived
+      type: object
+      title: DishUpdateIn
+      description: Admin partial update for a canonical dish.
+    DishVariantCreateIn:
+      properties:
+        name_uz:
+          type: string
+          maxLength: 160
+          minLength: 2
+          title: Name Uz
+        context_type:
+          type: string
+          enum:
+          - home
+          - restaurant
+          title: Context Type
+          default: home
+        fat_profile:
+          type: string
+          enum:
+          - lean
+          - standard
+          - rich
+          title: Fat Profile
+          default: standard
+        meat_type:
+          type: string
+          enum:
+          - beef
+          - lamb
+          - chicken
+          - none
+          - mixed
+          title: Meat Type
+          default: beef
+        portion_unit:
+          type: string
+          enum:
+          - porsiya
+          - kosa
+          - dona
+          - bo'lak
+          - ml
+          title: Portion Unit
+          default: porsiya
+        portion_weight_g:
+          type: integer
+          maximum: 2000.0
+          exclusiveMinimum: 0.0
+          title: Portion Weight G
+        kcal_per_100g:
+          type: number
+          maximum: 1000.0
+          minimum: 0.0
+          title: Kcal Per 100G
+        protein_g_per_100g:
+          type: number
+          maximum: 100.0
+          minimum: 0.0
+          title: Protein G Per 100G
+        fat_g_per_100g:
+          type: number
+          maximum: 100.0
+          minimum: 0.0
+          title: Fat G Per 100G
+        carbs_g_per_100g:
+          type: number
+          maximum: 100.0
+          minimum: 0.0
+          title: Carbs G Per 100G
+        fiber_g_per_100g:
+          type: number
+          maximum: 100.0
+          minimum: 0.0
+          title: Fiber G Per 100G
+          default: 0.0
+        estimated_price_uzs:
+          type: integer
+          minimum: 0.0
+          title: Estimated Price Uzs
+          default: 0
+      type: object
+      required:
+      - name_uz
+      - portion_weight_g
+      - kcal_per_100g
+      - protein_g_per_100g
+      - fat_g_per_100g
+      - carbs_g_per_100g
+      title: DishVariantCreateIn
+      description: Variant input for creating/importing a dish.
+    DishVariantOut:
+      properties:
+        id:
+          type: integer
+          title: Id
+        name_uz:
+          type: string
+          title: Name Uz
+        context_type:
+          type: string
+          title: Context Type
+        fat_profile:
+          type: string
+          title: Fat Profile
+        meat_type:
+          type: string
+          title: Meat Type
+        portion_unit:
+          type: string
+          title: Portion Unit
+        portion_weight_g:
+          type: integer
+          title: Portion Weight G
+        kcal_per_100g:
+          type: number
+          title: Kcal Per 100G
+        protein_g_per_100g:
+          type: number
+          title: Protein G Per 100G
+        fat_g_per_100g:
+          type: number
+          title: Fat G Per 100G
+        carbs_g_per_100g:
+          type: number
+          title: Carbs G Per 100G
+        fiber_g_per_100g:
+          type: number
+          title: Fiber G Per 100G
+        portion_kcal:
+          type: integer
+          title: Portion Kcal
+        portion_protein_g:
+          type: number
+          title: Portion Protein G
+        portion_fat_g:
+          type: number
+          title: Portion Fat G
+        portion_carbs_g:
+          type: number
+          title: Portion Carbs G
+        portion_fiber_g:
+          type: number
+          title: Portion Fiber G
+        estimated_price_uzs:
+          type: integer
+          title: Estimated Price Uzs
+      type: object
+      required:
+      - id
+      - name_uz
+      - context_type
+      - fat_profile
+      - meat_type
+      - portion_unit
+      - portion_weight_g
+      - kcal_per_100g
+      - protein_g_per_100g
+      - fat_g_per_100g
+      - carbs_g_per_100g
+      - fiber_g_per_100g
+      - portion_kcal
+      - portion_protein_g
+      - portion_fat_g
+      - portion_carbs_g
+      - portion_fiber_g
+      - estimated_price_uzs
+      title: DishVariantOut
+      description: Dish variant (home vs restaurant) with computed per-portion nutrition.
     ErrorCode:
       type: string
       enum:
@@ -137,6 +2307,21 @@ components:
       - message
       title: ErrorResponse
       description: Standardized API error payload.
+    Gender:
+      type: string
+      enum:
+      - male
+      - female
+      title: Gender
+    HTTPValidationError:
+      properties:
+        detail:
+          items:
+            $ref: '#/components/schemas/ValidationError'
+          type: array
+          title: Detail
+      type: object
+      title: HTTPValidationError
     HealthResponse:
       properties:
         status:
@@ -157,6 +2342,159 @@ components:
       - version
       title: HealthResponse
       description: Service liveness response.
+    IngredientOut:
+      properties:
+        id:
+          type: integer
+          title: Id
+        name_uz:
+          type: string
+          title: Name Uz
+        kcal_per_100g:
+          type: number
+          title: Kcal Per 100G
+        protein_per_100g:
+          type: number
+          title: Protein Per 100G
+        fat_per_100g:
+          type: number
+          title: Fat Per 100G
+        carbs_per_100g:
+          type: number
+          title: Carbs Per 100G
+        fiber_per_100g:
+          type: number
+          title: Fiber Per 100G
+        allergen_tag:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Allergen Tag
+        is_locally_available:
+          type: boolean
+          title: Is Locally Available
+        seasonality_tag:
+          type: string
+          title: Seasonality Tag
+        estimated_price_per_kg_uzs:
+          type: integer
+          title: Estimated Price Per Kg Uzs
+      type: object
+      required:
+      - id
+      - name_uz
+      - kcal_per_100g
+      - protein_per_100g
+      - fat_per_100g
+      - carbs_per_100g
+      - fiber_per_100g
+      - allergen_tag
+      - is_locally_available
+      - seasonality_tag
+      - estimated_price_per_kg_uzs
+      title: IngredientOut
+      description: Canonical Uzbek ingredient with per-100g nutritional data.
+    InviteCodeCreateIn:
+      properties:
+        code:
+          type: string
+          maxLength: 64
+          minLength: 4
+          title: Code
+        max_uses:
+          type: integer
+          maximum: 10000.0
+          minimum: 1.0
+          title: Max Uses
+          default: 10
+        note:
+          anyOf:
+          - type: string
+            maxLength: 255
+          - type: 'null'
+          title: Note
+      type: object
+      required:
+      - code
+      title: InviteCodeCreateIn
+      description: Create a pilot invite code.
+    InviteCodeOut:
+      properties:
+        id:
+          type: integer
+          title: Id
+        code:
+          type: string
+          title: Code
+        max_uses:
+          type: integer
+          title: Max Uses
+        uses_count:
+          type: integer
+          title: Uses Count
+        is_active:
+          type: boolean
+          title: Is Active
+        note:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Note
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+      type: object
+      required:
+      - id
+      - code
+      - max_uses
+      - uses_count
+      - is_active
+      - note
+      - created_at
+      title: InviteCodeOut
+      description: Pilot invite code record.
+    LoginIn:
+      properties:
+        phone_e164:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Phone E164
+          examples:
+          - '+998900000002'
+        email:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Email
+          examples:
+          - free@nutriai.uz
+        password:
+          type: string
+          maxLength: 128
+          minLength: 1
+          title: Password
+      type: object
+      required:
+      - password
+      title: LoginIn
+      description: Password-based login via phone or email.
+    LogoutResponse:
+      properties:
+        revoked:
+          type: boolean
+          title: Revoked
+          default: true
+        message:
+          type: string
+          title: Message
+      type: object
+      required:
+      - message
+      title: LogoutResponse
+      description: Session revocation confirmation.
     MetaResponse:
       properties:
         app_name:
@@ -230,3 +2568,870 @@ components:
       - delivery_zones
       title: MetaResponse
       description: Platform metadata, invariants, and active Urganch delivery zones.
+    NutritionGoal:
+      type: string
+      enum:
+      - lose
+      - maintain
+      - gain
+      title: NutritionGoal
+    OTPRequestIn:
+      properties:
+        phone_e164:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Phone E164
+          examples:
+          - '+998901234567'
+        email:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Email
+          examples:
+          - user@nutriai.uz
+      type: object
+      title: OTPRequestIn
+      description: Request an OTP code via phone (+998...) or email.
+    OTPRequestOut:
+      properties:
+        provider:
+          type: string
+          title: Provider
+        identifier:
+          type: string
+          title: Identifier
+        channel:
+          type: string
+          title: Channel
+        expires_in_seconds:
+          type: integer
+          title: Expires In Seconds
+        dev_code:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Dev Code
+      type: object
+      required:
+      - provider
+      - identifier
+      - channel
+      - expires_in_seconds
+      title: OTPRequestOut
+      description: OTP dispatch confirmation (dev_code returned only for mock/non-prod
+        testing).
+    OTPVerifyIn:
+      properties:
+        phone_e164:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Phone E164
+          examples:
+          - '+998901234567'
+        email:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Email
+          examples:
+          - user@nutriai.uz
+        code:
+          type: string
+          maxLength: 10
+          minLength: 4
+          title: Code
+          examples:
+          - '123456'
+        full_name:
+          anyOf:
+          - type: string
+            maxLength: 120
+          - type: 'null'
+          title: Full Name
+        invite_code:
+          anyOf:
+          - type: string
+            maxLength: 64
+          - type: 'null'
+          title: Invite Code
+      type: object
+      required:
+      - code
+      title: OTPVerifyIn
+      description: Verify OTP code and optionally apply a pilot invite code for new
+        registration.
+    PilotModeUpdateIn:
+      properties:
+        pilot_invite_only:
+          type: boolean
+          title: Pilot Invite Only
+      type: object
+      required:
+      - pilot_invite_only
+      title: PilotModeUpdateIn
+      description: Admin toggle for Urganch invite-only beta gate.
+    PilotStatusOut:
+      properties:
+        pilot_invite_only:
+          type: boolean
+          title: Pilot Invite Only
+        default_city:
+          type: string
+          title: Default City
+      type: object
+      required:
+      - pilot_invite_only
+      - default_city
+      title: PilotStatusOut
+      description: Urganch closed-beta gate status.
+    ProfileOut:
+      properties:
+        id:
+          type: integer
+          title: Id
+        user_id:
+          type: integer
+          title: User Id
+        age:
+          type: integer
+          title: Age
+        gender:
+          $ref: '#/components/schemas/Gender'
+        height_cm:
+          type: number
+          title: Height Cm
+        current_weight_kg:
+          type: number
+          title: Current Weight Kg
+        target_weight_kg:
+          type: number
+          title: Target Weight Kg
+        activity_level:
+          $ref: '#/components/schemas/ActivityLevel'
+        goal:
+          $ref: '#/components/schemas/NutritionGoal'
+        meals_per_day:
+          type: integer
+          title: Meals Per Day
+        dietary_restrictions:
+          items:
+            type: string
+          type: array
+          title: Dietary Restrictions
+        allergies:
+          items:
+            type: string
+          type: array
+          title: Allergies
+        disliked_foods:
+          items:
+            type: string
+          type: array
+          title: Disliked Foods
+        home_cooking_habit:
+          type: string
+          title: Home Cooking Habit
+        budget_level:
+          type: string
+          title: Budget Level
+        household_size:
+          type: integer
+          title: Household Size
+        delivery_zone_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Delivery Zone Id
+        bmr_kcal:
+          type: integer
+          title: Bmr Kcal
+        tdee_kcal:
+          type: integer
+          title: Tdee Kcal
+        calculated_target_kcal:
+          type: integer
+          title: Calculated Target Kcal
+        calculated_protein_g:
+          type: integer
+          title: Calculated Protein G
+        calculated_fat_g:
+          type: integer
+          title: Calculated Fat G
+        calculated_carbs_g:
+          type: integer
+          title: Calculated Carbs G
+        calculated_water_ml:
+          type: integer
+          title: Calculated Water Ml
+        manual_target_kcal:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Manual Target Kcal
+        manual_protein_g:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Manual Protein G
+        manual_fat_g:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Manual Fat G
+        manual_carbs_g:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Manual Carbs G
+        manual_water_ml:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Manual Water Ml
+        effective_target_kcal:
+          type: integer
+          title: Effective Target Kcal
+        effective_protein_g:
+          type: integer
+          title: Effective Protein G
+        effective_fat_g:
+          type: integer
+          title: Effective Fat G
+        effective_carbs_g:
+          type: integer
+          title: Effective Carbs G
+        effective_water_ml:
+          type: integer
+          title: Effective Water Ml
+      type: object
+      required:
+      - id
+      - user_id
+      - age
+      - gender
+      - height_cm
+      - current_weight_kg
+      - target_weight_kg
+      - activity_level
+      - goal
+      - meals_per_day
+      - dietary_restrictions
+      - allergies
+      - disliked_foods
+      - home_cooking_habit
+      - budget_level
+      - household_size
+      - delivery_zone_id
+      - bmr_kcal
+      - tdee_kcal
+      - calculated_target_kcal
+      - calculated_protein_g
+      - calculated_fat_g
+      - calculated_carbs_g
+      - calculated_water_ml
+      - manual_target_kcal
+      - manual_protein_g
+      - manual_fat_g
+      - manual_carbs_g
+      - manual_water_ml
+      - effective_target_kcal
+      - effective_protein_g
+      - effective_fat_g
+      - effective_carbs_g
+      - effective_water_ml
+      title: ProfileOut
+      description: Biometric profile with both Mifflin-St Jeor calculated and effective
+        targets.
+    ProfileProgressOut:
+      properties:
+        current_weight_kg:
+          type: number
+          title: Current Weight Kg
+        start_weight_kg:
+          type: number
+          title: Start Weight Kg
+        target_weight_kg:
+          type: number
+          title: Target Weight Kg
+        weight_change_kg:
+          type: number
+          title: Weight Change Kg
+        remaining_to_goal_kg:
+          type: number
+          title: Remaining To Goal Kg
+        today_water_ml:
+          type: integer
+          title: Today Water Ml
+        target_water_ml:
+          type: integer
+          title: Target Water Ml
+        streak_days:
+          type: integer
+          title: Streak Days
+        weight_history:
+          items:
+            $ref: '#/components/schemas/WeightLogOut'
+          type: array
+          title: Weight History
+      type: object
+      required:
+      - current_weight_kg
+      - start_weight_kg
+      - target_weight_kg
+      - weight_change_kg
+      - remaining_to_goal_kg
+      - today_water_ml
+      - target_water_ml
+      - streak_days
+      - weight_history
+      title: ProfileProgressOut
+      description: Weight trend, goal delta, water progress, and active logging streak.
+    ProfileUpsertIn:
+      properties:
+        age:
+          type: integer
+          maximum: 100.0
+          minimum: 14.0
+          title: Age
+        gender:
+          $ref: '#/components/schemas/Gender'
+        height_cm:
+          type: number
+          maximum: 250.0
+          minimum: 100.0
+          title: Height Cm
+        current_weight_kg:
+          type: number
+          maximum: 300.0
+          minimum: 30.0
+          title: Current Weight Kg
+        target_weight_kg:
+          type: number
+          maximum: 300.0
+          minimum: 30.0
+          title: Target Weight Kg
+        activity_level:
+          $ref: '#/components/schemas/ActivityLevel'
+        goal:
+          $ref: '#/components/schemas/NutritionGoal'
+        meals_per_day:
+          type: integer
+          maximum: 6.0
+          minimum: 2.0
+          title: Meals Per Day
+          default: 3
+        dietary_restrictions:
+          items:
+            type: string
+          type: array
+          title: Dietary Restrictions
+        allergies:
+          items:
+            type: string
+          type: array
+          title: Allergies
+        disliked_foods:
+          items:
+            type: string
+          type: array
+          title: Disliked Foods
+        home_cooking_habit:
+          type: string
+          enum:
+          - mostly_home
+          - balanced
+          - mostly_order
+          title: Home Cooking Habit
+          default: balanced
+        budget_level:
+          type: string
+          enum:
+          - economy
+          - standard
+          - flexible
+          title: Budget Level
+          default: standard
+        household_size:
+          type: integer
+          maximum: 20.0
+          minimum: 1.0
+          title: Household Size
+          default: 1
+        delivery_zone_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Delivery Zone Id
+      type: object
+      required:
+      - age
+      - gender
+      - height_cm
+      - current_weight_kg
+      - target_weight_kg
+      - activity_level
+      - goal
+      title: ProfileUpsertIn
+      description: Onboarding biometrics and lifestyle preferences (metric units).
+    RecipeIngredientIn:
+      properties:
+        ingredient_id:
+          type: integer
+          title: Ingredient Id
+        weight_g:
+          type: number
+          maximum: 10000.0
+          exclusiveMinimum: 0.0
+          title: Weight G
+      type: object
+      required:
+      - ingredient_id
+      - weight_g
+      title: RecipeIngredientIn
+      description: Ingredient + metric weight in grams for custom user recipes.
+    RecipeNutritionPreviewIn:
+      properties:
+        servings_count:
+          type: integer
+          maximum: 50.0
+          minimum: 1.0
+          title: Servings Count
+          default: 1
+        ingredients:
+          items:
+            $ref: '#/components/schemas/RecipeIngredientIn'
+          type: array
+          minItems: 1
+          title: Ingredients
+      type: object
+      required:
+      - ingredients
+      title: RecipeNutritionPreviewIn
+      description: Calculate live per-100g and per-serving nutrition from ingredients.
+    RecipeNutritionSummaryOut:
+      properties:
+        servings_count:
+          type: integer
+          title: Servings Count
+        total_weight_g:
+          type: number
+          title: Total Weight G
+        kcal_per_100g:
+          type: number
+          title: Kcal Per 100G
+        protein_g_per_100g:
+          type: number
+          title: Protein G Per 100G
+        fat_g_per_100g:
+          type: number
+          title: Fat G Per 100G
+        carbs_g_per_100g:
+          type: number
+          title: Carbs G Per 100G
+        fiber_g_per_100g:
+          type: number
+          title: Fiber G Per 100G
+        per_serving_weight_g:
+          type: number
+          title: Per Serving Weight G
+        per_serving_kcal:
+          type: number
+          title: Per Serving Kcal
+        per_serving_protein_g:
+          type: number
+          title: Per Serving Protein G
+        per_serving_fat_g:
+          type: number
+          title: Per Serving Fat G
+        per_serving_carbs_g:
+          type: number
+          title: Per Serving Carbs G
+        per_serving_fiber_g:
+          type: number
+          title: Per Serving Fiber G
+      type: object
+      required:
+      - servings_count
+      - total_weight_g
+      - kcal_per_100g
+      - protein_g_per_100g
+      - fat_g_per_100g
+      - carbs_g_per_100g
+      - fiber_g_per_100g
+      - per_serving_weight_g
+      - per_serving_kcal
+      - per_serving_protein_g
+      - per_serving_fat_g
+      - per_serving_carbs_g
+      - per_serving_fiber_g
+      title: RecipeNutritionSummaryOut
+      description: Live computed nutrition for a custom recipe.
+    RegisterIn:
+      properties:
+        phone_e164:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Phone E164
+          examples:
+          - '+998901112233'
+        email:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Email
+          examples:
+          - newuser@nutriai.uz
+        password:
+          type: string
+          maxLength: 128
+          minLength: 6
+          title: Password
+        full_name:
+          anyOf:
+          - type: string
+            maxLength: 120
+          - type: 'null'
+          title: Full Name
+        invite_code:
+          anyOf:
+          - type: string
+            maxLength: 64
+          - type: 'null'
+          title: Invite Code
+      type: object
+      required:
+      - password
+      title: RegisterIn
+      description: Password-based registration via phone or email.
+    SubscriptionTier:
+      type: string
+      enum:
+      - free
+      - premium
+      title: SubscriptionTier
+      description: B2C subscription tiers.
+    TargetOverrideIn:
+      properties:
+        manual_target_kcal:
+          anyOf:
+          - type: integer
+            maximum: 6000.0
+            minimum: 900.0
+          - type: 'null'
+          title: Manual Target Kcal
+        manual_protein_g:
+          anyOf:
+          - type: integer
+            maximum: 400.0
+            minimum: 20.0
+          - type: 'null'
+          title: Manual Protein G
+        manual_fat_g:
+          anyOf:
+          - type: integer
+            maximum: 250.0
+            minimum: 15.0
+          - type: 'null'
+          title: Manual Fat G
+        manual_carbs_g:
+          anyOf:
+          - type: integer
+            maximum: 700.0
+            minimum: 20.0
+          - type: 'null'
+          title: Manual Carbs G
+        manual_water_ml:
+          anyOf:
+          - type: integer
+            maximum: 8000.0
+            minimum: 500.0
+          - type: 'null'
+          title: Manual Water Ml
+        clear_overrides:
+          type: boolean
+          title: Clear Overrides
+          default: false
+      type: object
+      title: TargetOverrideIn
+      description: Manual override or reset for daily calorie, macro, and water targets.
+    UserOut:
+      properties:
+        id:
+          type: integer
+          title: Id
+        phone_e164:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Phone E164
+        email:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Email
+        full_name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Full Name
+        role:
+          $ref: '#/components/schemas/UserRole'
+        subscription_tier:
+          $ref: '#/components/schemas/SubscriptionTier'
+        is_active:
+          type: boolean
+          title: Is Active
+        invite_code_used:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Invite Code Used
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+      type: object
+      required:
+      - id
+      - phone_e164
+      - email
+      - full_name
+      - role
+      - subscription_tier
+      - is_active
+      - invite_code_used
+      - created_at
+      title: UserOut
+      description: Public authenticated user summary.
+    UserRole:
+      type: string
+      enum:
+      - b2c
+      - kitchen
+      - dietitian
+      - b2b
+      - admin
+      title: UserRole
+      description: Platform roles enforced server-side.
+    ValidationError:
+      properties:
+        loc:
+          items:
+            anyOf:
+            - type: string
+            - type: integer
+          type: array
+          title: Location
+        msg:
+          type: string
+          title: Message
+        type:
+          type: string
+          title: Error Type
+        input:
+          title: Input
+        ctx:
+          type: object
+          title: Context
+      type: object
+      required:
+      - loc
+      - msg
+      - type
+      title: ValidationError
+    WaitlistIn:
+      properties:
+        phone_e164:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Phone E164
+        email:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Email
+        full_name:
+          anyOf:
+          - type: string
+            maxLength: 120
+          - type: 'null'
+          title: Full Name
+        city:
+          type: string
+          maxLength: 80
+          title: City
+          default: Urganch
+      type: object
+      title: WaitlistIn
+      description: Join closed-beta waitlist when invite-only mode is enabled.
+    WaitlistOut:
+      properties:
+        id:
+          type: integer
+          title: Id
+        phone_e164:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Phone E164
+        email:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Email
+        full_name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Full Name
+        city:
+          type: string
+          title: City
+        status:
+          type: string
+          title: Status
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+      type: object
+      required:
+      - id
+      - phone_e164
+      - email
+      - full_name
+      - city
+      - status
+      - created_at
+      title: WaitlistOut
+      description: Waitlist confirmation.
+    WaterDailySummaryOut:
+      properties:
+        logged_date:
+          type: string
+          format: date
+          title: Logged Date
+        total_ml:
+          type: integer
+          title: Total Ml
+        target_ml:
+          type: integer
+          title: Target Ml
+        remaining_ml:
+          type: integer
+          title: Remaining Ml
+        entries:
+          items:
+            $ref: '#/components/schemas/WaterLogOut'
+          type: array
+          title: Entries
+      type: object
+      required:
+      - logged_date
+      - total_ml
+      - target_ml
+      - remaining_ml
+      - entries
+      title: WaterDailySummaryOut
+      description: Daily water intake summary vs metric target.
+    WaterLogIn:
+      properties:
+        amount_ml:
+          type: integer
+          maximum: 5000.0
+          exclusiveMinimum: 0.0
+          title: Amount Ml
+        logged_date:
+          anyOf:
+          - type: string
+            format: date
+          - type: 'null'
+          title: Logged Date
+      type: object
+      required:
+      - amount_ml
+      title: WaterLogIn
+      description: Log metric water consumption (ml).
+    WaterLogOut:
+      properties:
+        id:
+          type: integer
+          title: Id
+        amount_ml:
+          type: integer
+          title: Amount Ml
+        logged_date:
+          type: string
+          format: date
+          title: Logged Date
+        logged_at:
+          type: string
+          format: date-time
+          title: Logged At
+      type: object
+      required:
+      - id
+      - amount_ml
+      - logged_date
+      - logged_at
+      title: WaterLogOut
+      description: Recorded water entry.
+    WeightLogIn:
+      properties:
+        weight_kg:
+          type: number
+          maximum: 300.0
+          minimum: 30.0
+          title: Weight Kg
+        logged_date:
+          anyOf:
+          - type: string
+            format: date
+          - type: 'null'
+          title: Logged Date
+        note:
+          anyOf:
+          - type: string
+            maxLength: 255
+          - type: 'null'
+          title: Note
+      type: object
+      required:
+      - weight_kg
+      title: WeightLogIn
+      description: Create a metric weight log entry (kg).
+    WeightLogOut:
+      properties:
+        id:
+          type: integer
+          title: Id
+        weight_kg:
+          type: number
+          title: Weight Kg
+        logged_date:
+          type: string
+          format: date
+          title: Logged Date
+        note:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Note
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+      type: object
+      required:
+      - id
+      - weight_kg
+      - logged_date
+      - note
+      - created_at
+      title: WeightLogOut
+      description: Recorded weight entry.

@@ -5,9 +5,9 @@
 
 | ID | Feature | Endpoint(s) | Auth / Tier | BE | FE | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
-| AUTH-01 | Phone/OTP auth & pilot invite gate | `/api/v1/auth/*` | Public / Authenticated | todo | todo | Mock OTP driver + invite-code gate ready to implement |
-| PROF-01 | Biometrics, BMR/TDEE, weight/water tracking | `/api/v1/profile/*` | B2C / Authenticated | todo | todo | Mifflin-St Jeor BMR/TDEE + metric logs (`cm`, `kg`, `ml`, `kcal`) |
-| DISH-01 | Uzbek dish DB & apostrophe-normalized search | `/api/v1/dishes/*` | Public / Authenticated / Admin | todo | todo | 40–60 Uzbek dishes, apostrophe & synonym normalization, custom recipes |
+| AUTH-01 | Phone/OTP auth & pilot invite gate | `/api/v1/auth/*`, `/api/v1/admin/pilot-mode`, `/api/v1/admin/invite-codes` | Public / Authenticated / Admin | ready | todo | OTP + email/phone login, JWT session revocation, waitlist & Urganch pilot invite gate |
+| PROF-01 | Biometrics, BMR/TDEE, weight/water tracking | `/api/v1/profile`, `/api/v1/profile/*` | B2C / Authenticated | ready | todo | Mifflin-St Jeor BMR/TDEE/macros/water, manual target overrides, weight/water logs & streak |
+| DISH-01 | Uzbek dish DB & apostrophe-normalized search | `/api/v1/dishes/*`, `/api/v1/ingredients`, `/api/v1/recipes/*`, `/api/v1/admin/dishes/*` | Public / Authenticated / Admin | ready | todo | 48 seeded Uzbek dishes + home/restaurant variants, apostrophe & synonym search, custom recipes, JSON/CSV export |
 | PLAN-01 | AI 1/7-day meal plans, swaps, grocery list, family scaling | `/api/v1/meal-plans/*` | Free (1-day) / Premium (7-day, swaps, grocery, family) | todo | todo | Adapter-backed LLM planner + deterministic mock driver |
 | LOG-01 | Calorie/macro diary & order auto-log | `/api/v1/logs/*` | B2C / Authenticated | todo | todo | Daily dashboard, planned meal check-off, order delivery auto-log |
 | PHOTO-01 | AI meal photo analysis + manual edit | `/api/v1/photo-analyses/*` | B2C / Premium | todo | todo | Adapter-backed VLM + mandatory review/correction before save |
