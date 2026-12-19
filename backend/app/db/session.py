@@ -7,14 +7,25 @@ from sqlalchemy.orm import Session, sessionmaker
 from app.core.config import get_settings
 
 
+def normalize_database_url(database_url: str) -> str:
+    """Normalize Render/Supabase postgres:// and postgresql:// URLs to postgresql+psycopg2://."""
+    trimmed = database_url.strip()
+    if trimmed.startswith("postgres://"):
+        return "postgresql+psycopg2://" + trimmed.removeprefix("postgres://")
+    if trimmed.startswith("postgresql://"):
+        return "postgresql+psycopg2://" + trimmed.removeprefix("postgresql://")
+    return trimmed
+
+
 def create_db_engine(database_url: str) -> Engine:
     """Create a SQLAlchemy engine configured for SQLite or PostgreSQL."""
-    is_sqlite = database_url.startswith("sqlite")
+    normalized_url = normalize_database_url(database_url)
+    is_sqlite = normalized_url.startswith("sqlite")
     connect_args: dict[str, Any] = {"check_same_thread": False} if is_sqlite else {}
     engine = create_engine(
-        database_url,
+        normalized_url,
         connect_args=connect_args,
-        pool_pre_ping=not is_sqlite,
+        pool_pre_ping=True,
         future=True,
     )
     if is_sqlite:

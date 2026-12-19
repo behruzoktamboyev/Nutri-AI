@@ -8713,6 +8713,7 @@ components:
       enum:
       - UNAUTHORIZED
       - FORBIDDEN_ROLE
+      - FORBIDDEN_CLIENT
       - PREMIUM_REQUIRED
       - INVITE_REQUIRED
       - VALIDATION_ERROR
@@ -9648,6 +9649,13 @@ components:
           title: Email
           examples:
           - free@nutriai.uz
+        identifier:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Identifier
+          examples:
+          - '+998900000003'
         password:
           type: string
           maxLength: 128
@@ -9657,7 +9665,7 @@ components:
       required:
       - password
       title: LoginIn
-      description: Password-based login via phone or email.
+      description: Password-based login via phone, email, or generic identifier.
     LogoutResponse:
       properties:
         revoked:
@@ -10292,6 +10300,13 @@ components:
           title: Email
           examples:
           - user@nutriai.uz
+        identifier:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Identifier
+          examples:
+          - '+998901234567'
       type: object
       title: OTPRequestIn
       description: Request an OTP code via phone (+998...) or email.
@@ -10339,6 +10354,13 @@ components:
           title: Email
           examples:
           - user@nutriai.uz
+        identifier:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Identifier
+          examples:
+          - '+998901234567'
         code:
           type: string
           maxLength: 10
@@ -11545,6 +11567,13 @@ components:
           title: Email
           examples:
           - newuser@nutriai.uz
+        identifier:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Identifier
+          examples:
+          - '+998901112233'
         password:
           type: string
           maxLength: 128

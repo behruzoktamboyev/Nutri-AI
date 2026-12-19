@@ -43,14 +43,35 @@ class ApiClient {
   ApiClient({
     required this.baseUrl,
     required this.tokenProvider,
+    this.onUnauthorized,
+    this.appClientKey = '',
     http.Client? httpClient,
   }) : _http = httpClient ?? http.Client();
 
   final String baseUrl;
   final Future<String?> Function() tokenProvider;
+  final Future<void> Function()? onUnauthorized;
+  final String appClientKey;
   final http.Client _http;
 
-  static const Duration _timeout = Duration(seconds: 20);
+  static const Duration _timeout = Duration(seconds: 25);
+
+  Uri _buildUri(String path, [Map<String, dynamic>? query]) {
+    final normalizedPath = path.startsWith('/') ? path : '/$path';
+    final base = baseUrl.endsWith('/')
+        ? baseUrl.substring(0, baseUrl.length - 1)
+        : baseUrl;
+    return Uri.parse('$base$normalizedPath').replace(
+      queryParameters: query
+          ?.where((_, value) => value != null)
+          .map((key, value) {
+            if (value is Iterable) {
+              return MapEntry(key, value.map((e) => e.toString()).toList());
+            }
+            return MapEntry(key, value.toString());
+          }),
+    );
+  }
 
   Future<dynamic> get(
     String path, {
@@ -118,6 +139,67 @@ class ApiClient {
     return result;
   }
 
+  Future<dynamic> multipartPost(
+    String path, {
+    required String fieldName,
+    required String filePath,
+    Map<String, String>? fields,
+    bool authenticated = true,
+  }) async {
+    final uri = _buildUri(path);
+    final request = http.MultipartRequest('POST', uri);
+    request.headers['Accept'] = 'application/json';
+    if (appClientKey.isNotEmpty) {
+      request.headers['X-App-Client-Key'] = appClientKey;
+    }
+
+    if (authenticated) {
+      final token = await tokenProvider();
+      if (token != null && token.isNotEmpty) {
+        request.headers['Authorization'] = 'Bearer $token';
+      }
+    }
+
+    if (fields != null) {
+      request.fields.addAll(fields);
+    }
+    request.files.add(await http.MultipartFile.fromPath(fieldName, filePath));
+
+    http.Response response;
+    try {
+      final streamed = await _http.send(request).timeout(_timeout);
+      response = await http.Response.fromStream(streamed);
+    } on TimeoutException catch (error) {
+      throw ApiException(
+        code: 'NETWORK_TIMEOUT',
+        message: error.toString(),
+        isNetwork: true,
+      );
+    } on http.ClientException catch (error) {
+      throw ApiException(
+        code: 'NETWORK_ERROR',
+        message: error.message,
+        isNetwork: true,
+      );
+    } catch (error) {
+      if (error is ApiException) rethrow;
+      throw ApiException(
+        code: 'NETWORK_ERROR',
+        message: error.toString(),
+        isNetwork: true,
+      );
+    }
+
+    final decoded = _decodeBody(response);
+    if (response.statusCode >= 200 && response.statusCode < 300) {
+      return decoded;
+    }
+    if (response.statusCode == 401 && authenticated && onUnauthorized != null) {
+      await onUnauthorized!();
+    }
+    throw _mapError(response.statusCode, decoded, response.body);
+  }
+
   Future<dynamic> _send(
     String method,
     String path, {
@@ -125,24 +207,11 @@ class ApiClient {
     Object? body,
     bool authenticated = true,
   }) async {
-    final normalizedPath = path.startsWith('/') ? path : '/$path';
-    final base = baseUrl.endsWith('/')
-        ? baseUrl.substring(0, baseUrl.length - 1)
-        : baseUrl;
-    final uri = Uri.parse('$base$normalizedPath').replace(
-      queryParameters: query
-          ?.where((_, value) => value != null)
-          .map((key, value) {
-            if (value is Iterable) {
-              return MapEntry(key, value.map((e) => e.toString()).toList());
-            }
-            return MapEntry(key, value.toString());
-          }),
-    );
-
+    final uri = _buildUri(path, query);
     final headers = <String, String>{
       'Accept': 'application/json',
       'Content-Type': 'application/json; charset=utf-8',
+      if (appClientKey.isNotEmpty) 'X-App-Client-Key': appClientKey,
     };
 
     if (authenticated) {
@@ -203,6 +272,9 @@ class ApiClient {
       return decoded;
     }
 
+    if (response.statusCode == 401 && authenticated && onUnauthorized != null) {
+      await onUnauthorized!();
+    }
     throw _mapError(response.statusCode, decoded, response.body);
   }
 

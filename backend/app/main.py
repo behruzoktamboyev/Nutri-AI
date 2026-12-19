@@ -1,8 +1,10 @@
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
+import hmac
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse, Response
 
 from app.api.routes.admin import admin_router
 from app.api.routes.auth import auth_router
@@ -19,7 +21,7 @@ from app.api.routes.profile import profile_router
 from app.api.routes.subscriptions import subscriptions_router
 from app.api.routes.system import system_router
 from app.core.config import Settings, get_settings
-from app.core.errors import register_exception_handlers
+from app.core.errors import ErrorCode, ErrorResponse, register_exception_handlers
 from app.db.base import Base
 from app.db.models import seed_platform_defaults
 from app.db.seed_data import seed_uzbek_catalog_and_demo_users
@@ -48,6 +50,7 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
 def create_app(settings: Settings | None = None) -> FastAPI:
     """Create and configure the FastAPI application instance."""
     cfg = settings or get_settings()
+    is_prod = cfg.app_env == "production"
     app = FastAPI(
         title=cfg.app_name,
         version=cfg.app_version,
@@ -55,17 +58,40 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "Nutri AI backend API — shaxsiy ovqatlanish, o'zbek taomlari bazasi "
             "va Urganch shahri uchun standartlashtirilgan porsiyali yetkazib berish."
         ),
+        docs_url=None if is_prod else "/docs",
+        redoc_url=None if is_prod else "/redoc",
+        openapi_url=None if is_prod else "/openapi.json",
         lifespan=lifespan,
     )
 
+    expected_client_key = cfg.app_client_key.strip()
+    if expected_client_key:
+
+        @app.middleware("http")
+        async def verify_app_client_key(
+            request: Request,
+            call_next: Callable[[Request], Awaitable[Response]],
+        ) -> Response:
+            if request.url.path != "/health":
+                provided = request.headers.get("X-App-Client-Key", "")
+                if not hmac.compare_digest(provided, expected_client_key):
+                    payload = ErrorResponse(
+                        error_code=ErrorCode.FORBIDDEN_CLIENT,
+                        message="Yaroqsiz yoki mavjud bo'lmagan ilova kaliti (X-App-Client-Key)",
+                        details=None,
+                    )
+                    return JSONResponse(status_code=403, content=payload.model_dump())
+            return await call_next(request)
+
     origins = cfg.cors_origin_list()
-    app.add_middleware(
-        CORSMiddleware,
-        allow_origins=origins,
-        allow_credentials=origins != ["*"],
-        allow_methods=["*"],
-        allow_headers=["*"],
-    )
+    if origins:
+        app.add_middleware(
+            CORSMiddleware,
+            allow_origins=origins,
+            allow_credentials=origins != ["*"],
+            allow_methods=["*"],
+            allow_headers=["*"],
+        )
 
     register_exception_handlers(app)
     app.include_router(system_router)

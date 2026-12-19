@@ -24,6 +24,7 @@ class Settings(BaseSettings):
 
     auth_secret: str = "dev-change-me-in-production"
     access_token_ttl_minutes: int = 60 * 24 * 7
+    app_client_key: str = ""
 
     otp_provider: Literal["mock", "eskiz"] = "mock"
     llm_provider: Literal["mock", "deepseek"] = "mock"
@@ -48,6 +49,8 @@ class Settings(BaseSettings):
 
     def cors_origin_list(self) -> list[str]:
         raw = self.cors_origins.strip()
+        if not raw:
+            return []
         if raw == "*":
             return ["*"]
         return [item.strip() for item in raw.split(",") if item.strip()]

@@ -2,6 +2,7 @@ from enum import Enum
 from typing import Any
 
 from fastapi import FastAPI, Request
+from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
@@ -13,6 +14,7 @@ class ErrorCode(str, Enum):
 
     UNAUTHORIZED = "UNAUTHORIZED"
     FORBIDDEN_ROLE = "FORBIDDEN_ROLE"
+    FORBIDDEN_CLIENT = "FORBIDDEN_CLIENT"
     PREMIUM_REQUIRED = "PREMIUM_REQUIRED"
     INVITE_REQUIRED = "INVITE_REQUIRED"
     VALIDATION_ERROR = "VALIDATION_ERROR"
@@ -78,10 +80,14 @@ def register_exception_handlers(app: FastAPI) -> None:
     async def handle_validation_error(
         _request: Request, exc: RequestValidationError
     ) -> JSONResponse:
+        safe_errors = jsonable_encoder(
+            exc.errors(),
+            custom_encoder={Exception: lambda e: str(e)},
+        )
         payload = ErrorResponse(
             error_code=ErrorCode.VALIDATION_ERROR,
             message="Kiritilgan ma'lumotlar noto'g'ri",
-            details=exc.errors(),
+            details=safe_errors,
         )
         return JSONResponse(status_code=422, content=payload.model_dump())
 
