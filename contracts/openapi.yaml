@@ -1372,6 +1372,1151 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/meal-plans/generate:
+    post:
+      tags:
+      - Meal Plans
+      summary: 1 kunlik (Bepul) yoki 7 kunlik (Premium) shaxsiy o'zbekcha ratsion
+        tuzish
+      description: Generate a personalized 1-day or 7-day Uzbek meal plan scaled within
+        ±5% kcal.
+      operationId: generate_meal_plan_api_v1_meal_plans_generate_post
+      parameters:
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MealPlanGenerateIn'
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MealPlanOut'
+        '401':
+          description: Autentifikatsiya talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Ruxsat yo'q yoki Premium obuna talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Tekshiruv xatosi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/v1/meal-plans/active:
+    get:
+      tags:
+      - Meal Plans
+      summary: Foydalanuvchining faol ovqatlanish rejasi
+      description: Fetch the user's current active meal plan.
+      operationId: get_active_meal_plan_api_v1_meal_plans_active_get
+      parameters:
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MealPlanOut'
+        '401':
+          description: Autentifikatsiya talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Resurs topilmadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/meal-plans/{plan_id}:
+    get:
+      tags:
+      - Meal Plans
+      summary: Tanlangan ovqatlanish rejasini ko'rish
+      description: Get a specific meal plan owned by the authenticated user.
+      operationId: get_meal_plan_api_v1_meal_plans__plan_id__get
+      parameters:
+      - name: plan_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Plan Id
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MealPlanOut'
+        '401':
+          description: Autentifikatsiya talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Resurs topilmadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/meal-plans/{plan_id}/items/{item_id}/swap:
+    post:
+      tags:
+      - Meal Plans
+      summary: Bitta taomni makro muvozanatini saqlagan holda almashtirish
+      description: Swap a single planned meal while keeping the day's calories within
+        ±5%.
+      operationId: swap_meal_item_api_v1_meal_plans__plan_id__items__item_id__swap_post
+      parameters:
+      - name: plan_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Plan Id
+      - name: item_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Item Id
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      requestBody:
+        content:
+          application/json:
+            schema:
+              anyOf:
+              - $ref: '#/components/schemas/MealSwapIn'
+              - type: 'null'
+              title: Payload
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MealPlanOut'
+        '401':
+          description: Autentifikatsiya talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Ruxsat yo'q yoki Premium obuna talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Resurs topilmadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/meal-plans/{plan_id}/days/{day_index}/regenerate:
+    post:
+      tags:
+      - Meal Plans
+      summary: Butun kunlik taomlar ro'yxatini qayta tuzish
+      description: Regenerate all meals for a given day_index while preserving ±5%
+        daily kcal balance.
+      operationId: regenerate_day_api_v1_meal_plans__plan_id__days__day_index__regenerate_post
+      parameters:
+      - name: plan_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Plan Id
+      - name: day_index
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Day Index
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MealPlanOut'
+        '401':
+          description: Autentifikatsiya talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Ruxsat yo'q yoki Premium obuna talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Resurs topilmadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/meal-plans/{plan_id}/items/{item_id}/mode:
+    patch:
+      tags:
+      - Meal Plans
+      summary: Taomni 'uyda pishirish' va 'oshxonadan buyurtma' o'rtasida almashtirish
+      description: Toggle a meal item between home_cook and partner_order and rebuild
+        grocery list.
+      operationId: toggle_meal_fulfillment_mode_api_v1_meal_plans__plan_id__items__item_id__mode_patch
+      parameters:
+      - name: plan_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Plan Id
+      - name: item_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Item Id
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MealModeUpdateIn'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MealPlanOut'
+        '401':
+          description: Autentifikatsiya talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Resurs topilmadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Tekshiruv xatosi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/v1/meal-plans/{plan_id}/grocery-list:
+    get:
+      tags:
+      - Meal Plans
+      summary: Uyda pishiriladigan taomlardan avtomatik xarid ro'yxati (Premium)
+      description: Return deduplicated grocery list items scaled by Family Mode multiplier
+        (Premium only).
+      operationId: get_grocery_list_api_v1_meal_plans__plan_id__grocery_list_get
+      parameters:
+      - name: plan_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Plan Id
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/GroceryListItemOut'
+                title: Response Get Grocery List Api V1 Meal Plans  Plan Id  Grocery
+                  List Get
+        '401':
+          description: Autentifikatsiya talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Ruxsat yo'q yoki Premium obuna talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Resurs topilmadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/meal-plans/{plan_id}/grocery-list/{grocery_item_id}:
+    patch:
+      tags:
+      - Meal Plans
+      summary: Xarid ro'yxatidagi mahsulotni belgilash (Premium)
+      description: Persist check-off state for a grocery list item (Premium only).
+      operationId: toggle_grocery_item_api_v1_meal_plans__plan_id__grocery_list__grocery_item_id__patch
+      parameters:
+      - name: plan_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Plan Id
+      - name: grocery_item_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Grocery Item Id
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GroceryItemCheckIn'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GroceryListItemOut'
+        '401':
+          description: Autentifikatsiya talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Ruxsat yo'q yoki Premium obuna talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Resurs topilmadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/meal-plans/{plan_id}/family-mode:
+    patch:
+      tags:
+      - Meal Plans
+      summary: Oila rejimi koeffitsiyentini o'zgartirish (Premium)
+      description: Update household multiplier for Family Mode recipe & grocery scaling
+        (Premium only).
+      operationId: update_family_mode_api_v1_meal_plans__plan_id__family_mode_patch
+      parameters:
+      - name: plan_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Plan Id
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FamilyModeUpdateIn'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MealPlanOut'
+        '401':
+          description: Autentifikatsiya talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Ruxsat yo'q yoki Premium obuna talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Resurs topilmadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Tekshiruv xatosi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/v1/logs/daily:
+    get:
+      tags:
+      - Food Diary
+      summary: Kunlik kaloriya, makro va suv boshqaruv paneli
+      description: Return consumed vs remaining kcal/macros/water and entries grouped
+        by meal slot.
+      operationId: get_daily_diary_api_v1_logs_daily_get
+      parameters:
+      - name: date
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: date
+          - type: 'null'
+          title: Date
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DailyDiaryDashboardOut'
+        '401':
+          description: Autentifikatsiya talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/logs/from-plan/{item_id}:
+    post:
+      tags:
+      - Food Diary
+      summary: Bir bosishda 'Rejadagidek yedim' deb belgilash
+      description: Log a planned MealPlanItem directly into the user's daily food
+        diary.
+      operationId: log_from_plan_item_api_v1_logs_from_plan__item_id__post
+      parameters:
+      - name: item_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Item Id
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      requestBody:
+        content:
+          application/json:
+            schema:
+              anyOf:
+              - $ref: '#/components/schemas/FromPlanLogIn'
+              - type: 'null'
+              title: Payload
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FoodLogOut'
+        '401':
+          description: Autentifikatsiya talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Resurs topilmadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Ma'lumotlar ziddiyati
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/logs/manual:
+    post:
+      tags:
+      - Food Diary
+      summary: Taomni qo'lda tezkor kiritish (baza, porsiya 0.5x/1x/1.5x, retsept
+        yoki makro)
+      description: Log food manually from a catalog dish, custom recipe, or direct
+        custom macros.
+      operationId: log_manual_food_api_v1_logs_manual_post
+      parameters:
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ManualFoodLogIn'
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FoodLogOut'
+        '401':
+          description: Autentifikatsiya talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Resurs topilmadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Tekshiruv xatosi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/v1/logs/{log_id}:
+    patch:
+      tags:
+      - Food Diary
+      summary: Kundalikdagi yozuvni tahrirlash
+      description: Edit weight or macro values of an existing diary entry.
+      operationId: update_food_log_api_v1_logs__log_id__patch
+      parameters:
+      - name: log_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Log Id
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FoodLogUpdateIn'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FoodLogOut'
+        '401':
+          description: Autentifikatsiya talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Resurs topilmadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Tekshiruv xatosi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    delete:
+      tags:
+      - Food Diary
+      summary: Kundalikdagi yozuvni o'chirish
+      description: Delete a diary entry and unmark linked MealPlanItem.is_logged if
+        applicable.
+      operationId: delete_food_log_api_v1_logs__log_id__delete
+      parameters:
+      - name: log_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Log Id
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '204':
+          description: Successful Response
+        '401':
+          description: Autentifikatsiya talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Resurs topilmadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/logs/{log_id}/favorite:
+    post:
+      tags:
+      - Food Diary
+      summary: Kundalik yozuvini sevimlilar ro'yxatiga qo'shish/olib tashlash
+      description: Toggle is_favorite flag on a diary entry for quick reuse.
+      operationId: toggle_favorite_log_api_v1_logs__log_id__favorite_post
+      parameters:
+      - name: log_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Log Id
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FoodLogOut'
+        '401':
+          description: Autentifikatsiya talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Resurs topilmadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/logs/recents-favorites:
+    get:
+      tags:
+      - Food Diary
+      summary: Oxirgi va sevimli taomlar ro'yxati
+      description: Return user's favorite and most recent logged meals.
+      operationId: get_recents_and_favorites_api_v1_logs_recents_favorites_get
+      parameters:
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RecentsFavoritesOut'
+        '401':
+          description: Autentifikatsiya talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/logs/calendar:
+    get:
+      tags:
+      - Food Diary
+      summary: Oylik kalendar ko'rinishi va kunlik kaloriya bajarilishi
+      description: Return per-day kcal/macro totals and adherence status for a YYYY-MM
+        month.
+      operationId: get_diary_calendar_api_v1_logs_calendar_get
+      parameters:
+      - name: month
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            pattern: ^\d{4}-\d{2}$
+          - type: 'null'
+          title: Month
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DiaryCalendarOut'
+        '401':
+          description: Autentifikatsiya talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Tekshiruv xatosi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/v1/logs/adherence:
+    get:
+      tags:
+      - Food Diary
+      summary: Haftalik yoki oylik rejaga amal qilish tahlili
+      description: Compute weekly (7d) or monthly (30d) nutrition adherence and averages.
+      operationId: get_adherence_stats_api_v1_logs_adherence_get
+      parameters:
+      - name: period
+        in: query
+        required: false
+        schema:
+          enum:
+          - week
+          - month
+          type: string
+          default: week
+          title: Period
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdherenceStatsOut'
+        '401':
+          description: Autentifikatsiya talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/photo-analyses/analyze:
+    post:
+      tags:
+      - AI Photo Analysis
+      summary: Taom suratini AI tahlil qilish (Premium, tasdiqlashdan oldin qoralama)
+      description: Upload a meal photo, run DB-first VLM analysis, and save a reviewable
+        draft.
+      operationId: analyze_meal_photo_api_v1_photo_analyses_analyze_post
+      parameters:
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Body_analyze_meal_photo_api_v1_photo_analyses_analyze_post'
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PhotoAnalysisOut'
+        '401':
+          description: Autentifikatsiya talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Ruxsat yo'q yoki Premium obuna talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Tekshiruv xatosi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/v1/photo-analyses/{analysis_id}/confirm:
+    post:
+      tags:
+      - AI Photo Analysis
+      summary: Foto tahlilini tasdiqlash/tuzatish va kundalikka saqlash (Premium)
+      description: Apply user dish/weight/addon corrections and save the finalized
+        entry to food_logs.
+      operationId: confirm_photo_analysis_api_v1_photo_analyses__analysis_id__confirm_post
+      parameters:
+      - name: analysis_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Analysis Id
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PhotoConfirmIn'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PhotoConfirmOut'
+        '401':
+          description: Autentifikatsiya talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Ruxsat yo'q yoki Premium obuna talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Resurs topilmadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Ma'lumotlar ziddiyati
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Tekshiruv xatosi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/v1/photo-analyses:
+    get:
+      tags:
+      - AI Photo Analysis
+      summary: Foto tahlillari tarixi va qoralamalar (Premium)
+      description: List user's photo analysis drafts and confirmed analyses (Premium
+        only).
+      operationId: list_photo_analyses_api_v1_photo_analyses_get
+      parameters:
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PhotoAnalysisOut'
+                title: Response List Photo Analyses Api V1 Photo Analyses Get
+        '401':
+          description: Autentifikatsiya talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Ruxsat yo'q yoki Premium obuna talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/photo-analyses/{analysis_id}:
+    get:
+      tags:
+      - AI Photo Analysis
+      summary: Foto tahlili tafsiloti (Premium)
+      description: Fetch a single photo analysis draft or confirmed record (Premium
+        only).
+      operationId: get_photo_analysis_api_v1_photo_analyses__analysis_id__get
+      parameters:
+      - name: analysis_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Analysis Id
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PhotoAnalysisOut'
+        '401':
+          description: Autentifikatsiya talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Ruxsat yo'q yoki Premium obuna talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Resurs topilmadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
 components:
   schemas:
     ActiveProvidersOut:
@@ -1405,6 +2550,65 @@ components:
       - active
       - very_active
       title: ActivityLevel
+    AdherenceStatsOut:
+      properties:
+        period:
+          type: string
+          enum:
+          - week
+          - month
+          title: Period
+        start_date:
+          type: string
+          format: date
+          title: Start Date
+        end_date:
+          type: string
+          format: date
+          title: End Date
+        days_in_period:
+          type: integer
+          title: Days In Period
+        days_logged:
+          type: integer
+          title: Days Logged
+        days_on_target:
+          type: integer
+          title: Days On Target
+        adherence_rate_pct:
+          type: number
+          title: Adherence Rate Pct
+        avg_kcal:
+          type: integer
+          title: Avg Kcal
+        avg_protein_g:
+          type: number
+          title: Avg Protein G
+        avg_fat_g:
+          type: number
+          title: Avg Fat G
+        avg_carbs_g:
+          type: number
+          title: Avg Carbs G
+        target_kcal:
+          type: integer
+          title: Target Kcal
+      type: object
+      required:
+      - period
+      - start_date
+      - end_date
+      - days_in_period
+      - days_logged
+      - days_on_target
+      - adherence_rate_pct
+      - avg_kcal
+      - avg_protein_g
+      - avg_fat_g
+      - avg_carbs_g
+      - target_kcal
+      title: AdherenceStatsOut
+      description: Weekly or monthly nutrition adherence summary.
     AuthTokenResponse:
       properties:
         access_token:
@@ -1431,6 +2635,66 @@ components:
       - user
       title: AuthTokenResponse
       description: Issued bearer session response.
+    Body_analyze_meal_photo_api_v1_photo_analyses_analyze_post:
+      properties:
+        file:
+          type: string
+          format: binary
+          contentMediaType: application/octet-stream
+          title: File
+        hint_uz:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Hint Uz
+      type: object
+      required:
+      - file
+      title: Body_analyze_meal_photo_api_v1_photo_analyses_analyze_post
+    CalendarDayEntryOut:
+      properties:
+        logged_date:
+          type: string
+          format: date
+          title: Logged Date
+        consumed_kcal:
+          type: integer
+          title: Consumed Kcal
+        target_kcal:
+          type: integer
+          title: Target Kcal
+        protein_g:
+          type: number
+          title: Protein G
+        fat_g:
+          type: number
+          title: Fat G
+        carbs_g:
+          type: number
+          title: Carbs G
+        adherence_pct:
+          type: number
+          title: Adherence Pct
+        status:
+          type: string
+          enum:
+          - empty
+          - under
+          - on_target
+          - over
+          title: Status
+      type: object
+      required:
+      - logged_date
+      - consumed_kcal
+      - target_kcal
+      - protein_g
+      - fat_g
+      - carbs_g
+      - adherence_pct
+      - status
+      title: CalendarDayEntryOut
+      description: Single day cell in the calorie/macro calendar view.
     CustomRecipeCreateIn:
       properties:
         name_uz:
@@ -1584,6 +2848,83 @@ components:
       - created_at
       title: CustomRecipeOut
       description: Stored user custom recipe with auto-calculated macros.
+    DailyDiaryDashboardOut:
+      properties:
+        logged_date:
+          type: string
+          format: date
+          title: Logged Date
+        target_kcal:
+          type: integer
+          title: Target Kcal
+        target_protein_g:
+          type: integer
+          title: Target Protein G
+        target_fat_g:
+          type: integer
+          title: Target Fat G
+        target_carbs_g:
+          type: integer
+          title: Target Carbs G
+        target_water_ml:
+          type: integer
+          title: Target Water Ml
+        consumed_kcal:
+          type: integer
+          title: Consumed Kcal
+        consumed_protein_g:
+          type: number
+          title: Consumed Protein G
+        consumed_fat_g:
+          type: number
+          title: Consumed Fat G
+        consumed_carbs_g:
+          type: number
+          title: Consumed Carbs G
+        consumed_water_ml:
+          type: integer
+          title: Consumed Water Ml
+        remaining_kcal:
+          type: integer
+          title: Remaining Kcal
+        remaining_protein_g:
+          type: number
+          title: Remaining Protein G
+        remaining_fat_g:
+          type: number
+          title: Remaining Fat G
+        remaining_carbs_g:
+          type: number
+          title: Remaining Carbs G
+        remaining_water_ml:
+          type: integer
+          title: Remaining Water Ml
+        slots:
+          items:
+            $ref: '#/components/schemas/MealSlotSummaryOut'
+          type: array
+          title: Slots
+      type: object
+      required:
+      - logged_date
+      - target_kcal
+      - target_protein_g
+      - target_fat_g
+      - target_carbs_g
+      - target_water_ml
+      - consumed_kcal
+      - consumed_protein_g
+      - consumed_fat_g
+      - consumed_carbs_g
+      - consumed_water_ml
+      - remaining_kcal
+      - remaining_protein_g
+      - remaining_fat_g
+      - remaining_carbs_g
+      - remaining_water_ml
+      - slots
+      title: DailyDiaryDashboardOut
+      description: Daily calorie, macro, water, and meal-slot breakdown dashboard.
     DeliveryZoneOut:
       properties:
         id:
@@ -1620,6 +2961,22 @@ components:
       - is_active
       title: DeliveryZoneOut
       description: Configurable delivery zone representation.
+    DiaryCalendarOut:
+      properties:
+        month:
+          type: string
+          title: Month
+        days:
+          items:
+            $ref: '#/components/schemas/CalendarDayEntryOut'
+          type: array
+          title: Days
+      type: object
+      required:
+      - month
+      - days
+      title: DiaryCalendarOut
+      description: Monthly calendar view of daily consumption & adherence.
     DishBulkImportIn:
       properties:
         dishes:
@@ -2307,12 +3664,247 @@ components:
       - message
       title: ErrorResponse
       description: Standardized API error payload.
+    FamilyModeUpdateIn:
+      properties:
+        household_multiplier:
+          type: number
+          maximum: 10.0
+          minimum: 1.0
+          title: Household Multiplier
+      type: object
+      required:
+      - household_multiplier
+      title: FamilyModeUpdateIn
+      description: Update household multiplier for Family Mode portion & grocery scaling.
+    FoodLogOut:
+      properties:
+        id:
+          type: integer
+          title: Id
+        user_id:
+          type: integer
+          title: User Id
+        logged_date:
+          type: string
+          format: date
+          title: Logged Date
+        logged_at:
+          type: string
+          format: date-time
+          title: Logged At
+        meal_slot:
+          type: string
+          title: Meal Slot
+        source_type:
+          type: string
+          title: Source Type
+        dish_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Dish Id
+        custom_recipe_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Custom Recipe Id
+        meal_plan_item_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Meal Plan Item Id
+        photo_analysis_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Photo Analysis Id
+        order_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Order Id
+        title_uz:
+          type: string
+          title: Title Uz
+        weight_g:
+          type: number
+          title: Weight G
+        portion_multiplier:
+          type: number
+          title: Portion Multiplier
+        kcal:
+          type: integer
+          title: Kcal
+        protein_g:
+          type: number
+          title: Protein G
+        fat_g:
+          type: number
+          title: Fat G
+        carbs_g:
+          type: number
+          title: Carbs G
+        fiber_g:
+          type: number
+          title: Fiber G
+        is_favorite:
+          type: boolean
+          title: Is Favorite
+        notes:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Notes
+      type: object
+      required:
+      - id
+      - user_id
+      - logged_date
+      - logged_at
+      - meal_slot
+      - source_type
+      - dish_id
+      - custom_recipe_id
+      - meal_plan_item_id
+      - photo_analysis_id
+      - order_id
+      - title_uz
+      - weight_g
+      - portion_multiplier
+      - kcal
+      - protein_g
+      - fat_g
+      - carbs_g
+      - fiber_g
+      - is_favorite
+      - notes
+      title: FoodLogOut
+      description: Recorded food diary entry.
+    FoodLogUpdateIn:
+      properties:
+        weight_g:
+          anyOf:
+          - type: number
+            maximum: 5000.0
+            exclusiveMinimum: 0.0
+          - type: 'null'
+          title: Weight G
+        kcal:
+          anyOf:
+          - type: integer
+            maximum: 5000.0
+            minimum: 0.0
+          - type: 'null'
+          title: Kcal
+        protein_g:
+          anyOf:
+          - type: number
+            maximum: 300.0
+            minimum: 0.0
+          - type: 'null'
+          title: Protein G
+        fat_g:
+          anyOf:
+          - type: number
+            maximum: 300.0
+            minimum: 0.0
+          - type: 'null'
+          title: Fat G
+        carbs_g:
+          anyOf:
+          - type: number
+            maximum: 500.0
+            minimum: 0.0
+          - type: 'null'
+          title: Carbs G
+        meal_slot:
+          anyOf:
+          - type: string
+            enum:
+            - nonushta
+            - tushlik
+            - kechki_ovqat
+            - tamaddi
+          - type: 'null'
+          title: Meal Slot
+        notes:
+          anyOf:
+          - type: string
+            maxLength: 255
+          - type: 'null'
+          title: Notes
+      type: object
+      title: FoodLogUpdateIn
+      description: Edit logged portion weight or macros.
+    FromPlanLogIn:
+      properties:
+        logged_date:
+          anyOf:
+          - type: string
+            format: date
+          - type: 'null'
+          title: Logged Date
+        portion_multiplier:
+          type: number
+          maximum: 5.0
+          exclusiveMinimum: 0.0
+          title: Portion Multiplier
+          default: 1.0
+      type: object
+      title: FromPlanLogIn
+      description: Optional overrides when marking a planned meal item as eaten.
     Gender:
       type: string
       enum:
       - male
       - female
       title: Gender
+    GroceryItemCheckIn:
+      properties:
+        is_checked:
+          type: boolean
+          title: Is Checked
+      type: object
+      required:
+      - is_checked
+      title: GroceryItemCheckIn
+      description: Toggle check-off state on a grocery list item.
+    GroceryListItemOut:
+      properties:
+        id:
+          type: integer
+          title: Id
+        ingredient_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Ingredient Id
+        ingredient_name_uz:
+          type: string
+          title: Ingredient Name Uz
+        unit:
+          type: string
+          title: Unit
+        base_quantity:
+          type: number
+          title: Base Quantity
+        scaled_quantity:
+          type: number
+          title: Scaled Quantity
+        is_checked:
+          type: boolean
+          title: Is Checked
+      type: object
+      required:
+      - id
+      - ingredient_id
+      - ingredient_name_uz
+      - unit
+      - base_quantity
+      - scaled_quantity
+      - is_checked
+      title: GroceryListItemOut
+      description: Auto-aggregated grocery item from home_cook meals.
     HTTPValidationError:
       properties:
         detail:
@@ -2495,6 +4087,386 @@ components:
       - message
       title: LogoutResponse
       description: Session revocation confirmation.
+    ManualFoodLogIn:
+      properties:
+        logged_date:
+          anyOf:
+          - type: string
+            format: date
+          - type: 'null'
+          title: Logged Date
+        meal_slot:
+          type: string
+          enum:
+          - nonushta
+          - tushlik
+          - kechki_ovqat
+          - tamaddi
+          title: Meal Slot
+          default: tushlik
+        dish_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Dish Id
+        custom_recipe_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Custom Recipe Id
+        weight_g:
+          anyOf:
+          - type: number
+            maximum: 5000.0
+            exclusiveMinimum: 0.0
+          - type: 'null'
+          title: Weight G
+        portion_multiplier:
+          anyOf:
+          - type: number
+            maximum: 10.0
+            exclusiveMinimum: 0.0
+          - type: 'null'
+          title: Portion Multiplier
+        title_uz:
+          anyOf:
+          - type: string
+            maxLength: 160
+            minLength: 2
+          - type: 'null'
+          title: Title Uz
+        kcal:
+          anyOf:
+          - type: integer
+            maximum: 5000.0
+            minimum: 0.0
+          - type: 'null'
+          title: Kcal
+        protein_g:
+          anyOf:
+          - type: number
+            maximum: 300.0
+            minimum: 0.0
+          - type: 'null'
+          title: Protein G
+        fat_g:
+          anyOf:
+          - type: number
+            maximum: 300.0
+            minimum: 0.0
+          - type: 'null'
+          title: Fat G
+        carbs_g:
+          anyOf:
+          - type: number
+            maximum: 500.0
+            minimum: 0.0
+          - type: 'null'
+          title: Carbs G
+        fiber_g:
+          type: number
+          maximum: 100.0
+          minimum: 0.0
+          title: Fiber G
+          default: 0.0
+        notes:
+          anyOf:
+          - type: string
+            maxLength: 255
+          - type: 'null'
+          title: Notes
+      type: object
+      title: ManualFoodLogIn
+      description: Log food manually by dish_id, custom_recipe_id, or direct macro
+        entry.
+    MealModeUpdateIn:
+      properties:
+        fulfillment_mode:
+          type: string
+          enum:
+          - home_cook
+          - partner_order
+          title: Fulfillment Mode
+      type: object
+      required:
+      - fulfillment_mode
+      title: MealModeUpdateIn
+      description: Toggle a planned meal between home cooking and partner kitchen
+        ordering.
+    MealPlanDayOut:
+      properties:
+        id:
+          type: integer
+          title: Id
+        day_index:
+          type: integer
+          title: Day Index
+        plan_date:
+          type: string
+          format: date
+          title: Plan Date
+        total_kcal:
+          type: integer
+          title: Total Kcal
+        total_protein_g:
+          type: number
+          title: Total Protein G
+        total_fat_g:
+          type: number
+          title: Total Fat G
+        total_carbs_g:
+          type: number
+          title: Total Carbs G
+        items:
+          items:
+            $ref: '#/components/schemas/MealPlanItemOut'
+          type: array
+          title: Items
+      type: object
+      required:
+      - id
+      - day_index
+      - plan_date
+      - total_kcal
+      - total_protein_g
+      - total_fat_g
+      - total_carbs_g
+      - items
+      title: MealPlanDayOut
+      description: Single day in a meal plan with total kcal/macros.
+    MealPlanGenerateIn:
+      properties:
+        days:
+          type: integer
+          enum:
+          - 1
+          - 7
+          title: Days
+          default: 1
+        start_date:
+          anyOf:
+          - type: string
+            format: date
+          - type: 'null'
+          title: Start Date
+        household_multiplier:
+          type: number
+          maximum: 10.0
+          minimum: 1.0
+          title: Household Multiplier
+          default: 1.0
+        default_mode:
+          type: string
+          enum:
+          - home_cook
+          - partner_order
+          title: Default Mode
+          default: home_cook
+      type: object
+      title: MealPlanGenerateIn
+      description: Generate a 1-day (Free/Premium) or 7-day (Premium) Uzbek meal plan.
+    MealPlanItemOut:
+      properties:
+        id:
+          type: integer
+          title: Id
+        meal_slot:
+          type: string
+          title: Meal Slot
+        dish_id:
+          type: integer
+          title: Dish Id
+        dish_name_uz:
+          type: string
+          title: Dish Name Uz
+        dish_category:
+          type: string
+          title: Dish Category
+        dish_variant_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Dish Variant Id
+        weight_g:
+          type: integer
+          title: Weight G
+        kcal:
+          type: integer
+          title: Kcal
+        protein_g:
+          type: number
+          title: Protein G
+        fat_g:
+          type: number
+          title: Fat G
+        carbs_g:
+          type: number
+          title: Carbs G
+        fulfillment_mode:
+          type: string
+          title: Fulfillment Mode
+        is_logged:
+          type: boolean
+          title: Is Logged
+        recipe_steps_uz:
+          items:
+            type: string
+          type: array
+          title: Recipe Steps Uz
+        scaled_ingredients:
+          items:
+            $ref: '#/components/schemas/ScaledRecipeIngredientOut'
+          type: array
+          title: Scaled Ingredients
+      type: object
+      required:
+      - id
+      - meal_slot
+      - dish_id
+      - dish_name_uz
+      - dish_category
+      - dish_variant_id
+      - weight_g
+      - kcal
+      - protein_g
+      - fat_g
+      - carbs_g
+      - fulfillment_mode
+      - is_logged
+      - recipe_steps_uz
+      - scaled_ingredients
+      title: MealPlanItemOut
+      description: Single meal slot in a personalized plan.
+    MealPlanOut:
+      properties:
+        id:
+          type: integer
+          title: Id
+        user_id:
+          type: integer
+          title: User Id
+        title_uz:
+          type: string
+          title: Title Uz
+        days_count:
+          type: integer
+          title: Days Count
+        start_date:
+          type: string
+          format: date
+          title: Start Date
+        target_kcal:
+          type: integer
+          title: Target Kcal
+        target_protein_g:
+          type: integer
+          title: Target Protein G
+        target_fat_g:
+          type: integer
+          title: Target Fat G
+        target_carbs_g:
+          type: integer
+          title: Target Carbs G
+        tolerance_pct:
+          type: integer
+          title: Tolerance Pct
+        household_multiplier:
+          type: number
+          title: Household Multiplier
+        swaps_used:
+          type: integer
+          title: Swaps Used
+        provider:
+          type: string
+          title: Provider
+        source:
+          type: string
+          title: Source
+        is_active:
+          type: boolean
+          title: Is Active
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+        days:
+          items:
+            $ref: '#/components/schemas/MealPlanDayOut'
+          type: array
+          title: Days
+        grocery_items:
+          items:
+            $ref: '#/components/schemas/GroceryListItemOut'
+          type: array
+          title: Grocery Items
+      type: object
+      required:
+      - id
+      - user_id
+      - title_uz
+      - days_count
+      - start_date
+      - target_kcal
+      - target_protein_g
+      - target_fat_g
+      - target_carbs_g
+      - tolerance_pct
+      - household_multiplier
+      - swaps_used
+      - provider
+      - source
+      - is_active
+      - created_at
+      - days
+      - grocery_items
+      title: MealPlanOut
+      description: Complete 1-day or 7-day meal plan response.
+    MealSlotSummaryOut:
+      properties:
+        meal_slot:
+          type: string
+          title: Meal Slot
+        label_uz:
+          type: string
+          title: Label Uz
+        total_kcal:
+          type: integer
+          title: Total Kcal
+        total_protein_g:
+          type: number
+          title: Total Protein G
+        total_fat_g:
+          type: number
+          title: Total Fat G
+        total_carbs_g:
+          type: number
+          title: Total Carbs G
+        entries:
+          items:
+            $ref: '#/components/schemas/FoodLogOut'
+          type: array
+          title: Entries
+      type: object
+      required:
+      - meal_slot
+      - label_uz
+      - total_kcal
+      - total_protein_g
+      - total_fat_g
+      - total_carbs_g
+      - entries
+      title: MealSlotSummaryOut
+      description: Grouped daily entries for one meal slot.
+    MealSwapIn:
+      properties:
+        preferred_dish_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Preferred Dish Id
+      type: object
+      title: MealSwapIn
+      description: Optional preferred dish_id for swapping a single planned meal.
     MetaResponse:
       properties:
         app_name:
@@ -2663,6 +4635,270 @@ components:
       title: OTPVerifyIn
       description: Verify OTP code and optionally apply a pilot invite code for new
         registration.
+    PhotoAddonOut:
+      properties:
+        code:
+          type: string
+          title: Code
+        label_uz:
+          type: string
+          title: Label Uz
+        weight_g:
+          type: integer
+          title: Weight G
+        kcal:
+          type: integer
+          title: Kcal
+        protein_g:
+          type: number
+          title: Protein G
+        fat_g:
+          type: number
+          title: Fat G
+        carbs_g:
+          type: number
+          title: Carbs G
+      type: object
+      required:
+      - code
+      - label_uz
+      - weight_g
+      - kcal
+      - protein_g
+      - fat_g
+      - carbs_g
+      title: PhotoAddonOut
+      description: Available common Uzbek add-on during photo confirmation.
+    PhotoAnalysisOut:
+      properties:
+        id:
+          type: integer
+          title: Id
+        user_id:
+          type: integer
+          title: User Id
+        status:
+          type: string
+          enum:
+          - draft
+          - confirmed
+          - discarded
+          title: Status
+        provider:
+          type: string
+          title: Provider
+        fallback_used:
+          type: boolean
+          title: Fallback Used
+        original_filename:
+          type: string
+          title: Original Filename
+        mime_type:
+          type: string
+          title: Mime Type
+        file_size_bytes:
+          type: integer
+          title: File Size Bytes
+        primary_candidate:
+          $ref: '#/components/schemas/PhotoCandidateOut'
+        alternatives:
+          items:
+            $ref: '#/components/schemas/PhotoCandidateOut'
+          type: array
+          title: Alternatives
+        available_addons:
+          items:
+            $ref: '#/components/schemas/PhotoAddonOut'
+          type: array
+          title: Available Addons
+        final_dish_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Final Dish Id
+        final_dish_name_uz:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Final Dish Name Uz
+        final_weight_g:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Final Weight G
+        selected_addons:
+          items:
+            type: string
+          type: array
+          title: Selected Addons
+        final_kcal:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Final Kcal
+        final_protein_g:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Final Protein G
+        final_fat_g:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Final Fat G
+        final_carbs_g:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Final Carbs G
+        was_corrected:
+          type: boolean
+          title: Was Corrected
+        saved_food_log_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Saved Food Log Id
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+        confirmed_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Confirmed At
+      type: object
+      required:
+      - id
+      - user_id
+      - status
+      - provider
+      - fallback_used
+      - original_filename
+      - mime_type
+      - file_size_bytes
+      - primary_candidate
+      - alternatives
+      - available_addons
+      - final_dish_id
+      - final_dish_name_uz
+      - final_weight_g
+      - selected_addons
+      - final_kcal
+      - final_protein_g
+      - final_fat_g
+      - final_carbs_g
+      - was_corrected
+      - saved_food_log_id
+      - created_at
+      - confirmed_at
+      title: PhotoAnalysisOut
+      description: AI photo analysis draft or confirmed record.
+    PhotoCandidateOut:
+      properties:
+        matched_dish_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Matched Dish Id
+        matched_dish_name_uz:
+          type: string
+          title: Matched Dish Name Uz
+        estimated_weight_g:
+          type: integer
+          title: Estimated Weight G
+        estimated_kcal:
+          type: integer
+          title: Estimated Kcal
+        protein_g:
+          type: number
+          title: Protein G
+        fat_g:
+          type: number
+          title: Fat G
+        carbs_g:
+          type: number
+          title: Carbs G
+        confidence:
+          type: number
+          title: Confidence
+      type: object
+      required:
+      - matched_dish_id
+      - matched_dish_name_uz
+      - estimated_weight_g
+      - estimated_kcal
+      - protein_g
+      - fat_g
+      - carbs_g
+      - confidence
+      title: PhotoCandidateOut
+      description: Detected Uzbek dish candidate from photo analysis.
+    PhotoConfirmIn:
+      properties:
+        dish_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Dish Id
+        dish_name_uz:
+          anyOf:
+          - type: string
+            maxLength: 160
+            minLength: 2
+          - type: 'null'
+          title: Dish Name Uz
+        weight_g:
+          type: integer
+          maximum: 3000.0
+          exclusiveMinimum: 0.0
+          title: Weight G
+        addons:
+          items:
+            type: string
+            enum:
+            - extra_yog
+            - non
+            - salat
+            - qatiq
+          type: array
+          title: Addons
+        meal_slot:
+          type: string
+          enum:
+          - nonushta
+          - tushlik
+          - kechki_ovqat
+          - tamaddi
+          title: Meal Slot
+          default: tushlik
+        logged_date:
+          anyOf:
+          - type: string
+            format: date
+          - type: 'null'
+          title: Logged Date
+      type: object
+      required:
+      - weight_g
+      title: PhotoConfirmIn
+      description: Mandatory user review/correction step before saving photo analysis
+        to food_logs.
+    PhotoConfirmOut:
+      properties:
+        analysis:
+          $ref: '#/components/schemas/PhotoAnalysisOut'
+        food_log:
+          $ref: '#/components/schemas/FoodLogOut'
+      type: object
+      required:
+      - analysis
+      - food_log
+      title: PhotoConfirmOut
+      description: Confirmed photo analysis alongside the newly created food_logs
+        record.
     PilotModeUpdateIn:
       properties:
         pilot_invite_only:
@@ -2976,6 +5212,24 @@ components:
       - goal
       title: ProfileUpsertIn
       description: Onboarding biometrics and lifestyle preferences (metric units).
+    RecentsFavoritesOut:
+      properties:
+        favorites:
+          items:
+            $ref: '#/components/schemas/FoodLogOut'
+          type: array
+          title: Favorites
+        recents:
+          items:
+            $ref: '#/components/schemas/FoodLogOut'
+          type: array
+          title: Recents
+      type: object
+      required:
+      - favorites
+      - recents
+      title: RecentsFavoritesOut
+      description: Recent and favorite logged items for quick re-entry.
     RecipeIngredientIn:
       properties:
         ingredient_id:
@@ -3107,6 +5361,24 @@ components:
       - password
       title: RegisterIn
       description: Password-based registration via phone or email.
+    ScaledRecipeIngredientOut:
+      properties:
+        ingredient_name_uz:
+          type: string
+          title: Ingredient Name Uz
+        single_portion_weight_g:
+          type: number
+          title: Single Portion Weight G
+        family_scaled_weight_g:
+          type: number
+          title: Family Scaled Weight G
+      type: object
+      required:
+      - ingredient_name_uz
+      - single_portion_weight_g
+      - family_scaled_weight_g
+      title: ScaledRecipeIngredientOut
+      description: Ingredient weight scaled to the planned portion and household multiplier.
     SubscriptionTier:
       type: string
       enum:

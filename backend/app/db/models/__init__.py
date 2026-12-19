@@ -9,6 +9,9 @@ from app.db.models.dish import (
     DishVariant,
     Ingredient,
 )
+from app.db.models.log import FoodLog
+from app.db.models.photo import AIPhotoAnalysis
+from app.db.models.plan import GroceryListItem, MealPlan, MealPlanDay, MealPlanItem
 from app.db.models.platform import (
     DEFAULT_URGANCH_ZONES,
     DeliveryZone,
@@ -36,4 +39,10 @@ __all__ = [
     "DishIngredient",
     "CustomRecipe",
     "CustomRecipeIngredient",
+    "MealPlan",
+    "MealPlanDay",
+    "MealPlanItem",
+    "GroceryListItem",
+    "FoodLog",
+    "AIPhotoAnalysis",
 ]

@@ -6,6 +6,9 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.routes.auth import auth_router
 from app.api.routes.dishes import dishes_router
+from app.api.routes.logs import logs_router
+from app.api.routes.photos import photos_router
+from app.api.routes.plans import plans_router
 from app.api.routes.profile import profile_router
 from app.api.routes.system import system_router
 from app.core.config import Settings, get_settings
@@ -58,6 +61,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(auth_router)
     app.include_router(profile_router)
     app.include_router(dishes_router)
+    app.include_router(plans_router)
+    app.include_router(logs_router)
+    app.include_router(photos_router)
     return app
 
 

@@ -26,14 +26,18 @@ class Settings(BaseSettings):
     access_token_ttl_minutes: int = 60 * 24 * 7
 
     otp_provider: Literal["mock", "eskiz"] = "mock"
-    llm_provider: Literal["mock", "openai", "gemini"] = "mock"
-    vlm_provider: Literal["mock", "openai", "gemini"] = "mock"
+    llm_provider: Literal["mock", "deepseek"] = "mock"
+    vlm_provider: Literal["mock", "deepseek"] = "mock"
     payment_provider: Literal["mock", "payme", "click"] = "mock"
 
     otp_api_key: str | None = None
-    llm_api_key: str | None = None
-    vlm_api_key: str | None = None
+    deepseek_api_key: str | None = None
+    deepseek_base_url: str = "https://api.deepseek.com"
+    deepseek_model: str = "deepseek-flash"
     payment_api_key: str | None = None
+
+    upload_dir: str = "./uploads"
+    max_photo_upload_bytes: int = 10 * 1024 * 1024
 
     default_city: str = "Urganch"
     default_premium_price_uzs: int = Field(default=39000, ge=0)
