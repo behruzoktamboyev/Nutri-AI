@@ -178,7 +178,7 @@ class DeepSeekLLMPlannerProvider:
         }
 
         try:
-            with httpx.Client(timeout=30.0) as client:
+            with httpx.Client(timeout=25.0) as client:
                 resp = client.post(url, headers=headers, json=body)
                 resp.raise_for_status()
                 content = resp.json()["choices"][0]["message"]["content"]

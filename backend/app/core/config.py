@@ -26,6 +26,9 @@ class Settings(BaseSettings):
     access_token_ttl_minutes: int = 60 * 24 * 7
     app_client_key: str = ""
     demo_password: str = "NutriDemo123!"
+    expose_demo_accounts: bool = True
+    chat_rate_limit_per_minute: int = Field(default=20, ge=1, le=1000)
+    demo_accounts_rate_limit_per_minute: int = Field(default=30, ge=1, le=1000)
 
     otp_provider: Literal["mock", "eskiz"] = "mock"
     llm_provider: Literal["mock", "deepseek"] = "mock"

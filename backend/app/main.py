@@ -26,6 +26,7 @@ from app.core.config import Settings, get_settings
 from app.core.errors import ErrorCode, ErrorResponse, register_exception_handlers
 from app.db.base import Base
 from app.db.models import seed_platform_defaults
+from app.db.schema_sync import ensure_schema_columns
 from app.db.seed_data import seed_uzbek_catalog_and_demo_users
 from app.db.seed_diet import seed_demo_onboarding, seed_diet_tables
 from app.db.seed_marketplace import seed_marketplace_and_subscriptions
@@ -34,13 +35,14 @@ from app.db.session import SessionLocal, engine
 
 
 def init_database(settings: Settings) -> None:
-    """Create database tables and seed Urganch zones, dishes, kitchens, dietitians, B2B, and demo data."""
+    """Create missing tables, apply additive schema checks, and seed idempotent data."""
     Base.metadata.create_all(bind=engine)
+    ensure_schema_columns(engine)
     with SessionLocal() as db:
         seed_platform_defaults(db, settings)
-        seed_uzbek_catalog_and_demo_users(db)
-        seed_marketplace_and_subscriptions(db)
-        seed_portals_and_analytics_baseline(db)
+        seed_uzbek_catalog_and_demo_users(db, settings)
+        seed_marketplace_and_subscriptions(db, settings)
+        seed_portals_and_analytics_baseline(db, settings)
         seed_diet_tables(db)
         seed_demo_onboarding(db)
 
@@ -68,6 +70,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         openapi_url=None if is_prod else "/openapi.json",
         lifespan=lifespan,
     )
+    if settings is not None:
+        app.dependency_overrides[get_settings] = lambda: cfg
 
     expected_client_key = cfg.app_client_key.strip()
     if expected_client_key:

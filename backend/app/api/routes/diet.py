@@ -1,27 +1,45 @@
 from datetime import date
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Response
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.api.deps import get_current_user
+from app.api.deps import get_current_user, require_db_roles
 from app.core.errors import AppError, ErrorCode, error_responses
+from app.core.security import UserRole
 from app.db.base import utc_now
 from app.db.models.auth import User
-from app.db.models.diet import DietAssignment, DietTable, DietTableSlotRule
-from app.db.models.profile import UserProfile
+from app.db.models.diet import (
+    DietAssignment,
+    DietTable,
+    DietTableSlotRule,
+    MedicalConditionCatalog,
+)
+from app.db.models.dish import Dish, Ingredient
 from app.db.session import get_db
 from app.schemas.diet import (
     DietAssignmentOut,
     DietInputsPatchIn,
+    DietTableAuditIn,
     DietTableDetailOut,
     DietTableOut,
+    DietTableRuleCreateIn,
+    DietTableRuleOut,
+    DietTableRulePatchIn,
+    DietTableUpdateIn,
     FoodCheckOut,
     KundalikOut,
+    MedicalConditionCreateIn,
+    MedicalConditionOut,
+    MedicalConditionPatchIn,
     OnboardingStatusOut,
     OnboardingStepIn,
 )
 from app.services.diet_engine import (
+    STEP_KEYS,
+    _merge_medical_step,
+    _validate_cross_step_age,
+    _validate_step,
     assignment_to_payload,
     build_kundalik,
     check_food,
@@ -31,17 +49,33 @@ from app.services.diet_engine import (
     onboarding_missing,
     onboarding_status_payload,
     save_onboarding_step,
+    sync_user_and_profile_from_onboarding,
     table_to_payload,
-)
-from app.services.nutrition import (
-    ActivityLevel,
-    Gender,
-    NutritionGoal,
-    calculate_mifflin_st_jeor_targets,
 )
 
 onboarding_router = APIRouter(prefix="/api/v1/onboarding", tags=["Onboarding"])
 diet_router = APIRouter(prefix="/api/v1", tags=["Diet & Kundalik"])
+
+
+def _rule_to_payload(rule: DietTableSlotRule) -> dict:
+    return {
+        "id": rule.id,
+        "meal_slot": rule.meal_slot,
+        "rule_type": rule.rule_type,
+        "food_name_uz": rule.food_name_uz,
+        "dish_id": rule.dish_id,
+        "ingredient_id": rule.ingredient_id,
+        "portion_g": rule.portion_g,
+        "portion_unit": rule.portion_unit,
+        "kcal": rule.kcal,
+        "protein_g": rule.protein_g,
+        "fat_g": rule.fat_g,
+        "carbs_g": rule.carbs_g,
+        "cooking_method": rule.cooking_method,
+        "allergen_tags": rule.allergen_tags or [],
+        "reason_uz": rule.reason_uz,
+        "priority": rule.priority,
+    }
 
 
 @onboarding_router.get(
@@ -92,90 +126,91 @@ def complete_onboarding(
             status_code=409,
             details={"missing_steps": missing_steps, "missing_fields": missing_fields},
         )
-    data = row.data or {}
-    identity = data.get("identity") or {}
-    metrics = data.get("metrics") or {}
-    schedule = data.get("schedule") or {}
-    gender = identity.get("gender") or "female"
-    if gender not in ("male", "female"):
-        gender = "female"
-    age = metrics.get("age") or identity.get("age") or 30
-    if identity.get("birth_date"):
-        try:
-            born = date.fromisoformat(str(identity["birth_date"])[:10])
-            age = int((date.today() - born).days // 365)
-        except ValueError:
-            pass
-    goal_map = {
-        "lose": NutritionGoal.LOSE,
-        "lose_weight": NutritionGoal.LOSE,
-        "maintain": NutritionGoal.MAINTAIN,
-        "improve_habits": NutritionGoal.MAINTAIN,
-        "medical_management": NutritionGoal.MAINTAIN,
-        "gain": NutritionGoal.GAIN,
-        "gain_weight": NutritionGoal.GAIN,
-    }
-    goal = goal_map.get(str(metrics.get("goal") or "maintain"), NutritionGoal.MAINTAIN)
-    activity_raw = str(schedule.get("activity_level") or "moderate")
-    if activity_raw not in {item.value for item in ActivityLevel}:
-        activity_raw = "moderate"
-    profile = db.scalar(select(UserProfile).where(UserProfile.user_id == user.id))
-    height_cm = float(metrics.get("height_cm") or (profile.height_cm if profile else 165))
-    current_weight = float(
-        metrics.get("current_weight_kg") or (profile.current_weight_kg if profile else 70)
-    )
-    target_weight = float(
-        metrics.get("target_weight_kg") or (profile.target_weight_kg if profile else current_weight)
-    )
-    calc = calculate_mifflin_st_jeor_targets(
-        age=int(age),
-        gender=Gender(gender),
-        height_cm=height_cm,
-        weight_kg=current_weight,
-        activity_level=ActivityLevel(activity_raw),
-        goal=goal,
-    )
-    preferences = data.get("preferences") or {}
-    medical = data.get("medical") or {}
-    if profile is None:
-        profile = UserProfile(user_id=user.id, age=int(age), gender=gender,
-                              height_cm=height_cm, current_weight_kg=current_weight,
-                              target_weight_kg=target_weight,
-                              activity_level=activity_raw, goal=goal.value,
-                              meals_per_day=int(schedule.get("meals_per_day") or 4))
-        db.add(profile)
-    profile.age = int(age)
-    profile.gender = gender
-    profile.height_cm = height_cm
-    profile.current_weight_kg = current_weight
-    profile.target_weight_kg = target_weight
-    profile.activity_level = activity_raw
-    profile.goal = goal.value
-    profile.meals_per_day = max(2, min(6, int(schedule.get("meals_per_day") or 4)))
-    profile.dietary_restrictions = list(preferences.get("dietary_restrictions") or [])
-    profile.allergies = [
-        (item.get("name_uz") if isinstance(item, dict) else str(item))
-        for item in (preferences.get("allergies") or [])
-    ]
-    profile.disliked_foods = [
-        (item.get("name_uz") if isinstance(item, dict) else str(item))
-        for item in (preferences.get("disliked_foods") or [])
-    ]
-    profile.home_cooking_habit = str(preferences.get("eating_style") or "balanced")
-    profile.budget_level = str(preferences.get("budget_level") or "standard")
-    profile.household_size = max(1, min(20, int(preferences.get("household_size") or 1)))
-    profile.delivery_zone_id = identity.get("delivery_zone_id") or profile.delivery_zone_id
-    profile.bmr_kcal = calc.bmr_kcal
-    profile.tdee_kcal = calc.tdee_kcal
-    profile.calculated_target_kcal = calc.target_kcal
-    profile.calculated_protein_g = calc.protein_g
-    profile.calculated_fat_g = calc.fat_g
-    profile.calculated_carbs_g = calc.carbs_g
-    profile.calculated_water_ml = calc.water_ml
-    row.completed_at = row.completed_at or utc_now()
-    db.flush()
-    evaluate_assignment(db, user, trigger_reason="Onboarding yakunlandi")
+    try:
+        sync_user_and_profile_from_onboarding(db, user, row)
+        row.completed_at = row.completed_at or utc_now()
+        db.flush()
+        evaluate_assignment(db, user, trigger_reason="Onboarding yakunlandi", commit=False)
+        db.commit()
+    except AppError:
+        db.rollback()
+        raise
+    except Exception:
+        db.rollback()
+        raise
     return onboarding_status_payload(db, user)
+
+
+@diet_router.get(
+    "/conditions",
+    response_model=list[MedicalConditionOut],
+    summary="Parhez tayinlash uchun tibbiy holatlar va kichik turlar katalogi",
+)
+def list_medical_conditions(db: Session = Depends(get_db)) -> list[MedicalConditionOut]:
+    rows = db.scalars(
+        select(MedicalConditionCatalog).order_by(
+            MedicalConditionCatalog.priority_weight.desc(), MedicalConditionCatalog.id.asc()
+        )
+    ).all()
+    return [MedicalConditionOut.model_validate(r) for r in rows]
+
+
+@diet_router.post(
+    "/admin/conditions",
+    response_model=MedicalConditionOut,
+    status_code=201,
+    tags=["Dietitians & Admin"],
+    summary="Yangi kasallik yoki klinik kichik tur qo'shish (Dietolog / Admin)",
+    responses=error_responses(401, 403, 409, 422),
+)
+def create_medical_condition(
+    payload: MedicalConditionCreateIn,
+    _actor: User = Depends(require_db_roles(UserRole.DIETITIAN, UserRole.ADMIN)),
+    db: Session = Depends(get_db),
+) -> MedicalConditionOut:
+    if db.scalar(select(MedicalConditionCatalog).where(MedicalConditionCatalog.slug == payload.slug)):
+        raise AppError(ErrorCode.CONFLICT, "Ushbu slug bilan kasallik allaqachon mavjud", status_code=409)
+    if db.get(DietTable, payload.default_diet_table_id) is None:
+        raise AppError(ErrorCode.VALIDATION_ERROR, "Ko'rsatilgan parhez stoli topilmadi", status_code=422)
+    cond = MedicalConditionCatalog(
+        slug=payload.slug,
+        name_uz=payload.name_uz,
+        category=payload.category,
+        default_diet_table_id=payload.default_diet_table_id,
+        priority_weight=payload.priority_weight,
+        description_uz=payload.description_uz,
+    )
+    db.add(cond)
+    db.commit()
+    db.refresh(cond)
+    return MedicalConditionOut.model_validate(cond)
+
+
+@diet_router.patch(
+    "/admin/conditions/{slug}",
+    response_model=MedicalConditionOut,
+    tags=["Dietitians & Admin"],
+    summary="Kasallik yoki kichik tur qoidalarini tahrirlash (Dietolog / Admin)",
+    responses=error_responses(401, 403, 404, 422),
+)
+def update_medical_condition(
+    slug: str,
+    payload: MedicalConditionPatchIn,
+    _actor: User = Depends(require_db_roles(UserRole.DIETITIAN, UserRole.ADMIN)),
+    db: Session = Depends(get_db),
+) -> MedicalConditionOut:
+    cond = db.scalar(select(MedicalConditionCatalog).where(MedicalConditionCatalog.slug == slug))
+    if cond is None:
+        raise AppError(ErrorCode.NOT_FOUND, "Kasallik turi topilmadi", status_code=404)
+    if payload.default_diet_table_id is not None and db.get(DietTable, payload.default_diet_table_id) is None:
+        raise AppError(ErrorCode.VALIDATION_ERROR, "Ko'rsatilgan parhez stoli topilmadi", status_code=422)
+    for field in ("name_uz", "category", "default_diet_table_id", "priority_weight", "description_uz"):
+        val = getattr(payload, field)
+        if val is not None:
+            setattr(cond, field, val)
+    db.commit()
+    db.refresh(cond)
+    return MedicalConditionOut.model_validate(cond)
 
 
 @diet_router.get(
@@ -210,27 +245,221 @@ def get_diet_table(
     ).all()
     slots: dict[str, list[dict]] = {"breakfast": [], "lunch": [], "supper": [], "snack": []}
     for rule in rules:
-        slots.setdefault(rule.meal_slot, []).append(
-            {
-                "id": rule.id,
-                "meal_slot": rule.meal_slot,
-                "rule_type": rule.rule_type,
-                "food_name_uz": rule.food_name_uz,
-                "dish_id": rule.dish_id,
-                "ingredient_id": rule.ingredient_id,
-                "portion_g": rule.portion_g,
-                "portion_unit": rule.portion_unit,
-                "kcal": rule.kcal,
-                "protein_g": rule.protein_g,
-                "fat_g": rule.fat_g,
-                "carbs_g": rule.carbs_g,
-                "cooking_method": rule.cooking_method,
-                "allergen_tags": rule.allergen_tags or [],
-                "reason_uz": rule.reason_uz,
-                "priority": rule.priority,
-            }
-        )
+        slots.setdefault(rule.meal_slot, []).append(_rule_to_payload(rule))
     return {**table_to_payload(table), "slots": slots}
+
+
+@diet_router.patch(
+    "/admin/diet-tables/{table_id}",
+    response_model=DietTableOut,
+    tags=["Dietitians & Admin"],
+    summary="Parhez stoli metadata, usullar va tasdiq holatini tahrirlash (Dietolog / Admin)",
+    responses=error_responses(401, 403, 404, 422),
+)
+def update_diet_table(
+    table_id: int,
+    payload: DietTableUpdateIn,
+    _actor: User = Depends(require_db_roles(UserRole.DIETITIAN, UserRole.ADMIN)),
+    db: Session = Depends(get_db),
+) -> dict:
+    table = db.get(DietTable, table_id)
+    if table is None:
+        raise AppError(ErrorCode.NOT_FOUND, "Parhez stoli topilmadi", status_code=404)
+    for field in (
+        "title_uz",
+        "summary_uz",
+        "indications_uz",
+        "allowed_uz",
+        "avoid_uz",
+        "sample_menu_uz",
+        "allowed_methods",
+        "banned_methods",
+        "sodium_limit_mg",
+        "sugar_limit_g",
+        "fiber_target_g",
+        "recommended_meal_count",
+        "clinical_notes_uz",
+        "verified_by_dietitian",
+        "review_status",
+    ):
+        val = getattr(payload, field)
+        if val is not None:
+            setattr(table, field, val)
+    db.commit()
+    db.refresh(table)
+    return table_to_payload(table)
+
+
+@diet_router.post(
+    "/admin/diet-tables/{table_id}/audit",
+    response_model=DietTableOut,
+    tags=["Dietitians & Admin"],
+    summary="Parhez stolini dietolog tomonidan klinik tasdiqlash / rad etish (Dietolog / Admin)",
+    responses=error_responses(401, 403, 404, 422),
+)
+def audit_diet_table(
+    table_id: int,
+    payload: DietTableAuditIn,
+    _actor: User = Depends(require_db_roles(UserRole.DIETITIAN, UserRole.ADMIN)),
+    db: Session = Depends(get_db),
+) -> dict:
+    table = db.get(DietTable, table_id)
+    if table is None:
+        raise AppError(ErrorCode.NOT_FOUND, "Parhez stoli topilmadi", status_code=404)
+    table.verified_by_dietitian = payload.verified_by_dietitian
+    table.review_status = payload.review_status
+    if payload.clinical_notes_uz is not None:
+        table.clinical_notes_uz = payload.clinical_notes_uz
+    db.commit()
+    db.refresh(table)
+    return table_to_payload(table)
+
+
+@diet_router.post(
+    "/admin/diet-tables/{table_id}/rules",
+    response_model=DietTableRuleOut,
+    status_code=201,
+    tags=["Dietitians & Admin"],
+    summary="Parhez stoli ovqat bo'limiga yangi qoida qo'shish (Dietolog / Admin)",
+    responses=error_responses(401, 403, 404, 422),
+)
+def create_diet_table_rule(
+    table_id: int,
+    payload: DietTableRuleCreateIn,
+    _actor: User = Depends(require_db_roles(UserRole.DIETITIAN, UserRole.ADMIN)),
+    db: Session = Depends(get_db),
+) -> dict:
+    if db.get(DietTable, table_id) is None:
+        raise AppError(ErrorCode.NOT_FOUND, "Parhez stoli topilmadi", status_code=404)
+    if payload.dish_id is None and payload.ingredient_id is None:
+        raise AppError(
+            ErrorCode.VALIDATION_ERROR,
+            "Har bir qoida haqiqiy taom (dish_id) yoki mahsulot (ingredient_id) ga bog'lanishi shart",
+            status_code=422,
+            details={"field": "dish_id"},
+        )
+    dish = db.get(Dish, payload.dish_id) if payload.dish_id is not None else None
+    if payload.dish_id is not None and dish is None:
+        raise AppError(ErrorCode.VALIDATION_ERROR, "Ko'rsatilgan taom (dish_id) topilmadi", status_code=422)
+    ing = db.get(Ingredient, payload.ingredient_id) if payload.ingredient_id is not None else None
+    if payload.ingredient_id is not None and ing is None:
+        raise AppError(ErrorCode.VALIDATION_ERROR, "Ko'rsatilgan mahsulot (ingredient_id) topilmadi", status_code=422)
+
+    factor = payload.portion_g / 100.0
+    if dish is not None:
+        default_kcal = round(dish.kcal_per_100g * factor, 1)
+        default_p = round(dish.protein_g_per_100g * factor, 1)
+        default_f = round(dish.fat_g_per_100g * factor, 1)
+        default_c = round(dish.carbs_g_per_100g * factor, 1)
+    elif ing is not None:
+        default_kcal = round(ing.kcal_per_100g * factor, 1)
+        default_p = round(ing.protein_per_100g * factor, 1)
+        default_f = round(ing.fat_per_100g * factor, 1)
+        default_c = round(ing.carbs_per_100g * factor, 1)
+    else:
+        default_kcal = default_p = default_f = default_c = 0.0
+
+    rule = DietTableSlotRule(
+        diet_table_id=table_id,
+        meal_slot=payload.meal_slot,
+        rule_type=payload.rule_type,
+        food_name_uz=payload.food_name_uz.strip(),
+        dish_id=payload.dish_id,
+        ingredient_id=payload.ingredient_id,
+        portion_g=payload.portion_g,
+        portion_unit=payload.portion_unit,
+        kcal=payload.kcal if payload.kcal is not None else default_kcal,
+        protein_g=payload.protein_g if payload.protein_g is not None else default_p,
+        fat_g=payload.fat_g if payload.fat_g is not None else default_f,
+        carbs_g=payload.carbs_g if payload.carbs_g is not None else default_c,
+        cooking_method=payload.cooking_method.strip(),
+        allergen_tags=payload.allergen_tags,
+        food_tags=[payload.rule_type],
+        reason_uz=payload.reason_uz.strip(),
+        priority=payload.priority,
+    )
+    db.add(rule)
+    db.commit()
+    db.refresh(rule)
+    return _rule_to_payload(rule)
+
+
+@diet_router.patch(
+    "/admin/diet-tables/{table_id}/rules/{rule_id}",
+    response_model=DietTableRuleOut,
+    tags=["Dietitians & Admin"],
+    summary="Parhez stoli bo'lim qoidasini tahrirlash (Dietolog / Admin)",
+    responses=error_responses(401, 403, 404, 422),
+)
+def update_diet_table_rule(
+    table_id: int,
+    rule_id: int,
+    payload: DietTableRulePatchIn,
+    _actor: User = Depends(require_db_roles(UserRole.DIETITIAN, UserRole.ADMIN)),
+    db: Session = Depends(get_db),
+) -> dict:
+    rule = db.scalar(
+        select(DietTableSlotRule).where(
+            DietTableSlotRule.id == rule_id,
+            DietTableSlotRule.diet_table_id == table_id,
+        )
+    )
+    if rule is None:
+        raise AppError(ErrorCode.NOT_FOUND, "Parhez stoli qoidasi topilmadi", status_code=404)
+    if payload.dish_id is not None and db.get(Dish, payload.dish_id) is None:
+        raise AppError(ErrorCode.VALIDATION_ERROR, "Ko'rsatilgan taom topilmadi", status_code=422)
+    if payload.ingredient_id is not None and db.get(Ingredient, payload.ingredient_id) is None:
+        raise AppError(ErrorCode.VALIDATION_ERROR, "Ko'rsatilgan mahsulot topilmadi", status_code=422)
+
+    for field in (
+        "meal_slot",
+        "rule_type",
+        "food_name_uz",
+        "dish_id",
+        "ingredient_id",
+        "portion_g",
+        "portion_unit",
+        "kcal",
+        "protein_g",
+        "fat_g",
+        "carbs_g",
+        "cooking_method",
+        "allergen_tags",
+        "reason_uz",
+        "priority",
+    ):
+        val = getattr(payload, field)
+        if val is not None:
+            setattr(rule, field, val.strip() if isinstance(val, str) else val)
+    db.commit()
+    db.refresh(rule)
+    return _rule_to_payload(rule)
+
+
+@diet_router.delete(
+    "/admin/diet-tables/{table_id}/rules/{rule_id}",
+    status_code=204,
+    tags=["Dietitians & Admin"],
+    summary="Parhez stoli bo'lim qoidasini o'chirish (Dietolog / Admin)",
+    responses=error_responses(401, 403, 404),
+)
+def delete_diet_table_rule(
+    table_id: int,
+    rule_id: int,
+    _actor: User = Depends(require_db_roles(UserRole.DIETITIAN, UserRole.ADMIN)),
+    db: Session = Depends(get_db),
+) -> Response:
+    rule = db.scalar(
+        select(DietTableSlotRule).where(
+            DietTableSlotRule.id == rule_id,
+            DietTableSlotRule.diet_table_id == table_id,
+        )
+    )
+    if rule is None:
+        raise AppError(ErrorCode.NOT_FOUND, "Parhez stoli qoidasi topilmadi", status_code=404)
+    db.delete(rule)
+    db.commit()
+    return Response(status_code=204)
 
 
 @diet_router.get(
@@ -285,30 +514,65 @@ def patch_diet_inputs(
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> dict:
+    updates = payload.updates or {}
+    unknown_keys = sorted(set(updates.keys()) - set(STEP_KEYS))
+    if unknown_keys:
+        raise AppError(
+            ErrorCode.VALIDATION_ERROR,
+            "updates faqat ruxsat etilgan onboarding bo'lim kalitlarini o'z ichiga olishi mumkin",
+            status_code=422,
+            details={"unknown_keys": unknown_keys, "allowed_keys": list(STEP_KEYS)},
+        )
+
     row = get_or_create_onboarding(db, user.id)
     data = dict(row.data or {})
-    updates = payload.updates or {}
-    for step_key in ("identity", "metrics", "schedule", "medical", "preferences", "consent"):
-        if step_key in updates and isinstance(updates[step_key], dict):
-            current = dict(data.get(step_key) or {})
-            current.update(updates[step_key])
-            data[step_key] = current
-            if step_key not in row.completed_steps:
-                row.completed_steps = [*row.completed_steps, step_key]
-    for key, value in updates.items():
-        if key not in ("identity", "metrics", "schedule", "medical", "preferences", "consent"):
-            data[key] = value
+
+    for step_key, step_updates in updates.items():
+        if not isinstance(step_updates, dict):
+            raise AppError(
+                ErrorCode.VALIDATION_ERROR,
+                f"{step_key} qiymati obyekt (dict) bo'lishi kerak",
+                status_code=422,
+                details={"field": step_key},
+            )
+        current = dict(data.get(step_key) or {}) if isinstance(data.get(step_key), dict) else {}
+        if step_key == "medical":
+            merged = _merge_medical_step(current, step_updates)
+        else:
+            merged = dict(current)
+            merged.update(step_updates)
+        _validate_step(step_key, merged, db=db, partial=True)
+        data[step_key] = merged
+        if step_key not in row.completed_steps:
+            row.completed_steps = [*row.completed_steps, step_key]
+
+    _validate_cross_step_age(data)
     row.data = data
-    db.flush()
+
     missing_steps, missing_fields = onboarding_missing(db, user, row)
     if missing_steps:
+        db.rollback()
         raise AppError(
             ErrorCode.ONBOARDING_INCOMPLETE,
             "Onboarding to'liq yakunlanmagan.",
             status_code=409,
             details={"missing_steps": missing_steps, "missing_fields": missing_fields},
         )
-    assignment = evaluate_assignment(db, user, trigger_reason=payload.trigger_reason)
+
+    try:
+        sync_user_and_profile_from_onboarding(db, user, row)
+        db.flush()
+        assignment = evaluate_assignment(
+            db, user, trigger_reason=payload.trigger_reason, commit=False
+        )
+        db.commit()
+        db.refresh(assignment)
+    except AppError:
+        db.rollback()
+        raise
+    except Exception:
+        db.rollback()
+        raise
     return assignment_to_payload(db, assignment)
 
 

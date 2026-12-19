@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 from app.api.deps import get_current_user
 from app.core.errors import AppError, ErrorCode, error_responses
 from app.db.models.auth import User
+from app.db.models.diet import OnboardingProfile
 from app.db.models.platform import DeliveryZone
 from app.db.models.profile import UserProfile, WaterLog, WeightLog
 from app.db.session import get_db
@@ -20,6 +21,13 @@ from app.schemas.profile import (
     WaterLogOut,
     WeightLogIn,
     WeightLogOut,
+)
+from app.services.diet_engine import (
+    _sync_structured_rows,
+    evaluate_assignment,
+    get_or_create_onboarding,
+    normalize_condition_slug,
+    onboarding_missing,
 )
 from app.services.nutrition import (
     ActivityLevel,
@@ -50,6 +58,9 @@ def _to_profile_out(profile: UserProfile) -> ProfileOut:
         budget_level=profile.budget_level,
         household_size=profile.household_size,
         delivery_zone_id=profile.delivery_zone_id,
+        health_conditions=list(profile.health_conditions or []),
+        medications=profile.medications or "",
+        health_notes=profile.health_notes or "",
         bmr_kcal=profile.bmr_kcal,
         tdee_kcal=profile.tdee_kcal,
         calculated_target_kcal=profile.calculated_target_kcal,
@@ -146,6 +157,9 @@ def upsert_profile(
     profile.budget_level = payload.budget_level
     profile.household_size = payload.household_size
     profile.delivery_zone_id = payload.delivery_zone_id
+    profile.health_conditions = list(payload.health_conditions)
+    profile.medications = payload.medications.strip()
+    profile.health_notes = payload.health_notes.strip()
 
     profile.bmr_kcal = targets.bmr_kcal
     profile.tdee_kcal = targets.tdee_kcal
@@ -163,6 +177,74 @@ def upsert_profile(
                 logged_date=date.today(),
                 note="Boshlang'ich vazn",
             )
+        )
+
+    # Keep OnboardingProfile + structured rows synchronized when client saves via legacy PUT /profile
+    onboarding = get_or_create_onboarding(db, user.id)
+    ob_data = dict(onboarding.data or {})
+    ident = dict(ob_data.get("identity") or {})
+    ident["age"] = payload.age
+    ident["gender"] = payload.gender.value
+    if payload.delivery_zone_id is not None:
+        ident["delivery_zone_id"] = payload.delivery_zone_id
+    ob_data["identity"] = ident
+
+    met = dict(ob_data.get("metrics") or {})
+    met.update(
+        {
+            "age": payload.age,
+            "height_cm": payload.height_cm,
+            "current_weight_kg": payload.current_weight_kg,
+            "target_weight_kg": payload.target_weight_kg,
+            "goal": payload.goal.value,
+        }
+    )
+    ob_data["metrics"] = met
+
+    sched = dict(ob_data.get("schedule") or {})
+    sched["activity_level"] = payload.activity_level.value
+    sched["meals_per_day"] = payload.meals_per_day
+    ob_data["schedule"] = sched
+
+    prefs = dict(ob_data.get("preferences") or {})
+    prefs["allergies"] = [
+        {"slug": a.lower(), "name_uz": a, "severity": "allergy"}
+        for a in payload.allergies
+    ]
+    prefs["disliked_foods"] = list(payload.disliked_foods)
+    prefs["dietary_restrictions"] = list(payload.dietary_restrictions)
+    prefs["eating_style"] = payload.home_cooking_habit
+    prefs["budget_level"] = payload.budget_level
+    prefs["household_size"] = payload.household_size
+    ob_data["preferences"] = prefs
+
+    if (
+        "health_conditions" in payload.model_fields_set
+        or "medications" in payload.model_fields_set
+        or "health_notes" in payload.model_fields_set
+    ):
+        med = dict(ob_data.get("medical") or {})
+        if "health_conditions" in payload.model_fields_set:
+            normalized_conds = [
+                {"slug": normalize_condition_slug(c), "status": "active"}
+                for c in payload.health_conditions
+                if normalize_condition_slug(c) not in ("", "none", "other")
+            ]
+            med["conditions"] = normalized_conds
+            med["no_conditions"] = len(normalized_conds) == 0
+        if "medications" in payload.model_fields_set:
+            med["medications"] = payload.medications.strip()
+        if "health_notes" in payload.model_fields_set:
+            med["other_conditions"] = payload.health_notes.strip()
+        ob_data["medical"] = med
+
+    onboarding.data = ob_data
+    db.flush()
+    _sync_structured_rows(db, user.id, onboarding.data)
+    missing_steps, _ = onboarding_missing(db, user, onboarding)
+    if onboarding.completed_at is not None and not missing_steps:
+        evaluate_assignment(
+            db, user, trigger_reason="Profil ma'lumotlari yangilandi", commit=False
         )
 
     db.commit()

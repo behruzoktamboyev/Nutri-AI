@@ -3,10 +3,18 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.adapters import ChatContext, get_chat_provider
+from app.adapters.chat import sanitize_chat_reply
 from app.api.deps import get_current_user
 from app.core.config import Settings, get_settings
 from app.core.errors import error_responses
+from app.core.rate_limit import rate_limiter
 from app.db.models.auth import User
+from app.db.models.diet import (
+    DietTable,
+    UserAllergy,
+    UserDislikedFood,
+    UserMedicalCondition,
+)
 from app.db.models.profile import UserProfile
 from app.db.session import get_db
 from app.schemas.chat import (
@@ -14,8 +22,157 @@ from app.schemas.chat import (
     ChatReplyOut,
     ChatStatusOut,
 )
+from app.services.diet_engine import (
+    _extract_inputs,
+    get_active_assignment,
+    get_or_create_onboarding,
+    resolve_slot_rules,
+)
 
 chat_router = APIRouter(prefix="/api/v1/chat", tags=["AI Chat"])
+
+
+def build_chat_context(db: Session, user: User) -> ChatContext:
+    """Assemble full biometric, onboarding, allergy/dislike, and assigned diet table context."""
+    profile = db.scalar(select(UserProfile).where(UserProfile.user_id == user.id))
+    onboarding = get_or_create_onboarding(db, user.id)
+    assignment = get_active_assignment(db, user.id)
+    inputs = _extract_inputs(db, user, onboarding)
+
+    db_conditions = [
+        row.condition_slug
+        for row in db.scalars(
+            select(UserMedicalCondition).where(UserMedicalCondition.user_id == user.id)
+        ).all()
+    ]
+    conditions_set: list[str] = []
+    for slug in [*(c["slug"] for c in inputs["conditions"]), *db_conditions]:
+        if slug and slug != "none" and slug not in conditions_set:
+            conditions_set.append(slug)
+
+    db_allergies = [
+        row.allergen_name_uz or row.allergen_slug
+        for row in db.scalars(select(UserAllergy).where(UserAllergy.user_id == user.id)).all()
+    ]
+    allergies_set: list[str] = []
+    for a in [
+        *(item.get("name_uz") or item.get("slug") for item in inputs["allergies"]),
+        *db_allergies,
+        *(profile.allergies if profile and profile.allergies else ()),
+    ]:
+        val = str(a).strip()
+        if val and val.lower() not in {x.lower() for x in allergies_set}:
+            allergies_set.append(val)
+
+    db_dislikes = [
+        row.food_name_uz
+        for row in db.scalars(
+            select(UserDislikedFood).where(UserDislikedFood.user_id == user.id)
+        ).all()
+    ]
+    dislikes_set: list[str] = []
+    for d in [
+        *inputs["dislikes"],
+        *db_dislikes,
+        *(profile.disliked_foods if profile and profile.disliked_foods else ()),
+    ]:
+        val = str(d).strip()
+        if val and val.lower() not in {x.lower() for x in dislikes_set}:
+            dislikes_set.append(val)
+
+    table: DietTable | None = None
+    allowed_foods: list[str] = []
+    limited_foods: list[str] = []
+    forbidden_foods: list[str] = []
+    allowed_food_ids: list[str] = []
+    forbidden_food_ids: list[str] = []
+    meal_windows_summary: str | None = None
+    computed_targets = {}
+
+    if assignment is not None:
+        table = db.get(DietTable, assignment.primary_table_id)
+        computed_targets = assignment.computed_targets or {}
+        resolved = resolve_slot_rules(db, assignment=assignment, inputs=inputs)
+        for slot_data in resolved.values():
+            for item in slot_data["can_eat"]:
+                name = str(item["food_name_uz"])
+                if name not in allowed_foods:
+                    allowed_foods.append(name)
+                    ref = f"dish:{item['dish_id']}" if item.get("dish_id") else (
+                        f"ing:{item['ingredient_id']}" if item.get("ingredient_id") else "rule"
+                    )
+                    allowed_food_ids.append(f"{name}[{ref}]")
+            for item in slot_data["limit"]:
+                name = str(item["food_name_uz"])
+                if name not in limited_foods:
+                    limited_foods.append(name)
+            for item in slot_data["avoid"]:
+                name = str(item["food_name_uz"])
+                if name not in forbidden_foods:
+                    forbidden_foods.append(name)
+                    ref = f"dish:{item['dish_id']}" if item.get("dish_id") else (
+                        f"ing:{item['ingredient_id']}" if item.get("ingredient_id") else "rule"
+                    )
+                    forbidden_food_ids.append(f"{name}[{ref}]")
+
+        wins = assignment.meal_schedule_windows or {}
+        win_parts = []
+        for k in ("breakfast", "lunch", "supper"):
+            w = wins.get(k)
+            if isinstance(w, dict) and w.get("start_time"):
+                win_parts.append(f"{w.get('title_uz', k)} {w['start_time']}–{w.get('end_time', '')}")
+        meal_windows_summary = ", ".join(win_parts) if win_parts else None
+
+    target_kcal = (
+        (profile.manual_target_kcal or profile.calculated_target_kcal)
+        if profile
+        else computed_targets.get("target_kcal")
+    )
+    protein_g = (
+        (profile.manual_protein_g or profile.calculated_protein_g)
+        if profile
+        else computed_targets.get("protein_g")
+    )
+    fat_g = (
+        (profile.manual_fat_g or profile.calculated_fat_g)
+        if profile
+        else computed_targets.get("fat_g")
+    )
+    carbs_g = (
+        (profile.manual_carbs_g or profile.calculated_carbs_g)
+        if profile
+        else computed_targets.get("carbs_g")
+    )
+    water_ml = (
+        (profile.manual_water_ml or profile.calculated_water_ml)
+        if profile
+        else computed_targets.get("water_ml")
+    )
+
+    return ChatContext(
+        full_name=user.full_name,
+        goal=(profile.goal if profile else inputs["goal"]),
+        target_kcal=int(target_kcal) if target_kcal is not None else None,
+        protein_g=int(protein_g) if protein_g is not None else None,
+        fat_g=int(fat_g) if fat_g is not None else None,
+        carbs_g=int(carbs_g) if carbs_g is not None else None,
+        water_ml=int(water_ml) if water_ml is not None else None,
+        allergies=tuple(allergies_set),
+        disliked_foods=tuple(dislikes_set),
+        conditions=tuple(conditions_set),
+        diet_table_id=table.id if table else None,
+        diet_table_title_uz=table.title_uz if table else None,
+        diet_table_summary_uz=table.summary_uz if table else None,
+        allowed_foods=tuple(allowed_foods),
+        limited_foods=tuple(limited_foods),
+        forbidden_foods=tuple(forbidden_foods),
+        allowed_food_ids=tuple(allowed_food_ids),
+        forbidden_food_ids=tuple(forbidden_food_ids),
+        allowed_methods=tuple(table.allowed_methods) if table and table.allowed_methods else (),
+        banned_methods=tuple(table.banned_methods) if table and table.banned_methods else (),
+        meals_per_day=(profile.meals_per_day if profile else inputs["meals_per_day"]),
+        meal_windows_summary=meal_windows_summary,
+    )
 
 
 @chat_router.get(
@@ -36,7 +193,7 @@ def get_chat_status(settings: Settings = Depends(get_settings)) -> ChatStatusOut
     "/message",
     response_model=ChatReplyOut,
     summary="AI parhez maslahatchisiga savol yuborish",
-    responses=error_responses(401, 422),
+    responses=error_responses(401, 422, 429),
 )
 def send_chat_message(
     payload: ChatMessageIn,
@@ -44,46 +201,19 @@ def send_chat_message(
     db: Session = Depends(get_db),
     settings: Settings = Depends(get_settings),
 ) -> ChatReplyOut:
-    """Ask the nutrition AI assistant; uses the user's profile for personal context."""
-    profile = db.scalar(select(UserProfile).where(UserProfile.user_id == user.id))
-    context = ChatContext(
-        full_name=user.full_name,
-        goal=profile.goal if profile else None,
-        target_kcal=(
-            (profile.manual_target_kcal or profile.calculated_target_kcal)
-            if profile
-            else None
-        ),
-        protein_g=(
-            (profile.manual_protein_g or profile.calculated_protein_g)
-            if profile
-            else None
-        ),
-        fat_g=(
-            (profile.manual_fat_g or profile.calculated_fat_g)
-            if profile
-            else None
-        ),
-        carbs_g=(
-            (profile.manual_carbs_g or profile.calculated_carbs_g)
-            if profile
-            else None
-        ),
-        water_ml=(
-            (profile.manual_water_ml or profile.calculated_water_ml)
-            if profile
-            else None
-        ),
-        allergies=tuple(profile.allergies) if profile and profile.allergies else (),
-        disliked_foods=(
-            tuple(profile.disliked_foods) if profile and profile.disliked_foods else ()
-        ),
+    """Ask the nutrition AI assistant; enforces personal diet constraints & rate limiting."""
+    rate_limiter.check(
+        f"chat:{user.id}",
+        limit=settings.chat_rate_limit_per_minute,
+        window_seconds=60,
     )
+    context = build_chat_context(db, user)
     history = [{"role": turn.role, "content": turn.content} for turn in payload.history]
     provider = get_chat_provider(settings)
-    reply, fallback_used = provider.reply(payload.message.strip(), history, context)
+    raw_reply, fallback_used = provider.reply(payload.message.strip(), history, context)
+    filtered_reply, was_filtered = sanitize_chat_reply(raw_reply, context)
     return ChatReplyOut(
-        reply=reply,
+        reply=filtered_reply,
         provider=provider.provider_name,
-        fallback_used=fallback_used,
+        fallback_used=fallback_used or was_filtered,
     )

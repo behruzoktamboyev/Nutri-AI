@@ -2,6 +2,17 @@
 
 Append-only log (**newest entry at the top**) documenting every API change for the Flutter frontend agent.
 
+## 2026-12-19 — Audit fixes: contracts, Alembic, validation, provenance seeding, Kundalik & Chat safety
+- Endpoint(s): `PUT/GET /api/v1/profile`, `PUT /api/v1/onboarding/step/{step_key}`, `POST /api/v1/onboarding/complete`, `PATCH /api/v1/profile/diet-inputs`, `GET /api/v1/conditions`, `POST/PATCH /api/v1/admin/conditions*`, `PATCH/POST /api/v1/admin/diet-tables/{table_id}*`, `GET /api/v1/kundalik*`, `POST /api/v1/chat/message`, `GET /api/v1/auth/demo-accounts`
+- Key changes:
+  - Regenerated `contracts/openapi.yaml` with `components.securitySchemes.HTTPBearer` and all Onboarding, Parhez, Kundalik, Chat, and Admin/Dietitian CRUD routes; added idempotent startup schema checks (`ensure_schema_columns`) for Postgres & SQLite.
+  - Legacy `PUT/GET /api/v1/profile` now persists and returns optional `health_conditions`, `medications`, `health_notes` and syncs `OnboardingProfile` + structured rows.
+  - Strict validation on `PUT /onboarding/step/*` and `PATCH /profile/diet-inputs` (`HH:MM` schedule/work times, DB city/`delivery_zone_id`, `birth_date` vs `age`, `conditions` vs `no_conditions` conflict rejection, `User.full_name` & normalized rows sync, atomic commits, preserved `trigger_reason` history).
+  - Meal-specific `DietTableSlotRule` seeding linked 100% to real DB `dish_id`/`ingredient_id` (including `Yong'oq`/`Yeryong'oq`), specific `reason_uz`, idempotent rule upsert, condition subtypes (`diabetes_type_1`/`2`/`prediabetes`/`gestational_diabetes`), 4 demo personas (`nightshift@nutriai.uz`, `conflict@nutriai.uz`), work-window meal schedules, expanded clinical conflict flags, and Dietitian/Admin table & rule CRUD/audit endpoints.
+  - Token-safe food checker returning explicit `verdict="unknown"` (`Bazada topilmadi`) when uncatalogued (no fabricated limit advice), full diet context + server-side allergy/forbidden output filtering in chat, aligned timeouts (`25s` backend / `45s` mobile), `429 RATE_LIMITED` rate limiting, and B2C-only `demo-accounts` aligned with `DEMO_PASSWORD`.
+- Auth / Errors: `401 UNAUTHORIZED`, `403 FORBIDDEN_ROLE`, `409 ONBOARDING_INCOMPLETE`, `422 VALIDATION_ERROR`, `429 RATE_LIMITED`
+- BREAKING: None (additive `FoodCheckOut.verdict` value `"unknown"` when no catalog record matches)
+
 ## 2026-12-19 — ONBOARD-01 / PARHEZ-01 / KUNDALIK-01 added
 - Endpoint(s): `GET /api/v1/onboarding/status`, `PUT /api/v1/onboarding/step/{step_key}`, `POST /api/v1/onboarding/complete`, `GET /api/v1/diet-tables`, `GET /api/v1/diet-tables/{id}`, `GET /api/v1/diet-assignment/current`, `GET /api/v1/diet-assignment/history`, `PATCH /api/v1/profile/diet-inputs`, `GET /api/v1/kundalik`, `GET /api/v1/kundalik/check-food`
 - Key changes: resumable comprehensive onboarding profile, 15 seeded Pevzner therapeutic diet tables (`stol_1`–`stol_15`, `verified_by_dietitian=false`, `review_status=pending_medical_review`) with slot rules mapped to DB dishes/ingredients, deterministic rule engine with clinician override, priority resolution, hard allergy/dislike exclusion precedence, conflict review flags, metrics/sodium/sugar/fiber/water targets and schedule-derived meal windows, assignment history/audit, Kundalik meal-slot can_eat/limit/avoid with reason tags, apostrophe-normalized food checker, and seeded demo personas (gastritis+nut allergy → stol_1; diabetes → stol_9).

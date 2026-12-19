@@ -1,7 +1,7 @@
-from datetime import date, datetime, timezone
+from datetime import date
+import re
 from typing import Any
 
-from fastapi import Depends
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -19,8 +19,9 @@ from app.db.models.diet import (
     UserDislikedFood,
     UserMedicalCondition,
 )
-from app.db.models.dish import Dish, Ingredient
+from app.db.models.dish import Dish, DishIngredient, Ingredient
 from app.db.models.log import FoodLog
+from app.db.models.platform import DeliveryZone
 from app.db.models.profile import UserProfile, WaterLog
 from app.services.nutrition import (
     ActivityLevel,
@@ -47,6 +48,29 @@ GOAL_MAP = {
     "gain_weight": NutritionGoal.GAIN,
 }
 ACTIVITY_VALUES = {item.value for item in ActivityLevel}
+SHIFT_TYPES = {
+    "standard_day",
+    "early_shift",
+    "late_shift",
+    "night_shift",
+    "rotating_shift",
+    "flexible",
+}
+CONDITION_ALIASES = {
+    "ulcer": "peptic_ulcer",
+    "gastritis": "gastritis_high_acid",
+    "liver": "liver_gallbladder",
+    "kidney": "kidney_disease",
+    "kidneyfailure": "kidney_failure_mild",
+    "kidney_failure": "kidney_failure_mild",
+    "kidneystones": "kidney_stones_urate",
+    "kidney_stones": "kidney_stones_urate",
+    "diarrhea": "diarrhea_colitis",
+    "respiratory": "underweight_recovery",
+    "nervous": "nervous_system",
+    "infection": "acute_infection",
+}
+_HHMM_PATTERN = re.compile(r"^([01]?\d|2[0-3]):([0-5]\d)$")
 
 
 def _get_step_data(data: dict[str, Any], key: str) -> dict[str, Any]:
@@ -62,6 +86,59 @@ def _as_list(value: Any) -> list[Any]:
     return [value]
 
 
+def normalize_condition_slug(raw_slug: str) -> str:
+    """Map legacy or shorthand condition keys onto canonical catalog slugs."""
+    cleaned = raw_slug.strip()
+    if not cleaned:
+        return ""
+    lowered = cleaned.lower()
+    if lowered in CONDITION_ALIASES:
+        return CONDITION_ALIASES[lowered]
+    snake = re.sub(r"[^a-z0-9_]+", "_", lowered).strip("_")
+    return CONDITION_ALIASES.get(snake, lowered)
+
+
+def _exact_age_from_birth_date(birth_date_raw: Any) -> int:
+    born = date.fromisoformat(str(birth_date_raw).strip()[:10])
+    today = date.today()
+    return today.year - born.year - ((today.month, today.day) < (born.month, born.day))
+
+
+def _validate_hhmm(field: str, value: Any) -> int:
+    text = str(value).strip()
+    match = _HHMM_PATTERN.match(text)
+    if not match:
+        raise AppError(
+            ErrorCode.VALIDATION_ERROR,
+            f"{field} vaqt formati HH:MM (00:00–23:59) bo'lishi kerak",
+            status_code=422,
+            details={"field": field, "value": value},
+        )
+    return int(match.group(1)) * 60 + int(match.group(2))
+
+
+def _extract_condition_slugs(conditions_raw: Any) -> tuple[list[str], bool]:
+    """Return (real_condition_slugs, includes_explicit_none)."""
+    real: list[str] = []
+    has_none = False
+    for item in _as_list(conditions_raw):
+        if isinstance(item, str):
+            raw_slug = item
+        elif isinstance(item, dict):
+            raw_slug = str(item.get("slug") or item.get("condition") or "")
+        else:
+            continue
+        slug = normalize_condition_slug(raw_slug)
+        if not slug:
+            continue
+        if slug in ("none", "other"):
+            if slug == "none":
+                has_none = True
+            continue
+        real.append(slug)
+    return real, has_none
+
+
 def get_or_create_onboarding(db: Session, user_id: int) -> OnboardingProfile:
     row = db.scalar(select(OnboardingProfile).where(OnboardingProfile.user_id == user_id))
     if row is None:
@@ -71,7 +148,13 @@ def get_or_create_onboarding(db: Session, user_id: int) -> OnboardingProfile:
     return row
 
 
-def _validate_step(step_key: str, payload: dict[str, Any]) -> None:
+def _validate_step(
+    step_key: str,
+    payload: dict[str, Any],
+    *,
+    db: Session | None = None,
+    partial: bool = False,
+) -> None:
     if step_key not in STEP_KEYS:
         raise AppError(
             ErrorCode.VALIDATION_ERROR,
@@ -118,20 +201,76 @@ def _validate_step(step_key: str, payload: dict[str, Any]) -> None:
                 details={"field": "gender"},
             )
         birth_date = payload.get("birth_date")
-        if birth_date:
+        if birth_date not in (None, ""):
             try:
-                born = date.fromisoformat(str(birth_date)[:10])
-                years = (date.today() - born).days / 365.25
-                if years < 14 or years > 100:
-                    raise ValueError
+                exact_years = _exact_age_from_birth_date(birth_date)
+                if exact_years < 14 or exact_years > 100:
+                    raise ValueError("out_of_range")
             except ValueError:
                 raise AppError(
                     ErrorCode.VALIDATION_ERROR,
-                    "Tug'ilgan sana noto'g'ri",
+                    "Tug'ilgan sana noto'g'ri (14–100 yosh oralig'ida YYYY-MM-DD bo'lishi kerak)",
                     status_code=422,
                     details={"field": "birth_date"},
                 )
+            if payload.get("age") not in (None, ""):
+                declared_age = int(float(payload["age"]))
+                if abs(exact_years - declared_age) > 1:
+                    raise AppError(
+                        ErrorCode.VALIDATION_ERROR,
+                        "Tug'ilgan sana va kiritilgan yosh mos kelmaydi",
+                        status_code=422,
+                        details={
+                            "field": "age",
+                            "declared_age": declared_age,
+                            "computed_age": exact_years,
+                        },
+                    )
+        if db is not None:
+            zone = None
+            zone_id = payload.get("delivery_zone_id")
+            if zone_id not in (None, ""):
+                try:
+                    zone_int = int(zone_id)
+                except (TypeError, ValueError):
+                    raise AppError(
+                        ErrorCode.VALIDATION_ERROR,
+                        "delivery_zone_id butun son bo'lishi kerak",
+                        status_code=422,
+                        details={"field": "delivery_zone_id"},
+                    )
+                zone = db.get(DeliveryZone, zone_int)
+                if zone is None or not zone.is_active:
+                    raise AppError(
+                        ErrorCode.VALIDATION_ERROR,
+                        "Tanlangan yetkazib berish zonasi topilmadi yoki faol emas",
+                        status_code=422,
+                        details={"field": "delivery_zone_id"},
+                    )
+            city = payload.get("city")
+            if city not in (None, ""):
+                norm_city = normalize_uzbek_latin(str(city))
+                active_zones = db.scalars(
+                    select(DeliveryZone).where(DeliveryZone.is_active.is_(True))
+                ).all()
+                if active_zones:
+                    supported_cities = {normalize_uzbek_latin(z.city) for z in active_zones}
+                    if norm_city not in supported_cities:
+                        raise AppError(
+                            ErrorCode.VALIDATION_ERROR,
+                            "Hozircha faqat faol xizmat shahri (Urganch) qo'llab-quvvatlanadi",
+                            status_code=422,
+                            details={"field": "city"},
+                        )
+                    if zone is not None and normalize_uzbek_latin(zone.city) != norm_city:
+                        raise AppError(
+                            ErrorCode.VALIDATION_ERROR,
+                            "Tanlangan yetkazib berish zonasi kiritilgan shaharga mos kelmaydi",
+                            status_code=422,
+                            details={"field": "delivery_zone_id"},
+                        )
     elif step_key == "metrics":
+        check_range("age", 14, 100)
         check_range("height_cm", 100, 250)
         check_range("current_weight_kg", 30, 300)
         check_range("target_weight_kg", 30, 300)
@@ -166,11 +305,68 @@ def _validate_step(step_key: str, payload: dict[str, Any]) -> None:
                 status_code=422,
                 details={"field": "activity_level"},
             )
+        shift_type = payload.get("shift_type")
+        if shift_type not in (None, "") and str(shift_type) not in SHIFT_TYPES:
+            raise AppError(
+                ErrorCode.VALIDATION_ERROR,
+                "Ish smenasi turi noto'g'ri",
+                status_code=422,
+                details={"field": "shift_type", "allowed": sorted(SHIFT_TYPES)},
+            )
+        wake_min = None
+        sleep_min = None
+        for time_field in ("wake_time", "sleep_time", "work_start", "work_end"):
+            val = payload.get(time_field)
+            if val not in (None, ""):
+                mins = _validate_hhmm(time_field, val)
+                if time_field == "wake_time":
+                    wake_min = mins
+                elif time_field == "sleep_time":
+                    sleep_min = mins
+        if wake_min is not None and sleep_min is not None and wake_min == sleep_min:
+            raise AppError(
+                ErrorCode.VALIDATION_ERROR,
+                "Uyg'onish va uxlash vaqti bir xil bo'lishi mumkin emas",
+                status_code=422,
+                details={"field": "sleep_time"},
+            )
+        pref_windows = payload.get("preferred_meal_windows") or payload.get("preferred_windows")
+        if pref_windows is not None:
+            if not isinstance(pref_windows, dict):
+                raise AppError(
+                    ErrorCode.VALIDATION_ERROR,
+                    "preferred_meal_windows obyekt bo'lishi kerak",
+                    status_code=422,
+                    details={"field": "preferred_meal_windows"},
+                )
+            for slot_k, slot_val in pref_windows.items():
+                if isinstance(slot_val, str):
+                    _validate_hhmm(f"preferred_meal_windows.{slot_k}", slot_val)
+                elif isinstance(slot_val, dict):
+                    for sub_k in ("start_time", "end_time", "time"):
+                        if slot_val.get(sub_k) not in (None, ""):
+                            _validate_hhmm(f"preferred_meal_windows.{slot_k}.{sub_k}", slot_val[sub_k])
+                else:
+                    raise AppError(
+                        ErrorCode.VALIDATION_ERROR,
+                        f"preferred_meal_windows.{slot_k} noto'g'ri formatda",
+                        status_code=422,
+                        details={"field": "preferred_meal_windows"},
+                    )
     elif step_key == "medical":
-        if "conditions" not in payload and "no_conditions" not in payload:
+        if not partial and "conditions" not in payload and "no_conditions" not in payload:
             raise AppError(
                 ErrorCode.VALIDATION_ERROR,
                 "Kasalliklar ro'yxati yoki 'hech qanday kasallik yo'q' tanlanishi kerak",
+                status_code=422,
+                details={"field": "conditions"},
+            )
+        real_slugs, has_none_in_list = _extract_condition_slugs(payload.get("conditions"))
+        no_cond_flag = bool(payload.get("no_conditions") or payload.get("conditions_none"))
+        if real_slugs and (no_cond_flag or has_none_in_list):
+            raise AppError(
+                ErrorCode.VALIDATION_ERROR,
+                "Kasalliklar ro'yxati va 'kasallik yo'q' bir vaqtda tanlanishi mumkin emas",
                 status_code=422,
                 details={"field": "conditions"},
             )
@@ -178,7 +374,7 @@ def _validate_step(step_key: str, payload: dict[str, Any]) -> None:
         if doctor_table is not None:
             check_range("clinician_table_id", 1, 15)
     elif step_key == "preferences":
-        if "allergies" not in payload:
+        if not partial and "allergies" not in payload:
             raise AppError(
                 ErrorCode.VALIDATION_ERROR,
                 "Allergiyalar ro'yxati yuborilishi kerak (bo'sh bo'lsa ham)",
@@ -186,31 +382,53 @@ def _validate_step(step_key: str, payload: dict[str, Any]) -> None:
                 details={"field": "allergies"},
             )
         check_range("budget_uzs", 0, 100000000)
+        check_range("household_size", 1, 20)
 
 
-def save_onboarding_step(
-    db: Session, user: User, step_key: str, payload: dict[str, Any]
-) -> OnboardingProfile:
-    _validate_step(step_key, payload)
-    row = get_or_create_onboarding(db, user.id)
-    data = dict(row.data or {})
-    current = dict(data.get(step_key) or {}) if isinstance(data.get(step_key), dict) else {}
-    current.update(payload)
-    data[step_key] = current
-    row.data = data
-    if step_key not in row.completed_steps:
-        row.completed_steps = [*row.completed_steps, step_key]
-    row.safety_consent = bool(
-        _get_step_data(row.data, "consent").get("safety_consent")
-        or step_key == "consent" and payload.get("safety_consent") is True
-    )
-    row.dietitian_sharing_consent = bool(
-        _get_step_data(row.data, "consent").get("dietitian_sharing_consent", False)
-    )
-    _sync_structured_rows(db, user.id, row.data)
-    db.commit()
-    db.refresh(row)
-    return row
+def _merge_medical_step(current: dict[str, Any], incoming: dict[str, Any]) -> dict[str, Any]:
+    """Validate incoming conflict and resolve mutual-exclusion state cleanly on merge."""
+    real_in, has_none_in = _extract_condition_slugs(incoming.get("conditions"))
+    no_cond_in = incoming.get("no_conditions")
+    cond_none_in = incoming.get("conditions_none")
+    explicit_no = no_cond_in is True or cond_none_in is True
+
+    if real_in and (explicit_no or has_none_in):
+        raise AppError(
+            ErrorCode.VALIDATION_ERROR,
+            "Kasalliklar ro'yxati va 'kasallik yo'q' bir vaqtda tanlanishi mumkin emas",
+            status_code=422,
+            details={"field": "conditions"},
+        )
+
+    merged = dict(current)
+    merged.update(incoming)
+    if "conditions" in incoming and real_in and "no_conditions" not in incoming:
+        merged["no_conditions"] = False
+        merged["conditions_none"] = False
+    elif explicit_no and "conditions" not in incoming:
+        merged["conditions"] = []
+    return merged
+
+
+def _validate_cross_step_age(data: dict[str, Any]) -> None:
+    identity = _get_step_data(data, "identity")
+    metrics = _get_step_data(data, "metrics")
+    birth_date = identity.get("birth_date")
+    age = metrics.get("age") or identity.get("age")
+    if birth_date not in (None, "") and age not in (None, ""):
+        exact_years = _exact_age_from_birth_date(birth_date)
+        declared_age = int(float(age))
+        if abs(exact_years - declared_age) > 1:
+            raise AppError(
+                ErrorCode.VALIDATION_ERROR,
+                "Tug'ilgan sana va kiritilgan yosh mos kelmaydi",
+                status_code=422,
+                details={
+                    "field": "age",
+                    "declared_age": declared_age,
+                    "computed_age": exact_years,
+                },
+            )
 
 
 def _sync_structured_rows(db: Session, user_id: int, data: dict[str, Any]) -> None:
@@ -222,13 +440,14 @@ def _sync_structured_rows(db: Session, user_id: int, data: dict[str, Any]) -> No
         db.delete(row)
     for item in conditions:
         if isinstance(item, str):
-            slug, status = item, "active"
+            raw_slug, status = item, "active"
         elif isinstance(item, dict):
-            slug = str(item.get("slug") or item.get("condition") or "").strip()
+            raw_slug = str(item.get("slug") or item.get("condition") or "").strip()
             status = str(item.get("status") or "active")
         else:
             continue
-        if not slug or slug == "none":
+        slug = normalize_condition_slug(raw_slug)
+        if not slug or slug in ("none", "other"):
             continue
         db.add(
             UserMedicalCondition(
@@ -244,11 +463,11 @@ def _sync_structured_rows(db: Session, user_id: int, data: dict[str, Any]) -> No
         db.delete(row)
     for item in _as_list(preferences.get("allergies")):
         if isinstance(item, str):
-            slug = name = item
+            slug = name = item.strip()
             severity = "allergy"
         elif isinstance(item, dict):
-            slug = str(item.get("slug") or item.get("allergen") or item.get("name") or "")
-            name = str(item.get("name_uz") or item.get("name") or slug)
+            slug = str(item.get("slug") or item.get("allergen") or item.get("name") or "").strip()
+            name = str(item.get("name_uz") or item.get("name") or slug).strip()
             severity = str(item.get("severity") or "allergy")
         else:
             continue
@@ -262,6 +481,7 @@ def _sync_structured_rows(db: Session, user_id: int, data: dict[str, Any]) -> No
                 severity=severity if severity in ("mild_intolerance", "allergy", "severe_anaphylaxis") else "allergy",
             )
         )
+
     for row in db.scalars(select(UserDislikedFood).where(UserDislikedFood.user_id == user_id)).all():
         db.delete(row)
     for item in _as_list(preferences.get("disliked_foods")):
@@ -285,7 +505,155 @@ def _sync_structured_rows(db: Session, user_id: int, data: dict[str, Any]) -> No
     db.flush()
 
 
-def onboarding_missing(db: Session, user: User, row: OnboardingProfile | None = None) -> tuple[list[str], dict[str, list[str]]]:
+def sync_user_and_profile_from_onboarding(
+    db: Session, user: User, row: OnboardingProfile
+) -> UserProfile | None:
+    """Sync User.full_name, normalized health/allergy/dislike rows, and UserProfile metrics."""
+    data = row.data or {}
+    identity = _get_step_data(data, "identity")
+    metrics = _get_step_data(data, "metrics")
+    schedule = _get_step_data(data, "schedule")
+    medical = _get_step_data(data, "medical")
+    preferences = _get_step_data(data, "preferences")
+    consent = _get_step_data(data, "consent")
+
+    if identity.get("full_name") and str(identity["full_name"]).strip():
+        user.full_name = str(identity["full_name"]).strip()
+
+    row.safety_consent = bool(consent.get("safety_consent"))
+    row.dietitian_sharing_consent = bool(consent.get("dietitian_sharing_consent", False))
+
+    _sync_structured_rows(db, user.id, data)
+
+    profile = db.scalar(select(UserProfile).where(UserProfile.user_id == user.id))
+    has_biometrics = (
+        metrics.get("height_cm") not in (None, "")
+        and metrics.get("current_weight_kg") not in (None, "")
+        and metrics.get("target_weight_kg") not in (None, "")
+    )
+    if profile is None and not has_biometrics:
+        return None
+
+    gender = identity.get("gender") or (profile.gender if profile else "female")
+    if gender not in ("male", "female"):
+        gender = "male" if str(gender).lower().startswith("m") else "female"
+
+    age = metrics.get("age") or identity.get("age")
+    if identity.get("birth_date"):
+        try:
+            age = _exact_age_from_birth_date(identity["birth_date"])
+        except ValueError:
+            pass
+    if age is None:
+        age = profile.age if profile else 30
+    age_int = max(14, min(100, int(age)))
+
+    goal = GOAL_MAP.get(str(metrics.get("goal") or (profile.goal if profile else "maintain")), NutritionGoal.MAINTAIN)
+    activity_raw = str(schedule.get("activity_level") or (profile.activity_level if profile else "moderate"))
+    if activity_raw not in ACTIVITY_VALUES:
+        activity_raw = "moderate"
+
+    height_cm = float(metrics.get("height_cm") or (profile.height_cm if profile else 165.0))
+    current_weight = float(metrics.get("current_weight_kg") or (profile.current_weight_kg if profile else 70.0))
+    target_weight = float(metrics.get("target_weight_kg") or (profile.target_weight_kg if profile else current_weight))
+
+    calc = calculate_mifflin_st_jeor_targets(
+        age=age_int,
+        gender=Gender(gender),
+        height_cm=height_cm,
+        weight_kg=current_weight,
+        activity_level=ActivityLevel(activity_raw),
+        goal=goal,
+    )
+
+    if profile is None:
+        profile = UserProfile(
+            user_id=user.id,
+            age=age_int,
+            gender=gender,
+            height_cm=height_cm,
+            current_weight_kg=current_weight,
+            target_weight_kg=target_weight,
+            activity_level=activity_raw,
+            goal=goal.value,
+            meals_per_day=max(2, min(6, int(schedule.get("meals_per_day") or 4))),
+        )
+        db.add(profile)
+
+    profile.age = age_int
+    profile.gender = gender
+    profile.height_cm = height_cm
+    profile.current_weight_kg = current_weight
+    profile.target_weight_kg = target_weight
+    profile.activity_level = activity_raw
+    profile.goal = goal.value
+    profile.meals_per_day = max(2, min(6, int(schedule.get("meals_per_day") or profile.meals_per_day or 4)))
+    if "dietary_restrictions" in preferences:
+        profile.dietary_restrictions = list(preferences.get("dietary_restrictions") or [])
+    if "allergies" in preferences:
+        profile.allergies = [
+            (item.get("name_uz") or item.get("slug") if isinstance(item, dict) else str(item))
+            for item in (preferences.get("allergies") or [])
+        ]
+    if "disliked_foods" in preferences:
+        profile.disliked_foods = [
+            (item.get("name_uz") or item.get("name") if isinstance(item, dict) else str(item))
+            for item in (preferences.get("disliked_foods") or [])
+        ]
+    habit = str(preferences.get("eating_style") or profile.home_cooking_habit or "balanced")
+    if habit in ("mostly_home", "balanced", "mostly_order"):
+        profile.home_cooking_habit = habit
+    budget = str(preferences.get("budget_level") or profile.budget_level or "standard")
+    if budget in ("economy", "standard", "flexible"):
+        profile.budget_level = budget
+    if preferences.get("household_size"):
+        profile.household_size = max(1, min(20, int(preferences["household_size"])))
+    if identity.get("delivery_zone_id") is not None:
+        profile.delivery_zone_id = int(identity["delivery_zone_id"])
+
+    real_slugs, _ = _extract_condition_slugs(medical.get("conditions"))
+    if "conditions" in medical or "no_conditions" in medical:
+        profile.health_conditions = real_slugs
+    if "medications" in medical:
+        profile.medications = str(medical.get("medications") or "")[:500]
+    if "other_conditions" in medical:
+        profile.health_notes = str(medical.get("other_conditions") or "")[:2000]
+
+    profile.bmr_kcal = calc.bmr_kcal
+    profile.tdee_kcal = calc.tdee_kcal
+    profile.calculated_target_kcal = calc.target_kcal
+    profile.calculated_protein_g = calc.protein_g
+    profile.calculated_fat_g = calc.fat_g
+    profile.calculated_carbs_g = calc.carbs_g
+    profile.calculated_water_ml = calc.water_ml
+    return profile
+
+
+def save_onboarding_step(
+    db: Session, user: User, step_key: str, payload: dict[str, Any]
+) -> OnboardingProfile:
+    _validate_step(step_key, payload, db=db, partial=False)
+    row = get_or_create_onboarding(db, user.id)
+    data = dict(row.data or {})
+    current = dict(data.get(step_key) or {}) if isinstance(data.get(step_key), dict) else {}
+    if step_key == "medical":
+        current = _merge_medical_step(current, payload)
+    else:
+        current.update(payload)
+    data[step_key] = current
+    _validate_cross_step_age(data)
+    row.data = data
+    if step_key not in row.completed_steps:
+        row.completed_steps = [*row.completed_steps, step_key]
+    sync_user_and_profile_from_onboarding(db, user, row)
+    db.commit()
+    db.refresh(row)
+    return row
+
+
+def onboarding_missing(
+    db: Session, user: User, row: OnboardingProfile | None = None
+) -> tuple[list[str], dict[str, list[str]]]:
     row = row or get_or_create_onboarding(db, user.id)
     data = row.data or {}
     missing_steps: list[str] = []
@@ -352,22 +720,27 @@ def _extract_inputs(db: Session, user: User, row: OnboardingProfile) -> dict[str
     consent = _get_step_data(data, "consent")
     profile = db.scalar(select(UserProfile).where(UserProfile.user_id == user.id))
 
-    conditions = []
+    conditions: list[dict[str, str]] = []
     for item in _as_list(medical.get("conditions")):
         if isinstance(item, str):
-            conditions.append({"slug": item, "status": "active"})
+            slug = normalize_condition_slug(item)
+            if slug and slug != "none":
+                conditions.append({"slug": slug, "status": "active"})
         elif isinstance(item, dict):
-            slug = str(item.get("slug") or item.get("condition") or "").strip()
-            if slug:
+            slug = normalize_condition_slug(str(item.get("slug") or item.get("condition") or ""))
+            if slug and slug != "none":
                 conditions.append(
                     {
                         "slug": slug,
                         "status": str(item.get("status") or "active"),
                     }
                 )
-    if medical.get("no_conditions") or medical.get("conditions_none"):
-        conditions = [item for item in conditions if item["slug"] != "none"]
-        conditions.append({"slug": "none", "status": "active"})
+    # Fallback to UserProfile.health_conditions if onboarding medical has none yet
+    if not conditions and not medical.get("no_conditions") and profile and profile.health_conditions:
+        for slug_raw in profile.health_conditions:
+            slug = normalize_condition_slug(str(slug_raw))
+            if slug and slug not in ("none", "other"):
+                conditions.append({"slug": slug, "status": "active"})
 
     allergies = []
     for item in _as_list(preferences.get("allergies")):
@@ -382,22 +755,27 @@ def _extract_inputs(db: Session, user: User, row: OnboardingProfile) -> dict[str
                     "severity": str(item.get("severity") or "allergy"),
                 }
             )
+    if not allergies and profile and profile.allergies:
+        for item in profile.allergies:
+            allergies.append({"slug": str(item).lower(), "name_uz": str(item), "severity": "allergy"})
+
     dislikes = [
         item if isinstance(item, str) else str(item.get("name_uz") or item.get("name") or "")
         for item in _as_list(preferences.get("disliked_foods"))
     ]
     dislikes = [item.strip() for item in dislikes if item and item.strip()]
+    if not dislikes and profile and profile.disliked_foods:
+        dislikes = [str(item).strip() for item in profile.disliked_foods if str(item).strip()]
 
     gender_raw = identity.get("gender") or (profile.gender if profile else "female")
     if gender_raw not in ("male", "female"):
         gender_raw = "male" if str(gender_raw).lower().startswith("m") else "female"
     age = metrics.get("age") or identity.get("age")
-    if age is None and identity.get("birth_date"):
+    if identity.get("birth_date"):
         try:
-            born = date.fromisoformat(str(identity["birth_date"])[:10])
-            age = int((date.today() - born).days // 365)
+            age = _exact_age_from_birth_date(identity["birth_date"])
         except ValueError:
-            age = 30
+            pass
     if age is None and profile:
         age = profile.age
     height_cm = metrics.get("height_cm") or (profile.height_cm if profile else None)
@@ -412,6 +790,7 @@ def _extract_inputs(db: Session, user: User, row: OnboardingProfile) -> dict[str
         profile.activity_level if profile else "moderate"
     )
     meals_per_day = int(schedule.get("meals_per_day") or (profile.meals_per_day if profile else 4))
+    medications = str(medical.get("medications") or (profile.medications if profile else "") or "").strip()
     return {
         "identity": identity,
         "metrics": metrics,
@@ -426,6 +805,7 @@ def _extract_inputs(db: Session, user: User, row: OnboardingProfile) -> dict[str
         "current_weight_kg": float(current_weight) if current_weight is not None else 70.0,
         "target_weight_kg": float(target_weight) if target_weight is not None else 70.0,
         "goal": str(goal),
+        "pace": str(metrics.get("pace") or "moderate"),
         "activity_level": str(activity) if str(activity) in ACTIVITY_VALUES else "moderate",
         "meals_per_day": max(2, min(6, meals_per_day)),
         "conditions": conditions,
@@ -433,6 +813,7 @@ def _extract_inputs(db: Session, user: User, row: OnboardingProfile) -> dict[str
         "dislikes": dislikes,
         "is_pregnant": bool(medical.get("is_pregnant")),
         "is_breastfeeding": bool(medical.get("is_breastfeeding")),
+        "medications": medications,
         "clinician_table_id": medical.get("clinician_table_id") or medical.get("doctor_table_id"),
     }
 
@@ -455,51 +836,105 @@ def _format_minutes(total: int) -> str:
     return f"{total // 60:02d}:{total % 60:02d}"
 
 
+def _window_from_pref(pref: Any, default_center: int) -> dict[str, str]:
+    if isinstance(pref, str) and _HHMM_PATTERN.match(pref.strip()):
+        center = _time_to_minutes(pref, default_center)
+        return {"start_time": _format_minutes(center - 30), "end_time": _format_minutes(center + 30)}
+    if isinstance(pref, dict):
+        if pref.get("start_time") and pref.get("end_time"):
+            s = _time_to_minutes(str(pref["start_time"]), default_center - 30)
+            e = _time_to_minutes(str(pref["end_time"]), default_center + 30)
+            return {"start_time": _format_minutes(s), "end_time": _format_minutes(e)}
+        if pref.get("time"):
+            center = _time_to_minutes(str(pref["time"]), default_center)
+            return {"start_time": _format_minutes(center - 30), "end_time": _format_minutes(center + 30)}
+    return {
+        "start_time": _format_minutes(default_center - 30),
+        "end_time": _format_minutes(default_center + 30),
+    }
+
+
 def compute_meal_windows(
-    *, wake_time: str | None, sleep_time: str | None, shift_type: str, meal_count: int
+    *,
+    wake_time: str | None,
+    sleep_time: str | None,
+    shift_type: str,
+    meal_count: int,
+    work_start: str | None = None,
+    work_end: str | None = None,
+    preferred_windows: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
+    """Derive circadian meal windows from wake/sleep, work/class window, shift type, and preferences."""
     wake = _time_to_minutes(wake_time, 7 * 60)
     sleep = _time_to_minutes(sleep_time, 23 * 60)
     if sleep <= wake:
         sleep += 24 * 60
     awake = max(8 * 60, sleep - wake)
-    count = max(3, min(6, meal_count))
+    prefs = preferred_windows if isinstance(preferred_windows, dict) else {}
+
+    breakfast_center = wake + 45
+    supper_center = sleep - 120
+    lunch_center = breakfast_center + round((supper_center - breakfast_center) * 0.48)
+
+    if work_start and work_end:
+        w_start = _time_to_minutes(work_start, wake + 120)
+        w_end = _time_to_minutes(work_end, w_start + 540)
+        if w_start < wake - 120:
+            w_start += 24 * 60
+        if w_end <= w_start:
+            w_end += 24 * 60
+        # Place lunch near work midpoint if work spans the daytime/shift middle
+        if w_end > wake + 120 and w_start < sleep - 120:
+            work_mid = (w_start + w_end) // 2
+            lunch_center = max(breakfast_center + 180, min(supper_center - 150, work_mid))
+        # Ensure supper is after work_end when shift ends close to evening
+        if w_end > supper_center - 45 and w_end < sleep - 45:
+            supper_center = min(sleep - 75, max(lunch_center + 180, w_end + 35))
+
+    count = max(2, min(6, meal_count))
     snack_count = max(0, count - 3)
-    order: list[str] = ["breakfast"]
-    if snack_count == 1:
-        order += ["snack", "lunch", "supper"]
-    elif snack_count == 2:
-        order += ["snack", "lunch", "snack", "supper"]
-    elif snack_count >= 3:
-        order += ["snack", "lunch", "snack", "supper", "snack"]
-        order = order[:count]
-    else:
-        order += ["lunch", "supper"]
+    snack_centers: list[int] = []
+    if snack_count >= 1:
+        snack_centers.append((breakfast_center + lunch_center) // 2)
+    if snack_count >= 2:
+        snack_centers.append((lunch_center + supper_center) // 2)
+    if snack_count >= 3:
+        late = min(sleep - 60, supper_center + 120)
+        if late <= supper_center + 60:
+            late = breakfast_center + 150
+        snack_centers.append(late)
 
-    start = wake + 30
-    end = sleep - 120
-    span = max(60, end - start)
-    step = span / max(1, len(order) - 1)
-    timed: list[tuple[str, int]] = []
-    for idx, slot in enumerate(order):
-        center = start + round(step * idx)
-        timed.append((slot, center))
-
-    slots: dict[str, Any] = {}
-    snack_index = 0
+    slots: dict[str, Any] = {
+        "breakfast": {
+            "key": "breakfast",
+            "title_uz": SLOT_TITLES["breakfast"],
+            **_window_from_pref(prefs.get("breakfast"), breakfast_center),
+        },
+        "lunch": {
+            "key": "lunch",
+            "title_uz": SLOT_TITLES["lunch"],
+            **_window_from_pref(prefs.get("lunch"), lunch_center),
+        },
+        "supper": {
+            "key": "supper",
+            "title_uz": SLOT_TITLES["supper"],
+            **_window_from_pref(prefs.get("supper"), supper_center),
+        },
+    }
     snack_labels = ["Erta tamaddi", "Tushdan keyingi tamaddi", "Kechki yengil tamaddi"]
-    for slot, center in timed:
-        window = {"start_time": _format_minutes(center - 30), "end_time": _format_minutes(center + 30)}
-        if slot == "snack":
-            item = {
-                "key": f"snack_{snack_index + 1}",
-                "title_uz": snack_labels[min(snack_index, 2)],
-                **window,
-            }
-            slots.setdefault("snacks", []).append(item)
-            snack_index += 1
-        else:
-            slots[slot] = {"key": slot, "title_uz": SLOT_TITLES[slot], **window}
+    if snack_centers:
+        snacks_list: list[dict[str, str]] = []
+        for idx, center in enumerate(snack_centers):
+            key = f"snack_{idx + 1}"
+            win = _window_from_pref(prefs.get(key) or (prefs.get("snack") if idx == 0 else None), center)
+            snacks_list.append(
+                {
+                    "key": key,
+                    "title_uz": snack_labels[min(idx, 2)],
+                    **win,
+                }
+            )
+        slots["snacks"] = snacks_list
     return slots
 
 
@@ -509,6 +944,7 @@ def evaluate_assignment(
     *,
     trigger_reason: str = "Onboarding yakunlandi",
     persist: bool = True,
+    commit: bool = True,
 ) -> DietAssignment:
     row = get_or_create_onboarding(db, user.id)
     inputs = _extract_inputs(db, user, row)
@@ -550,7 +986,7 @@ def evaluate_assignment(
             candidates.sort(key=lambda value: (-value[0], value[1]))
             primary_id = candidates[0][1]
             source = "rule_engine"
-            for score, table_id, slug, status in candidates[:4]:
+            for _score, table_id, slug, status in candidates[:4]:
                 cond = catalog[slug]
                 status_uz = {
                     "active": "faol",
@@ -564,7 +1000,9 @@ def evaluate_assignment(
         else:
             primary_id = 15
             source = "rule_engine"
-            reasons.append("Faol yoki surunkali dietaga oid kasallik ko'rsatilmadi — Parhez stoli №15 (umumiy sog'lom ratsion).")
+            reasons.append(
+                "Faol yoki surunkali dietaga oid kasallik ko'rsatilmadi — Parhez stoli №15 (umumiy sog'lom ratsion)."
+            )
 
     secondary_ids: list[int] = []
     for item in inputs["conditions"]:
@@ -574,31 +1012,81 @@ def evaluate_assignment(
                 secondary_ids.append(cond.default_diet_table_id)
     secondary_ids = secondary_ids[:4]
 
-    # Safety conflict detection
-    restrictive_tables = {1, 4, 6, 7, 8, 9, 14}
-    if (inputs["is_pregnant"] or inputs["is_breastfeeding"]) and primary_id in restrictive_tables:
+    goal = GOAL_MAP.get(inputs["goal"], NutritionGoal.MAINTAIN)
+
+    # Comprehensive safety & conflict detection
+    restrictive_tables = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 13, 14}
+    condition_slugs = {item["slug"] for item in inputs["conditions"]}
+    if "gestational_diabetes" in condition_slugs:
+        review_reasons.append(
+            "Homiladorlik (gestatsion) diabeti aniqlangan — endokrinolog va dietolog nazorati shart."
+        )
+    elif (inputs["is_pregnant"] or inputs["is_breastfeeding"]) and (
+        primary_id in restrictive_tables or goal == NutritionGoal.LOSE
+    ):
         state = "homiladorlik" if inputs["is_pregnant"] else "emiziklik"
         review_reasons.append(
-            f"{state.capitalize()} holati Parhez stoli №{primary_id} bilan birgalikda shifokor nazoratini talab qiladi."
+            f"{state.capitalize()} holatida cheklovchi parhez (№{primary_id}) yoki kaloriya tanqisligi shifokor nazoratini talab qiladi."
         )
-    if primary_id == 7 and 11 in secondary_ids:
-        review_reasons.append("Buyrak kasalligi (№7) va tiklanish davri (№11) o'zaro ziddiyatli — dietolog ko'rigi kerak.")
+
+    if (primary_id == 7 and 11 in secondary_ids) or (primary_id == 11 and 7 in secondary_ids):
+        review_reasons.append(
+            "Buyrak kasalligi (№7) va tiklanish davri (№11) o'zaro ziddiyatli — dietolog ko'rigi kerak."
+        )
+
+    if inputs["age"] < 18:
+        review_reasons.append(
+            f"Foydalanuvchi voyaga yetmagan ({inputs['age']} yosh) — 14–17 yoshli foydalanuvchilar uchun shifokor/ota-ona nazorati tavsiya etiladi."
+        )
+
+    if inputs["pace"] == "doctor_guided":
+        review_reasons.append(
+            "'Shifokor nazoratida' vazn sur'ati tanlangan — kunlik me'yor mutaxassis tasdig'ini talab qiladi."
+        )
+
+    med_raw = inputs["medications"]
+    if med_raw:
+        med_lower = normalize_uzbek_latin(med_raw)
+        if any(k in med_lower for k in ("insulin", "metformin", "glimepirid", "gliclazid")):
+            review_reasons.append(
+                f"Dori o'zaro ta'siri ({med_raw}): qand tushiruvchi preparatlar bilan uglevod va ovqat vaqtini shifokor bilan muvofiqlashtirish shart."
+            )
+        elif any(k in med_lower for k in ("varfarin", "warfarin", "aspirin", "klopidogrel", "antikoagulyant")):
+            review_reasons.append(
+                f"Dori o'zaro ta'siri ({med_raw}): ko'kat va K vitaminiga boy mahsulotlar me'yori shifokor nazoratida bo'lishi kerak."
+            )
+        elif any(k in med_lower for k in ("diuretik", "furosemid", "spironolakton", "torasemid")):
+            review_reasons.append(
+                f"Dori o'zaro ta'siri ({med_raw}): siydik haydovchi dorilar bilan kaliy, natriy va suyuqlik balansi shifokor ko'rigini talab qiladi."
+            )
+        elif primary_id != 15:
+            review_reasons.append(
+                f"Doimiy dori vositasi ({med_raw}) qayd etilgan — terapevtik parhez bilan mosligini shifokor bilan tekshiring."
+            )
+
     active_conditions = [c for c in inputs["conditions"] if c["status"] == "active" and c["slug"] != "none"]
     if len(active_conditions) >= 3:
-        review_reasons.append("Bir vaqtning o'zida 3 ta yoki undan ortiq faol holat qayd etilgan — individual reja kerak.")
+        review_reasons.append(
+            "Bir vaqtning o'zida 3 ta yoki undan ortiq faol holat qayd etilgan — individual reja kerak."
+        )
     height_m = inputs["height_cm"] / 100.0
     bmi = inputs["current_weight_kg"] / (height_m * height_m) if height_m > 0 else 0
     if bmi and (bmi < 16 or bmi > 40):
-        review_reasons.append(f"Tana massasi indeksi {bmi:.1f} — shifokor yoki dietolog bilan maslahatlashish tavsiya etiladi.")
+        review_reasons.append(
+            f"Tana massasi indeksi {bmi:.1f} — shifokor yoki dietolog bilan maslahatlashish tavsiya etiladi."
+        )
     severe_allergies = [
         item for item in inputs["allergies"] if item["severity"] == "severe_anaphylaxis"
     ]
     if severe_allergies or len(inputs["allergies"]) >= 3:
-        review_reasons.append("Allergiya profili jiddiy — taom tarkibini shifokor bilan tekshirish kerak.")
-    if inputs["medical"].get("other_conditions") and not reasons:
-        review_reasons.append("Qo'shimcha kasallik izohlari mavjud — dietolog tekshiruvi tavsiya etiladi.")
+        review_reasons.append(
+            "Allergiya profili jiddiy — taom tarkibini shifokor bilan tekshirish kerak."
+        )
+    if inputs["medical"].get("other_conditions") and not candidates_present(inputs):
+        review_reasons.append(
+            "Qo'shimcha kasallik izohlari mavjud — dietolog tekshiruvi tavsiya etiladi."
+        )
 
-    goal = GOAL_MAP.get(inputs["goal"], NutritionGoal.MAINTAIN)
     calc = calculate_mifflin_st_jeor_targets(
         age=inputs["age"],
         gender=Gender(inputs["gender"]),
@@ -623,19 +1111,30 @@ def evaluate_assignment(
     if primary_id == 11:
         target_kcal = max(target_kcal, calc.tdee_kcal + 300)
         protein_g = max(protein_g, round(inputs["current_weight_kg"] * 1.8))
+
     meal_count = table.recommended_meal_count if table else max(3, min(6, inputs["meals_per_day"]))
     if inputs["meals_per_day"] > meal_count:
         meal_count = inputs["meals_per_day"]
+
+    sched = inputs["schedule"]
     windows = compute_meal_windows(
-        wake_time=inputs["schedule"].get("wake_time"),
-        sleep_time=inputs["schedule"].get("sleep_time"),
-        shift_type=str(inputs["schedule"].get("shift_type") or "standard_day"),
+        wake_time=sched.get("wake_time"),
+        sleep_time=sched.get("sleep_time"),
+        shift_type=str(sched.get("shift_type") or "standard_day"),
         meal_count=meal_count,
+        work_start=sched.get("work_start"),
+        work_end=sched.get("work_end"),
+        preferred_windows=sched.get("preferred_meal_windows") or sched.get("preferred_windows"),
     )
-    if str(inputs["schedule"].get("shift_type") or "").endswith("shift"):
+    if str(sched.get("shift_type") or "").endswith("shift"):
+        work_note = (
+            f" ({sched['work_start']}–{sched['work_end']} ish smenasi)"
+            if sched.get("work_start") and sched.get("work_end")
+            else ""
+        )
         reasons.append(
-            f"Kundalik rejim ({inputs['schedule'].get('shift_type')}) asosida ovqat vaqtlari "
-            f"{inputs['schedule'].get('wake_time') or '07:00'}–{inputs['schedule'].get('sleep_time') or '23:00'} uyqu davriga moslashtirildi."
+            f"Kundalik rejim ({sched.get('shift_type')}){work_note} asosida ovqat vaqtlari "
+            f"{sched.get('wake_time') or '07:00'}–{sched.get('sleep_time') or '23:00'} uyqu davriga moslashtirildi."
         )
     targets = {
         "bmr_kcal": calc.bmr_kcal,
@@ -653,6 +1152,7 @@ def evaluate_assignment(
     }
 
     if persist:
+        now = utc_now()
         previous = db.scalars(
             select(DietAssignment).where(
                 DietAssignment.user_id == user.id, DietAssignment.active.is_(True)
@@ -660,8 +1160,7 @@ def evaluate_assignment(
         ).all()
         for old in previous:
             old.active = False
-            old.superseded_at = utc_now()
-            old.trigger_reason = trigger_reason
+            old.superseded_at = now
         assignment = DietAssignment(
             user_id=user.id,
             primary_table_id=primary_id,
@@ -676,10 +1175,13 @@ def evaluate_assignment(
             trigger_reason=trigger_reason,
         )
         db.add(assignment)
-        row.completed_at = row.completed_at or utc_now()
-        db.commit()
-        db.refresh(assignment)
+        row.completed_at = row.completed_at or now
+        db.flush()
+        if commit:
+            db.commit()
+            db.refresh(assignment)
         return assignment
+
     return DietAssignment(
         id=0,
         user_id=user.id,
@@ -694,6 +1196,10 @@ def evaluate_assignment(
         active=True,
         trigger_reason=trigger_reason,
     )
+
+
+def candidates_present(inputs: dict[str, Any]) -> bool:
+    return any(item["slug"] != "none" for item in inputs["conditions"])
 
 
 def get_active_assignment(db: Session, user_id: int) -> DietAssignment | None:
@@ -765,37 +1271,41 @@ def _allergy_tokens(inputs: dict[str, Any]) -> list[dict[str, str]]:
     return [item for item in tokens if item["key"]]
 
 
+_ALLERGY_ALIASES = {
+    "nuts": ["yong'oq", "yongoq", "yeryongoq", "findiq", "bodom"],
+    "yongoq": ["yong'oq", "yongoq", "yeryongoq", "findiq", "bodom"],
+    "peanut": ["yeryong'oq", "yeryongoq", "yong'oq", "yongoq"],
+    "yeryongoq": ["yeryong'oq", "yeryongoq", "yong'oq", "yongoq"],
+    "dairy": ["sut", "qatiq", "tvorog", "suzma", "sariyog"],
+    "milk": ["sut", "qatiq", "tvorog", "suzma", "sariyog"],
+    "sut": ["sut", "qatiq", "tvorog", "suzma", "sariyog"],
+    "laktoza": ["sut", "qatiq", "tvorog", "suzma", "sariyog"],
+    "gluten": ["bug'doy", "suli", "bugdoy", "non", "manti", "lagmon", "somsa", "ugra", "chuchvara"],
+    "wheat": ["bug'doy", "bugdoy", "non"],
+    "tuxum": ["tuxum", "omlet"],
+    "eggs": ["tuxum", "omlet"],
+    "baliq": ["baliq", "sudak", "laqqa"],
+    "fish": ["baliq", "sudak", "laqqa"],
+    "seafood": ["baliq"],
+    "dukkak": ["mosh", "noxat", "yeryongoq"],
+    "legumes": ["mosh", "noxat", "yeryongoq"],
+    "asal": ["asal"],
+    "honey": ["asal"],
+    "sitrus": ["limon"],
+    "citrus": ["limon"],
+}
+
+
 def _matches_allergy(rule: DietTableSlotRule, token: dict[str, str]) -> bool:
     key = token["key"]
     tags = [normalize_uzbek_latin(tag) for tag in (rule.allergen_tags or [])]
     food = normalize_uzbek_latin(rule.food_name_uz)
-    if key and (key in tags or any(key in tag or tag in key for tag in tags if tag)):
+    if key and (key in tags or any(key == tag or _term_matches(key, tag) for tag in tags if tag)):
         return True
-    if key and key in food:
+    if key and _term_matches(key, food):
         return True
-    aliases = {
-        "nuts": ["yong'oq", "yongoq", "findiq"],
-        "yong'oq": ["yong'oq", "yongoq", "findiq"],
-        "dairy": ["sut", "qatiq", "tvorog", "suzma"],
-        "milk": ["sut", "qatiq", "tvorog", "suzma"],
-        "sut": ["sut", "qatiq", "tvorog", "suzma"],
-        "laktoza": ["sut", "qatiq", "tvorog", "suzma"],
-        "gluten": ["bug'doy", "suli", "bugdoy"],
-        "wheat": ["bug'doy", "bugdoy"],
-        "tuxum": ["tuxum"],
-        "eggs": ["tuxum"],
-        "baliq": ["baliq"],
-        "fish": ["baliq"],
-        "seafood": ["baliq"],
-        "dukkak": ["mosh", "noxat"],
-        "legumes": ["mosh", "noxat"],
-        "asal": ["asal"],
-        "honey": ["asal"],
-        "sitrus": ["limon"],
-        "citrus": ["limon"],
-    }
-    for alias in aliases.get(key, []):
-        if normalize_uzbek_latin(alias) in food:
+    for alias in _ALLERGY_ALIASES.get(key, []):
+        if _term_matches(normalize_uzbek_latin(alias), food):
             return True
     return False
 
@@ -804,7 +1314,7 @@ def _is_disliked(rule: DietTableSlotRule, dislikes: list[str]) -> bool:
     food = normalize_uzbek_latin(rule.food_name_uz)
     for dislike in dislikes:
         norm = normalize_uzbek_latin(dislike)
-        if norm and (norm in food or food in norm):
+        if norm and (_term_matches(norm, food) or _term_matches(food, norm)):
             return True
     return False
 
@@ -1086,11 +1596,19 @@ def build_kundalik(
 
 
 def _term_matches(term: str, text: str) -> bool:
+    """Match term using word-token boundaries so 'osh' never matches 'gosht'."""
     if not term or not text:
         return False
-    if term == text or term in text.split():
+    if term == text:
         return True
-    return len(term) >= 5 and term in text
+    term_tokens = term.split()
+    text_tokens = text.split()
+    if len(term_tokens) == 1:
+        tok = term_tokens[0]
+        if tok in text_tokens:
+            return True
+        return len(tok) >= 5 and any(word.startswith(tok) for word in text_tokens)
+    return bool(re.search(rf"(?<!\w){re.escape(term)}(?!\w)", text))
 
 
 def check_food(db: Session, user: User, query: str) -> dict[str, Any]:
@@ -1108,7 +1626,7 @@ def check_food(db: Session, user: User, query: str) -> dict[str, Any]:
     resolved = resolve_slot_rules(db, assignment=assignment, inputs=inputs)
     query_clean = query.strip()
     normalized = normalize_uzbek_latin(query_clean)
-    terms = set(expand_uzbek_search_terms(query_clean) or [normalized])
+    terms = expand_uzbek_search_terms(query_clean) or [normalized]
 
     dish = None
     ingredient = None
@@ -1119,25 +1637,42 @@ def check_food(db: Session, user: User, query: str) -> dict[str, Any]:
             candidates = db.scalars(
                 select(Dish).where(Dish.search_text_normalized.contains(term))
             ).all()
-            dish = next(
-                (row for row in candidates if _term_matches(term, row.search_text_normalized)),
-                None,
-            )
+            matching = [
+                r
+                for r in candidates
+                if _term_matches(term, r.name_normalized)
+                or _term_matches(term, r.search_text_normalized)
+            ]
+            if matching:
+                matching.sort(
+                    key=lambda r: (
+                        0 if r.name_normalized == term else 1,
+                        0
+                        if term in {normalize_uzbek_latin(s) for s in (r.synonyms or [])}
+                        else 1,
+                        0 if _term_matches(term, r.name_normalized) else 1,
+                        r.id,
+                    )
+                )
+                dish = matching[0]
             if dish is None and term in ("osh", "palov"):
-                dish = next((row for row in candidates if "palov" in row.slug), None)
+                dish = next((r for r in candidates if "palov" in r.slug), None)
         if ingredient is None:
-            candidates = db.scalars(
+            ing_candidates = db.scalars(
                 select(Ingredient).where(Ingredient.name_normalized.contains(term))
             ).all()
             ingredient = next(
-                (row for row in candidates if _term_matches(term, row.name_normalized)),
+                (r for r in ing_candidates if r.name_normalized == term),
+                None,
+            ) or next(
+                (r for r in ing_candidates if _term_matches(term, r.name_normalized)),
                 None,
             )
-        if ingredient is not None or dish is not None:
+        if ingredient is not None and dish is not None:
             break
 
     matched_names = {
-        normalize_uzbek_latin(query_clean),
+        normalized,
         normalize_uzbek_latin(dish.name_uz) if dish else "",
         normalize_uzbek_latin(ingredient.name_uz) if ingredient else "",
     }
@@ -1146,20 +1681,34 @@ def check_food(db: Session, user: User, query: str) -> dict[str, Any]:
 
     table_id = assignment.primary_table_id
     reasons: list[dict[str, str]] = []
-    verdict = "allowed"
-    matched_name = dish.name_uz if dish else (ingredient.name_uz if ingredient else query_clean)
+    verdict = "unknown"
+    matched_name = dish.name_uz if dish else (ingredient.name_uz if ingredient else None)
     safe_portion = None
 
-    # allergy checks from user profile
+    # Include dish ingredients in allergy check
+    dish_ing_names: list[str] = []
+    if dish is not None:
+        for di in db.scalars(select(DishIngredient).where(DishIngredient.dish_id == dish.id)).all():
+            dish_ing_names.append(normalize_uzbek_latin(di.ingredient_name_uz))
+
     allergy_tokens = _allergy_tokens(inputs)
     for token in allergy_tokens:
         key = token["key"]
-        if any(key in term or term in key for term in matched_names if term) or (
-            dish and any(normalize_uzbek_latin(a) == key for a in dish.allergens)
-        ) or (
-            ingredient
-            and ingredient.allergen_tag
-            and normalize_uzbek_latin(ingredient.allergen_tag) == key
+        aliases = [normalize_uzbek_latin(a) for a in _ALLERGY_ALIASES.get(key, [])]
+        search_keys = [key, *aliases]
+        if (
+            any(
+                _term_matches(sk, name) or _term_matches(name, sk)
+                for sk in search_keys
+                for name in [*matched_names, *dish_ing_names]
+                if sk and name
+            )
+            or (dish and any(normalize_uzbek_latin(a) in search_keys for a in dish.allergens))
+            or (
+                ingredient
+                and ingredient.allergen_tag
+                and normalize_uzbek_latin(ingredient.allergen_tag) in search_keys
+            )
         ):
             verdict = "forbidden"
             reasons.append(
@@ -1169,9 +1718,13 @@ def check_food(db: Session, user: User, query: str) -> dict[str, Any]:
                     "severity": "hard",
                 }
             )
+
     for dislike in inputs["dislikes"]:
         norm_dislike = normalize_uzbek_latin(dislike)
-        if norm_dislike and any(norm_dislike in term or term in norm_dislike for term in matched_names):
+        if norm_dislike and any(
+            _term_matches(norm_dislike, term) or _term_matches(term, norm_dislike)
+            for term in matched_names
+        ):
             verdict = "forbidden"
             reasons.append(
                 {
@@ -1194,11 +1747,15 @@ def check_food(db: Session, user: User, query: str) -> dict[str, Any]:
         ):
             for item in slot_data[bucket_name]:
                 item_name = normalize_uzbek_latin(str(item.get("food_name_uz") or ""))
-                if any(
+                id_match = (dish and item.get("dish_id") == dish.id) or (
+                    ingredient and item.get("ingredient_id") == ingredient.id
+                )
+                text_match = any(
                     _term_matches(term, item_name) or _term_matches(item_name, term)
                     for term in matched_names
                     if term
-                ):
+                )
+                if id_match or text_match:
                     if not any(existing["food_name_uz"] == item["food_name_uz"] for existing in buckets[target]):
                         buckets[target].append(item)
 
@@ -1222,25 +1779,33 @@ def check_food(db: Session, user: User, query: str) -> dict[str, Any]:
             )
             if safe_portion is None and item.get("portion_g"):
                 safe_portion = f"{round(float(item['portion_g']))} g — {item.get('cooking_method') or 'qaynatilgan'}"
-        if matched_name == query_clean or not matched_name:
-            matched_name = buckets[bucket_name][0].get("food_name_uz") or matched_name
+        if matched_name is None:
+            matched_name = buckets[bucket_name][0].get("food_name_uz")
         break
 
+    # Explicitly report unknown/not-found without fabricating generic consumption advice
     if not reasons:
-        verdict = "limited"
-        reasons.append(
-            {
-                "reason_tag": "primary_table",
-                "reason_uz": f"Parhez stoli №{table_id} ro'yxatida bu nom aniq topilmadi — tarkibini tekshirib, kam miqdorda iste'mol qiling.",
-                "severity": "limit",
-            }
-        )
+        verdict = "unknown"
+        if dish is None and ingredient is None:
+            matched_name = None
+            reasons = []
+            verdict_label = "Bazada topilmadi"
+        else:
+            verdict_label = "Jadvalda ko'rsatilmagan"
+            reasons = [
+                {
+                    "reason_tag": "not_in_table_rules",
+                    "reason_uz": f"Parhez stoli №{table_id} qoidalarida bu mahsulot alohida ko'rsatilmagan — shifokor bilan tekshiring.",
+                    "severity": "limit",
+                }
+            ]
+    else:
+        verdict_label = {
+            "allowed": "Yeyish mumkin",
+            "limited": "Cheklangan",
+            "forbidden": "Taqiqlanadi",
+        }[verdict]
 
-    label = {
-        "allowed": "Yeyish mumkin",
-        "limited": "Cheklangan",
-        "forbidden": "Taqiqlanadi",
-    }[verdict]
     table = db.get(DietTable, table_id)
     return {
         "query": query_clean,
@@ -1249,7 +1814,7 @@ def check_food(db: Session, user: User, query: str) -> dict[str, Any]:
         "dish_id": dish.id if dish else None,
         "ingredient_id": ingredient.id if ingredient else None,
         "verdict": verdict,
-        "verdict_label_uz": label,
+        "verdict_label_uz": verdict_label,
         "reasons": reasons[:5],
         "safe_portion_uz": safe_portion,
         "table_id": table_id,

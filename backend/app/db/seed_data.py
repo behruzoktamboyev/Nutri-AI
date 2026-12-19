@@ -1,7 +1,8 @@
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.core.security import SubscriptionTier, UserRole, hash_secret_value
+from app.core.config import Settings, get_settings
+from app.core.security import SubscriptionTier, UserRole, hash_secret_value, verify_secret_value
 from app.core.uzbek import normalize_uzbek_latin
 from app.db.models.auth import InviteCode, User
 from app.db.models.dish import Dish, DishIngredient, DishVariant, Ingredient
@@ -42,6 +43,22 @@ SEED_INGREDIENTS: tuple[dict[str, object], ...] = (
     {"name_uz": "O'rik (quritilgan/yangi)", "kcal": 48, "p": 1.4, "f": 0.4, "c": 11.0, "fib": 2.0, "seasonality": "bahor_yoz", "price": 22000},
     {"name_uz": "Limon", "kcal": 29, "p": 1.1, "f": 0.3, "c": 9.3, "fib": 2.8, "price": 24000},
     {"name_uz": "Tok bargi", "kcal": 93, "p": 5.6, "f": 2.1, "c": 17.3, "fib": 11.0, "seasonality": "bahor_yoz", "price": 18000},
+    {"name_uz": "Yong'oq", "kcal": 654, "p": 15.2, "f": 65.2, "c": 13.7, "fib": 6.7, "allergen": "yong'oq", "price": 90000},
+    {"name_uz": "Yeryong'oq", "kcal": 567, "p": 25.8, "f": 49.2, "c": 16.1, "fib": 8.5, "allergen": "yong'oq", "price": 45000},
+    {"name_uz": "Olma (pishirilgan/yangi)", "kcal": 52, "p": 0.3, "f": 0.2, "c": 13.8, "fib": 2.4, "price": 12000},
+    {"name_uz": "Kuchli qora choy", "kcal": 1, "p": 0.0, "f": 0.0, "c": 0.3, "fib": 0.0, "price": 60000},
+    {"name_uz": "Qahva", "kcal": 2, "p": 0.1, "f": 0.0, "c": 0.0, "fib": 0.0, "price": 120000},
+    {"name_uz": "Gazlangan shirin ichimliklar", "kcal": 42, "p": 0.0, "f": 0.0, "c": 10.6, "fib": 0.0, "price": 10000},
+    {"name_uz": "Energetik ichimliklar", "kcal": 45, "p": 0.0, "f": 0.0, "c": 11.0, "fib": 0.0, "price": 14000},
+    {"name_uz": "Shirinliklar va shakar", "kcal": 398, "p": 0.0, "f": 0.0, "c": 99.5, "fib": 0.0, "price": 18000},
+    {"name_uz": "Achchiq ziravorlar", "kcal": 251, "p": 10.0, "f": 3.3, "c": 63.9, "fib": 25.3, "price": 55000},
+    {"name_uz": "Dudlangan go'sht", "kcal": 320, "p": 18.0, "f": 27.0, "c": 1.0, "fib": 0.0, "price": 120000},
+    {"name_uz": "Jigar va buyrak", "kcal": 135, "p": 20.0, "f": 3.6, "c": 3.9, "fib": 0.0, "price": 65000},
+    {"name_uz": "Konservalangan mahsulotlar", "kcal": 140, "p": 12.0, "f": 8.0, "c": 4.0, "fib": 0.5, "price": 45000},
+    {"name_uz": "Sho'r tuzlamalar", "kcal": 22, "p": 0.8, "f": 0.2, "c": 4.8, "fib": 1.5, "price": 16000},
+    {"name_uz": "Ishqoriy mineral suv", "kcal": 0, "p": 0.0, "f": 0.0, "c": 0.0, "fib": 0.0, "price": 4000},
+    {"name_uz": "Sariyog'", "kcal": 717, "p": 0.8, "f": 81.1, "c": 0.1, "fib": 0.0, "allergen": "sut", "price": 95000},
+    {"name_uz": "Alkogolli ichimliklar", "kcal": 231, "p": 0.0, "f": 0.0, "c": 0.0, "fib": 0.0, "price": 75000},
 )
 
 
@@ -395,11 +412,42 @@ SEED_DISHES: tuple[dict[str, object], ...] = (
         synonyms=["ayron"], allergens=["sut"], seasonality="bahor_yoz", meat="none",
         ingredients=[("Qatiq (2.5%)", 150), ("Shivit (ukrop ko'kati)", 5)],
     ),
+    _d(
+        "yong-oq-orik-gazak", "Yong'oq va quritilgan o'rik gazagi", "tamaddi", ["tamaddi", "nonushta"], 5,
+        315, 7.6, 27.5, 12.2, 4.1, "porsiya", 60, 10000,
+        synonyms=["yongoq gazak", "yongoq orik"], allergens=["yong'oq"], meat="none",
+        ingredients=[("Yong'oq", 25), ("O'rik (quritilgan/yangi)", 35)],
+    ),
+    _d(
+        "sabzavotli-parhez-shorva", "Sabzavotli parhez sho'rva", "shorva", ["tushlik", "kechki_ovqat"], 35,
+        42, 1.3, 0.3, 8.8, 2.0, "kosa", 360, 12000,
+        synonyms=["parhez shorva", "sabzavotli shorva"], meat="none",
+        ingredients=[("Kartoshka", 90), ("Qovoq", 90), ("Sariq sabzi", 60), ("Karam", 70)],
+    ),
+    _d(
+        "tovuq-va-qovoq-pyure", "Bug'langan tovuq va qovoq pyuresi", "asosiy_taom", ["tushlik", "kechki_ovqat"], 30,
+        92, 10.6, 1.2, 9.2, 1.5, "porsiya", 320, 20000,
+        synonyms=["tovuq pyure", "parhez pyure"], meat="chicken",
+        ingredients=[("Tovuq ko'kragi", 150), ("Qovoq", 140), ("Kartoshka", 70)],
+    ),
+    _d(
+        "tvorog-va-pishirilgan-olma", "Tvorog va pishirilgan olma", "nonushta", ["nonushta", "tamaddi"], 15,
+        90, 9.4, 2.8, 7.4, 1.1, "porsiya", 240, 14000,
+        synonyms=["tvorog olma", "pishirilgan olma"], allergens=["sut"], meat="none",
+        ingredients=[("Tvorog (5%)", 140), ("Olma (pishirilgan/yangi)", 120)],
+    ),
+    _d(
+        "goshtli-qaynatma-bulon", "Yog'li go'sht qaynatmasi (bulyon)", "shorva", ["tushlik", "kechki_ovqat"], 90,
+        126, 8.5, 9.2, 3.0, 0.4, "kosa", 350, 26000,
+        synonyms=["gosht qaynatmasi", "bulyon"], meat="lamb",
+        ingredients=[("Qo'y go'shti", 130), ("Kartoshka", 80), ("Piyoz", 25)],
+    ),
 )
 
 
-def seed_uzbek_catalog_and_demo_users(db: Session) -> None:
-    """Idempotently seed canonical Uzbek ingredients, 48 Uzbek dishes + variants, invites, and demo users."""
+def seed_uzbek_catalog_and_demo_users(db: Session, settings: Settings | None = None) -> None:
+    """Idempotently seed canonical Uzbek ingredients, 53 Uzbek dishes + variants, invites, and demo users."""
+    cfg = settings or get_settings()
     # 1. Seed Ingredients
     existing_ingredients = {
         ing.name_normalized: ing for ing in db.scalars(select(Ingredient)).all()
@@ -531,24 +579,31 @@ def seed_uzbek_catalog_and_demo_users(db: Session) -> None:
         if db.scalar(select(InviteCode).where(InviteCode.code == code)) is None:
             db.add(InviteCode(code=code, max_uses=max_uses, is_active=True, note=note))
 
-    # 4. Seed Demo Accounts (idempotent)
+    # 4. Seed Demo Accounts (idempotent, aligned with settings.demo_password)
     demo_users = (
         ("+998900000001", "admin@nutriai.uz", "Nutri AI Admin", UserRole.ADMIN, SubscriptionTier.PREMIUM),
         ("+998900000002", "free@nutriai.uz", "Aziza (Bepul)", UserRole.B2C, SubscriptionTier.FREE),
         ("+998900000003", "premium@nutriai.uz", "Sardor (Premium)", UserRole.B2C, SubscriptionTier.PREMIUM),
+        ("+998900000008", "nightshift@nutriai.uz", "Timur (Tungi smena)", UserRole.B2C, SubscriptionTier.FREE),
+        ("+998900000009", "conflict@nutriai.uz", "Madina (Shifokor ko'rigi)", UserRole.B2C, SubscriptionTier.FREE),
     )
     for phone, email, full_name, role, tier in demo_users:
-        if db.scalar(select(User).where(User.phone_e164 == phone)) is None:
+        existing_user = db.scalar(select(User).where(User.phone_e164 == phone))
+        if existing_user is None:
             db.add(
                 User(
                     phone_e164=phone,
                     email=email,
                     full_name=full_name,
-                    password_hash=hash_secret_value("NutriDemo123!"),
+                    password_hash=hash_secret_value(cfg.demo_password),
                     role=role.value,
                     subscription_tier=tier.value,
                     is_active=True,
                 )
             )
+        elif not existing_user.password_hash or not verify_secret_value(
+            cfg.demo_password, existing_user.password_hash
+        ):
+            existing_user.password_hash = hash_secret_value(cfg.demo_password)
 
     db.commit()

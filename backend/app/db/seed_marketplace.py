@@ -3,8 +3,9 @@ from datetime import date, timedelta
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.core.config import Settings, get_settings
 from app.core.money import calculate_order_financials
-from app.core.security import SubscriptionTier, UserRole, hash_secret_value
+from app.core.security import SubscriptionTier, UserRole, hash_secret_value, verify_secret_value
 from app.db.base import utc_now
 from app.db.models.auth import User
 from app.db.models.dish import Dish
@@ -166,8 +167,9 @@ SEED_KITCHENS: tuple[dict[str, object], ...] = (
 )
 
 
-def seed_marketplace_and_subscriptions(db: Session) -> None:
+def seed_marketplace_and_subscriptions(db: Session, settings: Settings | None = None) -> None:
     """Idempotently seed 5 Urganch kitchens (32 standardized menu items), promos, and sample orders."""
+    cfg = settings or get_settings()
     # 1. Seed Kitchen owner demo user
     kitchen_user = db.scalar(select(User).where(User.phone_e164 == "+998900000004"))
     if kitchen_user is None:
@@ -175,13 +177,17 @@ def seed_marketplace_and_subscriptions(db: Session) -> None:
             phone_e164="+998900000004",
             email="kitchen@nutriai.uz",
             full_name="Xorazm Fit Oshxona Rahbari",
-            password_hash=hash_secret_value("NutriDemo123!"),
+            password_hash=hash_secret_value(cfg.demo_password),
             role=UserRole.KITCHEN.value,
             subscription_tier=SubscriptionTier.FREE.value,
             is_active=True,
         )
         db.add(kitchen_user)
         db.flush()
+    elif not kitchen_user.password_hash or not verify_secret_value(
+        cfg.demo_password, kitchen_user.password_hash
+    ):
+        kitchen_user.password_hash = hash_secret_value(cfg.demo_password)
 
     zones = db.scalars(select(DeliveryZone)).all()
     zone_by_slug = {z.slug: z for z in zones}

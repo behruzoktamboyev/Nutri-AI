@@ -3,7 +3,8 @@ from datetime import timedelta
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.core.security import SubscriptionTier, UserRole, hash_secret_value
+from app.core.config import Settings, get_settings
+from app.core.security import SubscriptionTier, UserRole, hash_secret_value, verify_secret_value
 from app.db.base import utc_now
 from app.db.models.auth import User
 from app.db.models.marketplace import PaymentTransaction
@@ -18,8 +19,9 @@ from app.db.models.portals import (
 from app.db.models.subscription import Subscription
 
 
-def seed_portals_and_analytics_baseline(db: Session) -> None:
+def seed_portals_and_analytics_baseline(db: Session, settings: Settings | None = None) -> None:
     """Idempotently seed 2 verified dietitians, 1 B2B org with roster, and baseline subscription/consultation."""
+    cfg = settings or get_settings()
     # 1. Seed 2 verified Dietitian users & profiles
     diet_specs = (
         (
@@ -50,13 +52,17 @@ def seed_portals_and_analytics_baseline(db: Session) -> None:
                 phone_e164=phone,
                 email=email,
                 full_name=name,
-                password_hash=hash_secret_value("NutriDemo123!"),
+                password_hash=hash_secret_value(cfg.demo_password),
                 role=UserRole.DIETITIAN.value,
                 subscription_tier=SubscriptionTier.PREMIUM.value,
                 is_active=True,
             )
             db.add(user)
             db.flush()
+        elif not user.password_hash or not verify_secret_value(
+            cfg.demo_password, user.password_hash
+        ):
+            user.password_hash = hash_secret_value(cfg.demo_password)
 
         prof = db.scalar(select(DietitianProfile).where(DietitianProfile.user_id == user.id))
         if prof is None:
@@ -82,13 +88,17 @@ def seed_portals_and_analytics_baseline(db: Session) -> None:
             phone_e164="+998900000007",
             email="b2b@nutriai.uz",
             full_name="Xorazm Tech Hub & FitClub",
-            password_hash=hash_secret_value("NutriDemo123!"),
+            password_hash=hash_secret_value(cfg.demo_password),
             role=UserRole.B2B.value,
             subscription_tier=SubscriptionTier.PREMIUM.value,
             is_active=True,
         )
         db.add(b2b_user)
         db.flush()
+    elif not b2b_user.password_hash or not verify_secret_value(
+        cfg.demo_password, b2b_user.password_hash
+    ):
+        b2b_user.password_hash = hash_secret_value(cfg.demo_password)
 
     default_zone = db.scalar(select(DeliveryZone).order_by(DeliveryZone.id.asc()).limit(1))
     org = db.scalar(select(B2BOrganization).where(B2BOrganization.owner_user_id == b2b_user.id))

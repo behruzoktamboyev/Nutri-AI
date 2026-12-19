@@ -21,6 +21,7 @@ class ErrorCode(str, Enum):
     VALIDATION_ERROR = "VALIDATION_ERROR"
     NOT_FOUND = "NOT_FOUND"
     CONFLICT = "CONFLICT"
+    RATE_LIMITED = "RATE_LIMITED"
     INTERNAL_ERROR = "INTERNAL_ERROR"
 
 
@@ -58,6 +59,7 @@ def error_responses(*status_codes: int) -> dict[int | str, dict[str, Any]]:
         404: "Resurs topilmadi",
         409: "Ma'lumotlar ziddiyati",
         422: "Tekshiruv xatosi",
+        429: "So'rovlar soni chegaradan oshdi",
     }
     return {
         code: {"model": ErrorResponse, "description": descriptions.get(code, "Xatolik")}

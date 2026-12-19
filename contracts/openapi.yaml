@@ -60,6 +60,35 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PilotStatusOut'
+  /api/v1/auth/demo-accounts:
+    get:
+      tags:
+      - Auth
+      summary: B2C demo hisoblar ro'yxati (login ekrani uchun)
+      description: Return seeded B2C demo accounts only (never admin/staff roles).
+      operationId: list_demo_accounts_api_v1_auth_demo_accounts_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/DemoAccountOut'
+                type: array
+                title: Response List Demo Accounts Api V1 Auth Demo Accounts Get
+        '403':
+          description: Ruxsat yo'q yoki Premium obuna talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: So'rovlar soni chegaradan oshdi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
   /api/v1/auth/waitlist:
     post:
       tags:
@@ -257,15 +286,6 @@ paths:
       summary: Joriy sessiyani yakunlash
       description: Revoke the active bearer session token.
       operationId: logout_user_api_v1_auth_logout_post
-      parameters:
-      - name: authorization
-        in: header
-        required: false
-        schema:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Authorization
       responses:
         '200':
           description: Successful Response
@@ -279,12 +299,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-        '422':
-          description: Validation Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - HTTPBearer: []
   /api/v1/auth/me:
     get:
       tags:
@@ -292,15 +308,6 @@ paths:
       summary: Joriy foydalanuvchi ma'lumotlari
       description: Return the authenticated user's profile summary, role, and tier.
       operationId: get_me_api_v1_auth_me_get
-      parameters:
-      - name: authorization
-        in: header
-        required: false
-        schema:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Authorization
       responses:
         '200':
           description: Successful Response
@@ -314,12 +321,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-        '422':
-          description: Validation Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - HTTPBearer: []
   /api/v1/admin/pilot-mode:
     patch:
       tags:
@@ -328,21 +331,12 @@ paths:
       summary: Urganch yopiq pilot rejimini yoqish/o'chirish (Admin)
       description: Toggle Urganch closed-beta invite-only gate (Admin only).
       operationId: update_pilot_mode_api_v1_admin_pilot_mode_patch
-      parameters:
-      - name: authorization
-        in: header
-        required: false
-        schema:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Authorization
       requestBody:
-        required: true
         content:
           application/json:
             schema:
               $ref: '#/components/schemas/PilotModeUpdateIn'
+        required: true
       responses:
         '200':
           description: Successful Response
@@ -368,7 +362,40 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - HTTPBearer: []
   /api/v1/admin/invite-codes:
+    get:
+      tags:
+      - Auth
+      - Admin
+      summary: Taklif kodlari ro'yxati (Admin)
+      description: List all pilot invite codes (Admin only).
+      operationId: list_invite_codes_api_v1_admin_invite_codes_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/InviteCodeOut'
+                type: array
+                title: Response List Invite Codes Api V1 Admin Invite Codes Get
+        '401':
+          description: Autentifikatsiya talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Ruxsat yo'q yoki Premium obuna talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security:
+      - HTTPBearer: []
     post:
       tags:
       - Auth
@@ -376,21 +403,12 @@ paths:
       summary: Yangi pilot taklif kodi yaratish (Admin)
       description: Create a pilot invite code for Urganch closed beta (Admin only).
       operationId: create_invite_code_api_v1_admin_invite_codes_post
-      parameters:
-      - name: authorization
-        in: header
-        required: false
-        schema:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Authorization
       requestBody:
-        required: true
         content:
           application/json:
             schema:
               $ref: '#/components/schemas/InviteCodeCreateIn'
+        required: true
       responses:
         '201':
           description: Successful Response
@@ -422,32 +440,193 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - HTTPBearer: []
+  /api/v1/chat/status:
     get:
       tags:
-      - Auth
-      - Admin
-      summary: Taklif kodlari ro'yxati (Admin)
-      description: List all pilot invite codes (Admin only).
-      operationId: list_invite_codes_api_v1_admin_invite_codes_get
-      parameters:
-      - name: authorization
-        in: header
-        required: false
-        schema:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Authorization
+      - AI Chat
+      summary: AI maslahatchi holati
+      description: Return which AI chat provider is configured.
+      operationId: get_chat_status_api_v1_chat_status_get
       responses:
         '200':
           description: Successful Response
           content:
             application/json:
               schema:
-                type: array
+                $ref: '#/components/schemas/ChatStatusOut'
+  /api/v1/chat/message:
+    post:
+      tags:
+      - AI Chat
+      summary: AI parhez maslahatchisiga savol yuborish
+      description: Ask the nutrition AI assistant; enforces personal diet constraints
+        & rate limiting.
+      operationId: send_chat_message_api_v1_chat_message_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChatMessageIn'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChatReplyOut'
+        '401':
+          description: Autentifikatsiya talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Tekshiruv xatosi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: So'rovlar soni chegaradan oshdi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security:
+      - HTTPBearer: []
+  /api/v1/onboarding/status:
+    get:
+      tags:
+      - Onboarding
+      summary: Onboarding holati va yetishmayotgan bosqichlar
+      operationId: get_onboarding_status_api_v1_onboarding_status_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OnboardingStatusOut'
+        '401':
+          description: Autentifikatsiya talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security:
+      - HTTPBearer: []
+  /api/v1/onboarding/step/{step_key}:
+    put:
+      tags:
+      - Onboarding
+      summary: Onboarding bosqichini saqlash (resumable)
+      operationId: put_onboarding_step_api_v1_onboarding_step__step_key__put
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: step_key
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Step Key
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OnboardingStepIn'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OnboardingStatusOut'
+        '401':
+          description: Autentifikatsiya talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Tekshiruv xatosi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/v1/onboarding/complete:
+    post:
+      tags:
+      - Onboarding
+      summary: Onboardingni yakunlash va parhez stolini deterministik tayinlash
+      operationId: complete_onboarding_api_v1_onboarding_complete_post
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OnboardingStatusOut'
+        '401':
+          description: Autentifikatsiya talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Ma'lumotlar ziddiyati
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Tekshiruv xatosi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security:
+      - HTTPBearer: []
+  /api/v1/conditions:
+    get:
+      tags:
+      - Diet & Kundalik
+      summary: Parhez tayinlash uchun tibbiy holatlar va kichik turlar katalogi
+      operationId: list_medical_conditions_api_v1_conditions_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
                 items:
-                  $ref: '#/components/schemas/InviteCodeOut'
-                title: Response List Invite Codes Api V1 Admin Invite Codes Get
+                  $ref: '#/components/schemas/MedicalConditionOut'
+                type: array
+                title: Response List Medical Conditions Api V1 Conditions Get
+  /api/v1/admin/conditions:
+    post:
+      tags:
+      - Diet & Kundalik
+      - Dietitians & Admin
+      summary: Yangi kasallik yoki klinik kichik tur qo'shish (Dietolog / Admin)
+      operationId: create_medical_condition_api_v1_admin_conditions_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MedicalConditionCreateIn'
+        required: true
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MedicalConditionOut'
         '401':
           description: Autentifikatsiya talab qilinadi
           content:
@@ -460,12 +639,565 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Ma'lumotlar ziddiyati
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Tekshiruv xatosi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security:
+      - HTTPBearer: []
+  /api/v1/admin/conditions/{slug}:
+    patch:
+      tags:
+      - Diet & Kundalik
+      - Dietitians & Admin
+      summary: Kasallik yoki kichik tur qoidalarini tahrirlash (Dietolog / Admin)
+      operationId: update_medical_condition_api_v1_admin_conditions__slug__patch
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: slug
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Slug
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MedicalConditionPatchIn'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MedicalConditionOut'
+        '401':
+          description: Autentifikatsiya talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Ruxsat yo'q yoki Premium obuna talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Resurs topilmadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Tekshiruv xatosi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/v1/diet-tables:
+    get:
+      tags:
+      - Diet & Kundalik
+      summary: 15 ta Pevzner parhez stoli ro'yxati
+      operationId: list_diet_tables_api_v1_diet_tables_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/DietTableOut'
+                type: array
+                title: Response List Diet Tables Api V1 Diet Tables Get
+  /api/v1/diet-tables/{table_id}:
+    get:
+      tags:
+      - Diet & Kundalik
+      summary: Parhez stoli tafsilotlari va bo'lim qoidalari
+      operationId: get_diet_table_api_v1_diet_tables__table_id__get
+      parameters:
+      - name: table_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Table Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DietTableDetailOut'
+        '404':
+          description: Resurs topilmadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
         '422':
           description: Validation Error
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/admin/diet-tables/{table_id}:
+    patch:
+      tags:
+      - Diet & Kundalik
+      - Dietitians & Admin
+      summary: Parhez stoli metadata, usullar va tasdiq holatini tahrirlash (Dietolog
+        / Admin)
+      operationId: update_diet_table_api_v1_admin_diet_tables__table_id__patch
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: table_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Table Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DietTableUpdateIn'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DietTableOut'
+        '401':
+          description: Autentifikatsiya talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Ruxsat yo'q yoki Premium obuna talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Resurs topilmadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Tekshiruv xatosi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/v1/admin/diet-tables/{table_id}/audit:
+    post:
+      tags:
+      - Diet & Kundalik
+      - Dietitians & Admin
+      summary: Parhez stolini dietolog tomonidan klinik tasdiqlash / rad etish (Dietolog
+        / Admin)
+      operationId: audit_diet_table_api_v1_admin_diet_tables__table_id__audit_post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: table_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Table Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DietTableAuditIn'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DietTableOut'
+        '401':
+          description: Autentifikatsiya talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Ruxsat yo'q yoki Premium obuna talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Resurs topilmadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Tekshiruv xatosi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/v1/admin/diet-tables/{table_id}/rules:
+    post:
+      tags:
+      - Diet & Kundalik
+      - Dietitians & Admin
+      summary: Parhez stoli ovqat bo'limiga yangi qoida qo'shish (Dietolog / Admin)
+      operationId: create_diet_table_rule_api_v1_admin_diet_tables__table_id__rules_post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: table_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Table Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DietTableRuleCreateIn'
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DietTableRuleOut'
+        '401':
+          description: Autentifikatsiya talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Ruxsat yo'q yoki Premium obuna talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Resurs topilmadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Tekshiruv xatosi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/v1/admin/diet-tables/{table_id}/rules/{rule_id}:
+    patch:
+      tags:
+      - Diet & Kundalik
+      - Dietitians & Admin
+      summary: Parhez stoli bo'lim qoidasini tahrirlash (Dietolog / Admin)
+      operationId: update_diet_table_rule_api_v1_admin_diet_tables__table_id__rules__rule_id__patch
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: table_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Table Id
+      - name: rule_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Rule Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DietTableRulePatchIn'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DietTableRuleOut'
+        '401':
+          description: Autentifikatsiya talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Ruxsat yo'q yoki Premium obuna talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Resurs topilmadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Tekshiruv xatosi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    delete:
+      tags:
+      - Diet & Kundalik
+      - Dietitians & Admin
+      summary: Parhez stoli bo'lim qoidasini o'chirish (Dietolog / Admin)
+      operationId: delete_diet_table_rule_api_v1_admin_diet_tables__table_id__rules__rule_id__delete
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: table_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Table Id
+      - name: rule_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Rule Id
+      responses:
+        '204':
+          description: Successful Response
+        '401':
+          description: Autentifikatsiya talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Ruxsat yo'q yoki Premium obuna talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Resurs topilmadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/diet-assignment/current:
+    get:
+      tags:
+      - Diet & Kundalik
+      summary: Joriy parhez stoli tayinlanishi
+      operationId: get_current_diet_assignment_api_v1_diet_assignment_current_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DietAssignmentOut'
+        '401':
+          description: Autentifikatsiya talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Ma'lumotlar ziddiyati
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security:
+      - HTTPBearer: []
+  /api/v1/diet-assignment/history:
+    get:
+      tags:
+      - Diet & Kundalik
+      summary: Parhez stoli tayinlanishlari tarixi
+      operationId: get_diet_assignment_history_api_v1_diet_assignment_history_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/DietAssignmentOut'
+                type: array
+                title: Response Get Diet Assignment History Api V1 Diet Assignment
+                  History Get
+        '401':
+          description: Autentifikatsiya talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security:
+      - HTTPBearer: []
+  /api/v1/profile/diet-inputs:
+    patch:
+      tags:
+      - Diet & Kundalik
+      summary: Onboarding/diet ma'lumotlarini yangilash va qayta tayinlash
+      operationId: patch_diet_inputs_api_v1_profile_diet_inputs_patch
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DietInputsPatchIn'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DietAssignmentOut'
+        '401':
+          description: Autentifikatsiya talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Ma'lumotlar ziddiyati
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Tekshiruv xatosi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security:
+      - HTTPBearer: []
+  /api/v1/kundalik:
+    get:
+      tags:
+      - Diet & Kundalik
+      summary: 'Shaxsiy Kundalik: parhez stoli, ovqat vaqtlari, yeyish mumkin/taqiqlanadi'
+      operationId: get_kundalik_api_v1_kundalik_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: date
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: date
+          - type: 'null'
+          title: Date
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/KundalikOut'
+        '401':
+          description: Autentifikatsiya talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Ma'lumotlar ziddiyati
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/kundalik/check-food:
+    get:
+      tags:
+      - Diet & Kundalik
+      summary: Taom yoki mahsulotni shaxsiy parhez bo'yicha tekshirish
+      operationId: check_food_endpoint_api_v1_kundalik_check_food_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: q
+        in: query
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 120
+          title: Q
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FoodCheckOut'
+        '401':
+          description: Autentifikatsiya talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Ma'lumotlar ziddiyati
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Tekshiruv xatosi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
   /api/v1/profile:
     get:
       tags:
@@ -473,15 +1205,6 @@ paths:
       summary: Foydalanuvchining biometrik profili va BMR/TDEE ko'rsatkichlari
       description: Fetch the authenticated user's biometric profile and daily targets.
       operationId: get_profile_api_v1_profile_get
-      parameters:
-      - name: authorization
-        in: header
-        required: false
-        schema:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Authorization
       responses:
         '200':
           description: Successful Response
@@ -501,12 +1224,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-        '422':
-          description: Validation Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - HTTPBearer: []
     put:
       tags:
       - Profile
@@ -514,21 +1233,12 @@ paths:
       description: Create or update onboarding biometrics and calculate Mifflin-St
         Jeor targets.
       operationId: upsert_profile_api_v1_profile_put
-      parameters:
-      - name: authorization
-        in: header
-        required: false
-        schema:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Authorization
       requestBody:
-        required: true
         content:
           application/json:
             schema:
               $ref: '#/components/schemas/ProfileUpsertIn'
+        required: true
       responses:
         '200':
           description: Successful Response
@@ -554,6 +1264,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+      security:
+      - HTTPBearer: []
   /api/v1/profile/targets:
     patch:
       tags:
@@ -562,21 +1274,12 @@ paths:
       description: Allow manual overrides of calculated daily kcal, macro, and water
         targets.
       operationId: override_targets_api_v1_profile_targets_patch
-      parameters:
-      - name: authorization
-        in: header
-        required: false
-        schema:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Authorization
       requestBody:
-        required: true
         content:
           application/json:
             schema:
               $ref: '#/components/schemas/TargetOverrideIn'
+        required: true
       responses:
         '200':
           description: Successful Response
@@ -602,6 +1305,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+      security:
+      - HTTPBearer: []
   /api/v1/profile/weights:
     post:
       tags:
@@ -609,15 +1314,8 @@ paths:
       summary: Vazn qaydi qo'shish (kg)
       description: Record a metric weight measurement (kg) and update profile current_weight_kg.
       operationId: log_weight_api_v1_profile_weights_post
-      parameters:
-      - name: authorization
-        in: header
-        required: false
-        schema:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Authorization
+      security:
+      - HTTPBearer: []
       requestBody:
         required: true
         content:
@@ -649,6 +1347,8 @@ paths:
       summary: Vazn o'zgarishi tarixi (kg)
       description: List user's chronological weight log entries.
       operationId: list_weights_api_v1_profile_weights_get
+      security:
+      - HTTPBearer: []
       parameters:
       - name: limit
         in: query
@@ -659,14 +1359,6 @@ paths:
           minimum: 1
           default: 60
           title: Limit
-      - name: authorization
-        in: header
-        required: false
-        schema:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Authorization
       responses:
         '200':
           description: Successful Response
@@ -697,15 +1389,8 @@ paths:
       description: Log water intake in milliliters (ml) and return the updated daily
         summary.
       operationId: log_water_api_v1_profile_water_post
-      parameters:
-      - name: authorization
-        in: header
-        required: false
-        schema:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Authorization
+      security:
+      - HTTPBearer: []
       requestBody:
         required: true
         content:
@@ -737,6 +1422,8 @@ paths:
       summary: Kunlik suv ichish hisoblagichi (ml)
       description: Return daily water intake entries and remaining target in ml.
       operationId: get_water_summary_api_v1_profile_water_get
+      security:
+      - HTTPBearer: []
       parameters:
       - name: date
         in: query
@@ -747,14 +1434,6 @@ paths:
             format: date
           - type: 'null'
           title: Date
-      - name: authorization
-        in: header
-        required: false
-        schema:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Authorization
       responses:
         '200':
           description: Successful Response
@@ -782,15 +1461,6 @@ paths:
       description: Return weight trend, goal delta, water progress, and consecutive
         active streak days.
       operationId: get_progress_api_v1_profile_progress_get
-      parameters:
-      - name: authorization
-        in: header
-        required: false
-        schema:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Authorization
       responses:
         '200':
           description: Successful Response
@@ -810,12 +1480,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-        '422':
-          description: Validation Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - HTTPBearer: []
   /api/v1/dishes:
     get:
       tags:
@@ -991,21 +1657,12 @@ paths:
       description: Compute live per-100g and per-serving nutrition from ingredient
         weights.
       operationId: preview_recipe_nutrition_api_v1_recipes_preview_nutrition_post
-      parameters:
-      - name: authorization
-        in: header
-        required: false
-        schema:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Authorization
       requestBody:
-        required: true
         content:
           application/json:
             schema:
               $ref: '#/components/schemas/RecipeNutritionPreviewIn'
+        required: true
       responses:
         '200':
           description: Successful Response
@@ -1031,7 +1688,33 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+      security:
+      - HTTPBearer: []
   /api/v1/recipes:
+    get:
+      tags:
+      - Dishes
+      summary: Foydalanuvchining shaxsiy retseptlari
+      description: List non-archived custom recipes owned by the authenticated user.
+      operationId: list_custom_recipes_api_v1_recipes_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/CustomRecipeOut'
+                type: array
+                title: Response List Custom Recipes Api V1 Recipes Get
+        '401':
+          description: Autentifikatsiya talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security:
+      - HTTPBearer: []
     post:
       tags:
       - Dishes
@@ -1039,21 +1722,12 @@ paths:
       description: Create a personal recipe with automatic per-100g and per-serving
         nutrition.
       operationId: create_custom_recipe_api_v1_recipes_post
-      parameters:
-      - name: authorization
-        in: header
-        required: false
-        schema:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Authorization
       requestBody:
-        required: true
         content:
           application/json:
             schema:
               $ref: '#/components/schemas/CustomRecipeCreateIn'
+        required: true
       responses:
         '201':
           description: Successful Response
@@ -1079,43 +1753,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-    get:
-      tags:
-      - Dishes
-      summary: Foydalanuvchining shaxsiy retseptlari
-      description: List non-archived custom recipes owned by the authenticated user.
-      operationId: list_custom_recipes_api_v1_recipes_get
-      parameters:
-      - name: authorization
-        in: header
-        required: false
-        schema:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Authorization
-      responses:
-        '200':
-          description: Successful Response
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/CustomRecipeOut'
-                title: Response List Custom Recipes Api V1 Recipes Get
-        '401':
-          description: Autentifikatsiya talab qilinadi
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '422':
-          description: Validation Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - HTTPBearer: []
   /api/v1/recipes/{recipe_id}:
     delete:
       tags:
@@ -1123,6 +1762,8 @@ paths:
       summary: Shaxsiy retseptni arxivlash
       description: Soft-archive a custom recipe so historical food logs remain intact.
       operationId: archive_custom_recipe_api_v1_recipes__recipe_id__delete
+      security:
+      - HTTPBearer: []
       parameters:
       - name: recipe_id
         in: path
@@ -1130,14 +1771,6 @@ paths:
         schema:
           type: integer
           title: Recipe Id
-      - name: authorization
-        in: header
-        required: false
-        schema:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Authorization
       responses:
         '204':
           description: Successful Response
@@ -1167,21 +1800,12 @@ paths:
       summary: Asosiy bazaga yangi o'zbek taomi qo'shish (Admin)
       description: Create a canonical dish with variants and ingredients (Admin only).
       operationId: admin_create_dish_api_v1_admin_dishes_post
-      parameters:
-      - name: authorization
-        in: header
-        required: false
-        schema:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Authorization
       requestBody:
-        required: true
         content:
           application/json:
             schema:
               $ref: '#/components/schemas/DishCreateIn'
+        required: true
       responses:
         '201':
           description: Successful Response
@@ -1213,6 +1837,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+      security:
+      - HTTPBearer: []
   /api/v1/admin/dishes/{dish_id}:
     patch:
       tags:
@@ -1222,6 +1848,8 @@ paths:
       description: Update dish metadata, dietitian verification, or archive status
         (Admin only).
       operationId: admin_update_dish_api_v1_admin_dishes__dish_id__patch
+      security:
+      - HTTPBearer: []
       parameters:
       - name: dish_id
         in: path
@@ -1229,14 +1857,6 @@ paths:
         schema:
           type: integer
           title: Dish Id
-      - name: authorization
-        in: header
-        required: false
-        schema:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Authorization
       requestBody:
         required: true
         content:
@@ -1283,21 +1903,12 @@ paths:
       description: Bulk-import canonical Uzbek dishes skipping duplicate slugs (Admin
         only).
       operationId: admin_import_dishes_api_v1_admin_dishes_import_post
-      parameters:
-      - name: authorization
-        in: header
-        required: false
-        schema:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Authorization
       requestBody:
-        required: true
         content:
           application/json:
             schema:
               $ref: '#/components/schemas/DishBulkImportIn'
+        required: true
       responses:
         '201':
           description: Successful Response
@@ -1323,6 +1934,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+      security:
+      - HTTPBearer: []
   /api/v1/admin/dishes/export:
     get:
       tags:
@@ -1331,6 +1944,8 @@ paths:
       summary: Asosiy taomlar bazasini JSON yoki CSV formatda eksport qilish (Admin)
       description: Export canonical Uzbek dishes as JSON or CSV (Admin only).
       operationId: admin_export_dishes_api_v1_admin_dishes_export_get
+      security:
+      - HTTPBearer: []
       parameters:
       - name: export_format
         in: query
@@ -1340,14 +1955,6 @@ paths:
           pattern: ^(json|csv)$
           default: json
           title: Export Format
-      - name: authorization
-        in: header
-        required: false
-        schema:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Authorization
       responses:
         '200':
           description: Successful Response
@@ -1381,21 +1988,12 @@ paths:
       description: Generate a personalized 1-day or 7-day Uzbek meal plan scaled within
         ±5% kcal.
       operationId: generate_meal_plan_api_v1_meal_plans_generate_post
-      parameters:
-      - name: authorization
-        in: header
-        required: false
-        schema:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Authorization
       requestBody:
-        required: true
         content:
           application/json:
             schema:
               $ref: '#/components/schemas/MealPlanGenerateIn'
+        required: true
       responses:
         '201':
           description: Successful Response
@@ -1421,6 +2019,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+      security:
+      - HTTPBearer: []
   /api/v1/meal-plans/active:
     get:
       tags:
@@ -1428,15 +2028,6 @@ paths:
       summary: Foydalanuvchining faol ovqatlanish rejasi
       description: Fetch the user's current active meal plan.
       operationId: get_active_meal_plan_api_v1_meal_plans_active_get
-      parameters:
-      - name: authorization
-        in: header
-        required: false
-        schema:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Authorization
       responses:
         '200':
           description: Successful Response
@@ -1456,12 +2047,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-        '422':
-          description: Validation Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - HTTPBearer: []
   /api/v1/meal-plans/{plan_id}:
     get:
       tags:
@@ -1469,6 +2056,8 @@ paths:
       summary: Tanlangan ovqatlanish rejasini ko'rish
       description: Get a specific meal plan owned by the authenticated user.
       operationId: get_meal_plan_api_v1_meal_plans__plan_id__get
+      security:
+      - HTTPBearer: []
       parameters:
       - name: plan_id
         in: path
@@ -1476,14 +2065,6 @@ paths:
         schema:
           type: integer
           title: Plan Id
-      - name: authorization
-        in: header
-        required: false
-        schema:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Authorization
       responses:
         '200':
           description: Successful Response
@@ -1517,6 +2098,8 @@ paths:
       description: Swap a single planned meal while keeping the day's calories within
         ±5%.
       operationId: swap_meal_item_api_v1_meal_plans__plan_id__items__item_id__swap_post
+      security:
+      - HTTPBearer: []
       parameters:
       - name: plan_id
         in: path
@@ -1530,14 +2113,6 @@ paths:
         schema:
           type: integer
           title: Item Id
-      - name: authorization
-        in: header
-        required: false
-        schema:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Authorization
       requestBody:
         content:
           application/json:
@@ -1585,6 +2160,8 @@ paths:
       description: Regenerate all meals for a given day_index while preserving ±5%
         daily kcal balance.
       operationId: regenerate_day_api_v1_meal_plans__plan_id__days__day_index__regenerate_post
+      security:
+      - HTTPBearer: []
       parameters:
       - name: plan_id
         in: path
@@ -1598,14 +2175,6 @@ paths:
         schema:
           type: integer
           title: Day Index
-      - name: authorization
-        in: header
-        required: false
-        schema:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Authorization
       responses:
         '200':
           description: Successful Response
@@ -1645,6 +2214,8 @@ paths:
       description: Toggle a meal item between home_cook and partner_order and rebuild
         grocery list.
       operationId: toggle_meal_fulfillment_mode_api_v1_meal_plans__plan_id__items__item_id__mode_patch
+      security:
+      - HTTPBearer: []
       parameters:
       - name: plan_id
         in: path
@@ -1658,14 +2229,6 @@ paths:
         schema:
           type: integer
           title: Item Id
-      - name: authorization
-        in: header
-        required: false
-        schema:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Authorization
       requestBody:
         required: true
         content:
@@ -1705,6 +2268,8 @@ paths:
       description: Return deduplicated grocery list items scaled by Family Mode multiplier
         (Premium only).
       operationId: get_grocery_list_api_v1_meal_plans__plan_id__grocery_list_get
+      security:
+      - HTTPBearer: []
       parameters:
       - name: plan_id
         in: path
@@ -1712,14 +2277,6 @@ paths:
         schema:
           type: integer
           title: Plan Id
-      - name: authorization
-        in: header
-        required: false
-        schema:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Authorization
       responses:
         '200':
           description: Successful Response
@@ -1762,6 +2319,8 @@ paths:
       summary: Xarid ro'yxatidagi mahsulotni belgilash (Premium)
       description: Persist check-off state for a grocery list item (Premium only).
       operationId: toggle_grocery_item_api_v1_meal_plans__plan_id__grocery_list__grocery_item_id__patch
+      security:
+      - HTTPBearer: []
       parameters:
       - name: plan_id
         in: path
@@ -1775,14 +2334,6 @@ paths:
         schema:
           type: integer
           title: Grocery Item Id
-      - name: authorization
-        in: header
-        required: false
-        schema:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Authorization
       requestBody:
         required: true
         content:
@@ -1828,6 +2379,8 @@ paths:
       description: Update household multiplier for Family Mode recipe & grocery scaling
         (Premium only).
       operationId: update_family_mode_api_v1_meal_plans__plan_id__family_mode_patch
+      security:
+      - HTTPBearer: []
       parameters:
       - name: plan_id
         in: path
@@ -1835,14 +2388,6 @@ paths:
         schema:
           type: integer
           title: Plan Id
-      - name: authorization
-        in: header
-        required: false
-        schema:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Authorization
       requestBody:
         required: true
         content:
@@ -1888,6 +2433,8 @@ paths:
       description: Return consumed vs remaining kcal/macros/water and entries grouped
         by meal slot.
       operationId: get_daily_diary_api_v1_logs_daily_get
+      security:
+      - HTTPBearer: []
       parameters:
       - name: date
         in: query
@@ -1898,14 +2445,6 @@ paths:
             format: date
           - type: 'null'
           title: Date
-      - name: authorization
-        in: header
-        required: false
-        schema:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Authorization
       responses:
         '200':
           description: Successful Response
@@ -1933,6 +2472,8 @@ paths:
       description: Log a planned MealPlanItem directly into the user's daily food
         diary.
       operationId: log_from_plan_item_api_v1_logs_from_plan__item_id__post
+      security:
+      - HTTPBearer: []
       parameters:
       - name: item_id
         in: path
@@ -1940,14 +2481,6 @@ paths:
         schema:
           type: integer
           title: Item Id
-      - name: authorization
-        in: header
-        required: false
-        schema:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Authorization
       requestBody:
         content:
           application/json:
@@ -1996,21 +2529,12 @@ paths:
       description: Log food manually from a catalog dish, custom recipe, or direct
         custom macros.
       operationId: log_manual_food_api_v1_logs_manual_post
-      parameters:
-      - name: authorization
-        in: header
-        required: false
-        schema:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Authorization
       requestBody:
-        required: true
         content:
           application/json:
             schema:
               $ref: '#/components/schemas/ManualFoodLogIn'
+        required: true
       responses:
         '201':
           description: Successful Response
@@ -2036,6 +2560,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+      security:
+      - HTTPBearer: []
   /api/v1/logs/{log_id}:
     patch:
       tags:
@@ -2043,6 +2569,8 @@ paths:
       summary: Kundalikdagi yozuvni tahrirlash
       description: Edit weight or macro values of an existing diary entry.
       operationId: update_food_log_api_v1_logs__log_id__patch
+      security:
+      - HTTPBearer: []
       parameters:
       - name: log_id
         in: path
@@ -2050,14 +2578,6 @@ paths:
         schema:
           type: integer
           title: Log Id
-      - name: authorization
-        in: header
-        required: false
-        schema:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Authorization
       requestBody:
         required: true
         content:
@@ -2096,6 +2616,8 @@ paths:
       description: Delete a diary entry and unmark linked MealPlanItem.is_logged if
         applicable.
       operationId: delete_food_log_api_v1_logs__log_id__delete
+      security:
+      - HTTPBearer: []
       parameters:
       - name: log_id
         in: path
@@ -2103,14 +2625,6 @@ paths:
         schema:
           type: integer
           title: Log Id
-      - name: authorization
-        in: header
-        required: false
-        schema:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Authorization
       responses:
         '204':
           description: Successful Response
@@ -2139,6 +2653,8 @@ paths:
       summary: Kundalik yozuvini sevimlilar ro'yxatiga qo'shish/olib tashlash
       description: Toggle is_favorite flag on a diary entry for quick reuse.
       operationId: toggle_favorite_log_api_v1_logs__log_id__favorite_post
+      security:
+      - HTTPBearer: []
       parameters:
       - name: log_id
         in: path
@@ -2146,14 +2662,6 @@ paths:
         schema:
           type: integer
           title: Log Id
-      - name: authorization
-        in: header
-        required: false
-        schema:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Authorization
       responses:
         '200':
           description: Successful Response
@@ -2186,15 +2694,6 @@ paths:
       summary: Oxirgi va sevimli taomlar ro'yxati
       description: Return user's favorite and most recent logged meals.
       operationId: get_recents_and_favorites_api_v1_logs_recents_favorites_get
-      parameters:
-      - name: authorization
-        in: header
-        required: false
-        schema:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Authorization
       responses:
         '200':
           description: Successful Response
@@ -2208,12 +2707,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-        '422':
-          description: Validation Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - HTTPBearer: []
   /api/v1/logs/calendar:
     get:
       tags:
@@ -2222,6 +2717,8 @@ paths:
       description: Return per-day kcal/macro totals and adherence status for a YYYY-MM
         month.
       operationId: get_diary_calendar_api_v1_logs_calendar_get
+      security:
+      - HTTPBearer: []
       parameters:
       - name: month
         in: query
@@ -2232,14 +2729,6 @@ paths:
             pattern: ^\d{4}-\d{2}$
           - type: 'null'
           title: Month
-      - name: authorization
-        in: header
-        required: false
-        schema:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Authorization
       responses:
         '200':
           description: Successful Response
@@ -2266,6 +2755,8 @@ paths:
       summary: Haftalik yoki oylik rejaga amal qilish tahlili
       description: Compute weekly (7d) or monthly (30d) nutrition adherence and averages.
       operationId: get_adherence_stats_api_v1_logs_adherence_get
+      security:
+      - HTTPBearer: []
       parameters:
       - name: period
         in: query
@@ -2277,14 +2768,6 @@ paths:
           type: string
           default: week
           title: Period
-      - name: authorization
-        in: header
-        required: false
-        schema:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Authorization
       responses:
         '200':
           description: Successful Response
@@ -2312,21 +2795,12 @@ paths:
       description: Upload a meal photo, run DB-first VLM analysis, and save a reviewable
         draft.
       operationId: analyze_meal_photo_api_v1_photo_analyses_analyze_post
-      parameters:
-      - name: authorization
-        in: header
-        required: false
-        schema:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Authorization
       requestBody:
-        required: true
         content:
           multipart/form-data:
             schema:
               $ref: '#/components/schemas/Body_analyze_meal_photo_api_v1_photo_analyses_analyze_post'
+        required: true
       responses:
         '201':
           description: Successful Response
@@ -2352,6 +2826,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+      security:
+      - HTTPBearer: []
   /api/v1/photo-analyses/{analysis_id}/confirm:
     post:
       tags:
@@ -2360,6 +2836,8 @@ paths:
       description: Apply user dish/weight/addon corrections and save the finalized
         entry to food_logs.
       operationId: confirm_photo_analysis_api_v1_photo_analyses__analysis_id__confirm_post
+      security:
+      - HTTPBearer: []
       parameters:
       - name: analysis_id
         in: path
@@ -2367,14 +2845,6 @@ paths:
         schema:
           type: integer
           title: Analysis Id
-      - name: authorization
-        in: header
-        required: false
-        schema:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Authorization
       requestBody:
         required: true
         content:
@@ -2426,24 +2896,15 @@ paths:
       description: List user's photo analysis drafts and confirmed analyses (Premium
         only).
       operationId: list_photo_analyses_api_v1_photo_analyses_get
-      parameters:
-      - name: authorization
-        in: header
-        required: false
-        schema:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Authorization
       responses:
         '200':
           description: Successful Response
           content:
             application/json:
               schema:
-                type: array
                 items:
                   $ref: '#/components/schemas/PhotoAnalysisOut'
+                type: array
                 title: Response List Photo Analyses Api V1 Photo Analyses Get
         '401':
           description: Autentifikatsiya talab qilinadi
@@ -2457,12 +2918,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-        '422':
-          description: Validation Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - HTTPBearer: []
   /api/v1/photo-analyses/{analysis_id}:
     get:
       tags:
@@ -2471,6 +2928,8 @@ paths:
       description: Fetch a single photo analysis draft or confirmed record (Premium
         only).
       operationId: get_photo_analysis_api_v1_photo_analyses__analysis_id__get
+      security:
+      - HTTPBearer: []
       parameters:
       - name: analysis_id
         in: path
@@ -2478,14 +2937,6 @@ paths:
         schema:
           type: integer
           title: Analysis Id
-      - name: authorization
-        in: header
-        required: false
-        schema:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Authorization
       responses:
         '200':
           description: Successful Response
@@ -2772,6 +3223,8 @@ paths:
       description: Create a kitchen menu item; blocks publishing unless weight/macros/price/stock
         are complete.
       operationId: create_kitchen_menu_item_api_v1_marketplace_kitchens__kitchen_id__menu_items_post
+      security:
+      - HTTPBearer: []
       parameters:
       - name: kitchen_id
         in: path
@@ -2779,14 +3232,6 @@ paths:
         schema:
           type: integer
           title: Kitchen Id
-      - name: authorization
-        in: header
-        required: false
-        schema:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Authorization
       requestBody:
         required: true
         content:
@@ -2832,6 +3277,8 @@ paths:
       description: Find published kitchen menu items within ±10% kcal of a planned
         meal item.
       operationId: find_matching_kitchen_items_for_plan_api_v1_marketplace_meal_plan_matches__plan_item_id__get
+      security:
+      - HTTPBearer: []
       parameters:
       - name: plan_item_id
         in: path
@@ -2847,14 +3294,6 @@ paths:
           - type: integer
           - type: 'null'
           title: Delivery Zone Id
-      - name: authorization
-        in: header
-        required: false
-        schema:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Authorization
       responses:
         '200':
           description: Successful Response
@@ -2892,6 +3331,8 @@ paths:
       description: Switch a planned meal item to partner_order and align its macros
         with a kitchen item.
       operationId: link_plan_item_to_kitchen_item_api_v1_marketplace_meal_plan_matches__plan_item_id__link_post
+      security:
+      - HTTPBearer: []
       parameters:
       - name: plan_item_id
         in: path
@@ -2899,14 +3340,6 @@ paths:
         schema:
           type: integer
           title: Plan Item Id
-      - name: authorization
-        in: header
-        required: false
-        schema:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Authorization
       requestBody:
         required: true
         content:
@@ -2949,21 +3382,12 @@ paths:
       description: Create a multi-day standardized meal-box bundle order with immutable
         snapshots.
       operationId: checkout_meal_box_bundle_api_v1_marketplace_meal_boxes_checkout_post
-      parameters:
-      - name: authorization
-        in: header
-        required: false
-        schema:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Authorization
       requestBody:
-        required: true
         content:
           application/json:
             schema:
               $ref: '#/components/schemas/MealBoxCheckoutIn'
+        required: true
       responses:
         '201':
           description: Successful Response
@@ -2995,6 +3419,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+      security:
+      - HTTPBearer: []
   /api/v1/cart:
     get:
       tags:
@@ -3002,6 +3428,8 @@ paths:
       summary: Foydalanuvchi savati va Urganch yetkazib berish narxi hisobi
       description: Return active cart items and integer UZS subtotal/delivery preview.
       operationId: get_cart_api_v1_cart_get
+      security:
+      - HTTPBearer: []
       parameters:
       - name: delivery_zone_id
         in: query
@@ -3011,14 +3439,6 @@ paths:
           - type: integer
           - type: 'null'
           title: Delivery Zone Id
-      - name: authorization
-        in: header
-        required: false
-        schema:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Authorization
       responses:
         '200':
           description: Successful Response
@@ -3044,15 +3464,8 @@ paths:
       summary: Savatni tozalash
       description: Clear all items in the authenticated user's cart.
       operationId: clear_cart_api_v1_cart_delete
-      parameters:
-      - name: authorization
-        in: header
-        required: false
-        schema:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Authorization
+      security:
+      - HTTPBearer: []
       responses:
         '204':
           description: Successful Response
@@ -3062,12 +3475,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-        '422':
-          description: Validation Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/HTTPValidationError'
   /api/v1/cart/items:
     post:
       tags:
@@ -3076,21 +3483,12 @@ paths:
       description: Add a published menu item to cart; enforces single-kitchen cart
         unless replace_cart=True.
       operationId: add_cart_item_api_v1_cart_items_post
-      parameters:
-      - name: authorization
-        in: header
-        required: false
-        schema:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Authorization
       requestBody:
-        required: true
         content:
           application/json:
             schema:
               $ref: '#/components/schemas/CartItemAddIn'
+        required: true
       responses:
         '201':
           description: Successful Response
@@ -3122,6 +3520,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+      security:
+      - HTTPBearer: []
   /api/v1/cart/items/{cart_item_id}:
     patch:
       tags:
@@ -3129,6 +3529,8 @@ paths:
       summary: Savatdagi taom sonini yangilash
       description: Update quantity of a cart line item.
       operationId: update_cart_item_api_v1_cart_items__cart_item_id__patch
+      security:
+      - HTTPBearer: []
       parameters:
       - name: cart_item_id
         in: path
@@ -3136,14 +3538,6 @@ paths:
         schema:
           type: integer
           title: Cart Item Id
-      - name: authorization
-        in: header
-        required: false
-        schema:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Authorization
       requestBody:
         required: true
         content:
@@ -3181,6 +3575,8 @@ paths:
       summary: Savatdan taomni olib tashlash
       description: Remove an item from the user's cart.
       operationId: remove_cart_item_api_v1_cart_items__cart_item_id__delete
+      security:
+      - HTTPBearer: []
       parameters:
       - name: cart_item_id
         in: path
@@ -3188,14 +3584,6 @@ paths:
         schema:
           type: integer
           title: Cart Item Id
-      - name: authorization
-        in: header
-        required: false
-        schema:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Authorization
       responses:
         '200':
           description: Successful Response
@@ -3229,21 +3617,12 @@ paths:
       description: Checkout from active cart or direct_items, decrement stock, snapshot
         financials, and pay.
       operationId: checkout_order_api_v1_orders_checkout_post
-      parameters:
-      - name: authorization
-        in: header
-        required: false
-        schema:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Authorization
       requestBody:
-        required: true
         content:
           application/json:
             schema:
               $ref: '#/components/schemas/CheckoutIn'
+        required: true
       responses:
         '201':
           description: Successful Response
@@ -3275,6 +3654,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+      security:
+      - HTTPBearer: []
   /api/v1/orders:
     get:
       tags:
@@ -3282,24 +3663,15 @@ paths:
       summary: Foydalanuvchi buyurtmalari tarixi
       description: List orders belonging to the authenticated user.
       operationId: list_my_orders_api_v1_orders_get
-      parameters:
-      - name: authorization
-        in: header
-        required: false
-        schema:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Authorization
       responses:
         '200':
           description: Successful Response
           content:
             application/json:
               schema:
-                type: array
                 items:
                   $ref: '#/components/schemas/OrderOut'
+                type: array
                 title: Response List My Orders Api V1 Orders Get
         '401':
           description: Autentifikatsiya talab qilinadi
@@ -3307,12 +3679,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-        '422':
-          description: Validation Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - HTTPBearer: []
   /api/v1/orders/{order_id}:
     get:
       tags:
@@ -3321,6 +3689,8 @@ paths:
       description: Get order details (accessible by order owner, owning kitchen, or
         admin).
       operationId: get_order_detail_api_v1_orders__order_id__get
+      security:
+      - HTTPBearer: []
       parameters:
       - name: order_id
         in: path
@@ -3328,14 +3698,6 @@ paths:
         schema:
           type: integer
           title: Order Id
-      - name: authorization
-        in: header
-        required: false
-        schema:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Authorization
       responses:
         '200':
           description: Successful Response
@@ -3370,6 +3732,8 @@ paths:
       description: Transition order lifecycle; kitchen/admin advance stages, customer
         may cancel pending.
       operationId: update_order_status_api_v1_orders__order_id__status_patch
+      security:
+      - HTTPBearer: []
       parameters:
       - name: order_id
         in: path
@@ -3377,14 +3741,6 @@ paths:
         schema:
           type: integer
           title: Order Id
-      - name: authorization
-        in: header
-        required: false
-        schema:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Authorization
       requestBody:
         required: true
         content:
@@ -3437,6 +3793,8 @@ paths:
       description: Advance an owner's order one step forward in development/test demo
         mode.
       operationId: demo_advance_order_api_v1_orders__order_id__demo_advance_post
+      security:
+      - HTTPBearer: []
       parameters:
       - name: order_id
         in: path
@@ -3444,14 +3802,6 @@ paths:
         schema:
           type: integer
           title: Order Id
-      - name: authorization
-        in: header
-        required: false
-        schema:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Authorization
       responses:
         '200':
           description: Successful Response
@@ -3496,6 +3846,8 @@ paths:
       summary: Yetkazilgan buyurtmani baholash va porsiya aniqligini tasdiqlash
       description: Submit 1–5 rating and explicit portion_accurate boolean after delivery.
       operationId: review_delivered_order_api_v1_orders__order_id__review_post
+      security:
+      - HTTPBearer: []
       parameters:
       - name: order_id
         in: path
@@ -3503,14 +3855,6 @@ paths:
         schema:
           type: integer
           title: Order Id
-      - name: authorization
-        in: header
-        required: false
-        schema:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Authorization
       requestBody:
         required: true
         content:
@@ -3572,6 +3916,8 @@ paths:
       summary: To'lov tranzaksiyasi holati
       description: Fetch a payment transaction owned by the user.
       operationId: get_payment_transaction_api_v1_payments__transaction_id__get
+      security:
+      - HTTPBearer: []
       parameters:
       - name: transaction_id
         in: path
@@ -3579,14 +3925,6 @@ paths:
         schema:
           type: integer
           title: Transaction Id
-      - name: authorization
-        in: header
-        required: false
-        schema:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Authorization
       responses:
         '200':
           description: Successful Response
@@ -3619,6 +3957,8 @@ paths:
       summary: Kutilayotgan (masalan, naqd) to'lovni tasdiqlash
       description: Confirm a pending payment transaction via the active payment adapter.
       operationId: confirm_payment_transaction_api_v1_payments__transaction_id__confirm_post
+      security:
+      - HTTPBearer: []
       parameters:
       - name: transaction_id
         in: path
@@ -3626,14 +3966,6 @@ paths:
         schema:
           type: integer
           title: Transaction Id
-      - name: authorization
-        in: header
-        required: false
-        schema:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Authorization
       responses:
         '200':
           description: Successful Response
@@ -3680,15 +4012,6 @@ paths:
       summary: Foydalanuvchining joriy obuna holati
       description: Return the user's active subscription record (or Free baseline).
       operationId: get_my_subscription_api_v1_subscriptions_me_get
-      parameters:
-      - name: authorization
-        in: header
-        required: false
-        schema:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Authorization
       responses:
         '200':
           description: Successful Response
@@ -3702,12 +4025,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-        '422':
-          description: Validation Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - HTTPBearer: []
   /api/v1/subscriptions/upgrade:
     post:
       tags:
@@ -3715,21 +4034,12 @@ paths:
       summary: Premium obunani yoqish (39 000 so'm/oy, sinov yoki promo-kod bilan)
       description: Start trial or pay for Premium; immediately updates live DB user.subscription_tier.
       operationId: upgrade_to_premium_api_v1_subscriptions_upgrade_post
-      parameters:
-      - name: authorization
-        in: header
-        required: false
-        schema:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Authorization
       requestBody:
-        required: true
         content:
           application/json:
             schema:
               $ref: '#/components/schemas/SubscriptionUpgradeIn'
+        required: true
       responses:
         '201':
           description: Successful Response
@@ -3755,6 +4065,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+      security:
+      - HTTPBearer: []
   /api/v1/subscriptions/cancel:
     post:
       tags:
@@ -3762,15 +4074,6 @@ paths:
       summary: Premium obunani bekor qilish
       description: Disable auto-renew or immediately revert subscription tier to free.
       operationId: cancel_subscription_api_v1_subscriptions_cancel_post
-      parameters:
-      - name: authorization
-        in: header
-        required: false
-        schema:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Authorization
       requestBody:
         content:
           application/json:
@@ -3804,6 +4107,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - HTTPBearer: []
   /api/v1/subscriptions/billing-history:
     get:
       tags:
@@ -3811,24 +4116,15 @@ paths:
       summary: Obuna to'lovlari tarixi (butun so'm)
       description: List subscription payment transactions in integer UZS.
       operationId: get_billing_history_api_v1_subscriptions_billing_history_get
-      parameters:
-      - name: authorization
-        in: header
-        required: false
-        schema:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Authorization
       responses:
         '200':
           description: Successful Response
           content:
             application/json:
               schema:
-                type: array
                 items:
                   $ref: '#/components/schemas/PaymentTransactionOut'
+                type: array
                 title: Response Get Billing History Api V1 Subscriptions Billing History
                   Get
         '401':
@@ -3837,12 +4133,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-        '422':
-          description: Validation Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - HTTPBearer: []
   /api/v1/kitchen/profile:
     get:
       tags:
@@ -3851,6 +4143,8 @@ paths:
       description: View own partner kitchen profile, zones, approval status, and commission
         rate.
       operationId: get_kitchen_profile_api_v1_kitchen_profile_get
+      security:
+      - HTTPBearer: []
       parameters:
       - name: kitchen_id
         in: query
@@ -3860,14 +4154,6 @@ paths:
           - type: integer
           - type: 'null'
           title: Kitchen Id
-      - name: authorization
-        in: header
-        required: false
-        schema:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Authorization
       responses:
         '200':
           description: Successful Response
@@ -3906,6 +4192,8 @@ paths:
       description: Update kitchen description, address, served Urganch delivery zones,
         hours, and prep time.
       operationId: update_kitchen_profile_api_v1_kitchen_profile_put
+      security:
+      - HTTPBearer: []
       parameters:
       - name: kitchen_id
         in: query
@@ -3915,14 +4203,6 @@ paths:
           - type: integer
           - type: 'null'
           title: Kitchen Id
-      - name: authorization
-        in: header
-        required: false
-        schema:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Authorization
       requestBody:
         required: true
         content:
@@ -3967,6 +4247,8 @@ paths:
       summary: Oshxona menyusidagi barcha taomlar (chop etilgan va qoralama)
       description: List non-archived menu items belonging to this partner kitchen.
       operationId: list_kitchen_menu_api_v1_kitchen_menu_items_get
+      security:
+      - HTTPBearer: []
       parameters:
       - name: kitchen_id
         in: query
@@ -3976,14 +4258,6 @@ paths:
           - type: integer
           - type: 'null'
           title: Kitchen Id
-      - name: authorization
-        in: header
-        required: false
-        schema:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Authorization
       responses:
         '200':
           description: Successful Response
@@ -4025,6 +4299,8 @@ paths:
       description: Create standardized menu item; blocks publishing without mandatory
         weight/macros/price/stock.
       operationId: create_menu_item_portal_api_v1_kitchen_menu_items_post
+      security:
+      - HTTPBearer: []
       parameters:
       - name: kitchen_id
         in: query
@@ -4034,14 +4310,6 @@ paths:
           - type: integer
           - type: 'null'
           title: Kitchen Id
-      - name: authorization
-        in: header
-        required: false
-        schema:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Authorization
       requestBody:
         required: true
         content:
@@ -4087,6 +4355,8 @@ paths:
       description: Clone nutrition & ingredients from canonical Uzbek dishes catalog
         scaled to weight_g.
       operationId: clone_dish_template_to_menu_api_v1_kitchen_menu_items_from_dish__dish_id__post
+      security:
+      - HTTPBearer: []
       parameters:
       - name: dish_id
         in: path
@@ -4102,14 +4372,6 @@ paths:
           - type: integer
           - type: 'null'
           title: Kitchen Id
-      - name: authorization
-        in: header
-        required: false
-        schema:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Authorization
       requestBody:
         required: true
         content:
@@ -4155,6 +4417,8 @@ paths:
       description: Update a menu item, enforcing strict portion-standard fields before
         publishing.
       operationId: update_menu_item_portal_api_v1_kitchen_menu_items__item_id__patch
+      security:
+      - HTTPBearer: []
       parameters:
       - name: item_id
         in: path
@@ -4170,14 +4434,6 @@ paths:
           - type: integer
           - type: 'null'
           title: Kitchen Id
-      - name: authorization
-        in: header
-        required: false
-        schema:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Authorization
       requestBody:
         required: true
         content:
@@ -4221,6 +4477,8 @@ paths:
       summary: Menyu taomini arxivlash
       description: Soft-archive a kitchen menu item without mutating historical orders.
       operationId: archive_menu_item_portal_api_v1_kitchen_menu_items__item_id__delete
+      security:
+      - HTTPBearer: []
       parameters:
       - name: item_id
         in: path
@@ -4236,14 +4494,6 @@ paths:
           - type: integer
           - type: 'null'
           title: Kitchen Id
-      - name: authorization
-        in: header
-        required: false
-        schema:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Authorization
       responses:
         '204':
           description: Successful Response
@@ -4278,6 +4528,8 @@ paths:
       summary: Oshxonaga tushgan buyurtmalar navbati
       description: List incoming and active orders for this partner kitchen.
       operationId: list_kitchen_order_queue_api_v1_kitchen_orders_get
+      security:
+      - HTTPBearer: []
       parameters:
       - name: status
         in: query
@@ -4295,14 +4547,6 @@ paths:
           - type: integer
           - type: 'null'
           title: Kitchen Id
-      - name: authorization
-        in: header
-        required: false
-        schema:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Authorization
       responses:
         '200':
           description: Successful Response
@@ -4344,6 +4588,8 @@ paths:
       summary: Oshxona tomonidan buyurtmani qabul/rad etish va bosqichma-bosqich yangilash
       description: Accept, reject, or advance a kitchen order through delivery.
       operationId: update_kitchen_order_status_api_v1_kitchen_orders__order_id__status_patch
+      security:
+      - HTTPBearer: []
       parameters:
       - name: order_id
         in: path
@@ -4359,14 +4605,6 @@ paths:
           - type: integer
           - type: 'null'
           title: Kitchen Id
-      - name: authorization
-        in: header
-        required: false
-        schema:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Authorization
       requestBody:
         required: true
         content:
@@ -4418,6 +4656,8 @@ paths:
       description: Generate structured printable packing label with exact grams, macros,
         and customer allergens.
       operationId: get_order_packing_label_api_v1_kitchen_orders__order_id__packing_label_get
+      security:
+      - HTTPBearer: []
       parameters:
       - name: order_id
         in: path
@@ -4433,14 +4673,6 @@ paths:
           - type: integer
           - type: 'null'
           title: Kitchen Id
-      - name: authorization
-        in: header
-        required: false
-        schema:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Authorization
       responses:
         '200':
           description: Successful Response
@@ -4481,6 +4713,8 @@ paths:
       description: Summarize delivered orders, gross subtotal, commission, and net
         payout in integer UZS.
       operationId: get_kitchen_payout_ledger_api_v1_kitchen_ledger_get
+      security:
+      - HTTPBearer: []
       parameters:
       - name: start_date
         in: query
@@ -4508,14 +4742,6 @@ paths:
           - type: integer
           - type: 'null'
           title: Kitchen Id
-      - name: authorization
-        in: header
-        required: false
-        schema:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Authorization
       responses:
         '200':
           description: Successful Response
@@ -4571,21 +4797,12 @@ paths:
       summary: Dietolog bilan 1-ga-1 pullik konsultatsiyani band qilish
       description: Book a 1-on-1 consultation and process payment via PaymentProvider.
       operationId: book_consultation_api_v1_consultations_post
-      parameters:
-      - name: authorization
-        in: header
-        required: false
-        schema:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Authorization
       requestBody:
-        required: true
         content:
           application/json:
             schema:
               $ref: '#/components/schemas/ConsultationBookIn'
+        required: true
       responses:
         '201':
           description: Successful Response
@@ -4611,6 +4828,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+      security:
+      - HTTPBearer: []
   /api/v1/consultations/me:
     get:
       tags:
@@ -4618,24 +4837,15 @@ paths:
       summary: Foydalanuvchining band qilingan konsultatsiyalari
       description: List consultations booked by the authenticated B2C user.
       operationId: list_my_consultations_api_v1_consultations_me_get
-      parameters:
-      - name: authorization
-        in: header
-        required: false
-        schema:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Authorization
       responses:
         '200':
           description: Successful Response
           content:
             application/json:
               schema:
-                type: array
                 items:
                   $ref: '#/components/schemas/ConsultationOut'
+                type: array
                 title: Response List My Consultations Api V1 Consultations Me Get
         '401':
           description: Autentifikatsiya talab qilinadi
@@ -4643,12 +4853,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-        '422':
-          description: Validation Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - HTTPBearer: []
   /api/v1/dietitians/{dietitian_id}/consent:
     post:
       tags:
@@ -4657,6 +4863,8 @@ paths:
       description: Explicitly grant or update consent for a dietitian to view client
         data & push plans.
       operationId: grant_dietitian_consent_api_v1_dietitians__dietitian_id__consent_post
+      security:
+      - HTTPBearer: []
       parameters:
       - name: dietitian_id
         in: path
@@ -4664,14 +4872,6 @@ paths:
         schema:
           type: integer
           title: Dietitian Id
-      - name: authorization
-        in: header
-        required: false
-        schema:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Authorization
       requestBody:
         required: true
         content:
@@ -4709,6 +4909,8 @@ paths:
       summary: Dietologga berilgan rozilikni bekor qilish
       description: Revoke active data-sharing consent for a dietitian.
       operationId: revoke_dietitian_consent_api_v1_dietitians__dietitian_id__consent_delete
+      security:
+      - HTTPBearer: []
       parameters:
       - name: dietitian_id
         in: path
@@ -4716,14 +4918,6 @@ paths:
         schema:
           type: integer
           title: Dietitian Id
-      - name: authorization
-        in: header
-        required: false
-        schema:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Authorization
       responses:
         '204':
           description: Successful Response
@@ -4752,24 +4946,15 @@ paths:
       summary: Mijozning barcha faol/bekor qilingan roziliklari
       description: List data-sharing consents granted by the authenticated user.
       operationId: list_my_consents_api_v1_dietitians_consents_me_get
-      parameters:
-      - name: authorization
-        in: header
-        required: false
-        schema:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Authorization
       responses:
         '200':
           description: Successful Response
           content:
             application/json:
               schema:
-                type: array
                 items:
                   $ref: '#/components/schemas/ClientConsentOut'
+                type: array
                 title: Response List My Consents Api V1 Dietitians Consents Me Get
         '401':
           description: Autentifikatsiya talab qilinadi
@@ -4777,12 +4962,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-        '422':
-          description: Validation Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - HTTPBearer: []
   /api/v1/dietitian/consultations:
     get:
       tags:
@@ -4790,24 +4971,15 @@ paths:
       summary: Dietologning konsultatsiyalar jadvali (Dietolog)
       description: List consultations booked with the authenticated dietitian.
       operationId: list_dietitian_consultations_api_v1_dietitian_consultations_get
-      parameters:
-      - name: authorization
-        in: header
-        required: false
-        schema:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Authorization
       responses:
         '200':
           description: Successful Response
           content:
             application/json:
               schema:
-                type: array
                 items:
                   $ref: '#/components/schemas/ConsultationOut'
+                type: array
                 title: Response List Dietitian Consultations Api V1 Dietitian Consultations
                   Get
         '401':
@@ -4822,12 +4994,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-        '422':
-          description: Validation Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - HTTPBearer: []
   /api/v1/dietitian/clients:
     get:
       tags:
@@ -4835,24 +5003,15 @@ paths:
       summary: Rozilik bergan mijozlar ro'yxati (Dietolog)
       description: List clients who currently have active consent with this dietitian.
       operationId: list_consented_clients_api_v1_dietitian_clients_get
-      parameters:
-      - name: authorization
-        in: header
-        required: false
-        schema:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Authorization
       responses:
         '200':
           description: Successful Response
           content:
             application/json:
               schema:
-                type: array
                 items:
                   $ref: '#/components/schemas/ClientConsentOut'
+                type: array
                 title: Response List Consented Clients Api V1 Dietitian Clients Get
         '401':
           description: Autentifikatsiya talab qilinadi
@@ -4866,12 +5025,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-        '422':
-          description: Validation Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - HTTPBearer: []
   /api/v1/dietitian/clients/{client_user_id}/summary:
     get:
       tags:
@@ -4881,6 +5036,8 @@ paths:
       description: View client metrics, logs, and weights; strictly blocked (403)
         without active consent.
       operationId: get_consented_client_summary_api_v1_dietitian_clients__client_user_id__summary_get
+      security:
+      - HTTPBearer: []
       parameters:
       - name: client_user_id
         in: path
@@ -4888,14 +5045,6 @@ paths:
         schema:
           type: integer
           title: Client User Id
-      - name: authorization
-        in: header
-        required: false
-        schema:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Authorization
       responses:
         '200':
           description: Successful Response
@@ -4935,6 +5084,8 @@ paths:
       description: Push custom kcal & macro targets to a consented client's biometric
         profile.
       operationId: push_client_macro_targets_api_v1_dietitian_clients__client_user_id__targets_patch
+      security:
+      - HTTPBearer: []
       parameters:
       - name: client_user_id
         in: path
@@ -4942,14 +5093,6 @@ paths:
         schema:
           type: integer
           title: Client User Id
-      - name: authorization
-        in: header
-        required: false
-        schema:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Authorization
       requestBody:
         required: true
         content:
@@ -4998,6 +5141,8 @@ paths:
       description: Create and activate a dietitian-prescribed meal plan directly on
         a consented client.
       operationId: push_dietitian_meal_plan_api_v1_dietitian_clients__client_user_id__meal_plan_post
+      security:
+      - HTTPBearer: []
       parameters:
       - name: client_user_id
         in: path
@@ -5005,14 +5150,6 @@ paths:
         schema:
           type: integer
           title: Client User Id
-      - name: authorization
-        in: header
-        required: false
-        schema:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Authorization
       requestBody:
         required: true
         content:
@@ -5057,6 +5194,8 @@ paths:
       summary: B2B tashkilot profili va faol paket o'rinlari
       description: View B2B corporate/fitness organization details and seat utilization.
       operationId: get_b2b_organization_api_v1_b2b_organization_get
+      security:
+      - HTTPBearer: []
       parameters:
       - name: org_id
         in: query
@@ -5066,14 +5205,6 @@ paths:
           - type: integer
           - type: 'null'
           title: Org Id
-      - name: authorization
-        in: header
-        required: false
-        schema:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Authorization
       responses:
         '200':
           description: Successful Response
@@ -5111,6 +5242,8 @@ paths:
       summary: B2B tashkilot ma'lumotlarini tahrirlash
       description: Update B2B organization metadata and Urganch delivery address.
       operationId: update_b2b_organization_api_v1_b2b_organization_put
+      security:
+      - HTTPBearer: []
       parameters:
       - name: org_id
         in: query
@@ -5120,14 +5253,6 @@ paths:
           - type: integer
           - type: 'null'
           title: Org Id
-      - name: authorization
-        in: header
-        required: false
-        schema:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Authorization
       requestBody:
         required: true
         content:
@@ -5172,6 +5297,8 @@ paths:
       summary: Xodimlar / fitnes klub a'zolari ro'yxati
       description: List B2B roster members with daily budgets and calorie targets.
       operationId: list_b2b_members_api_v1_b2b_members_get
+      security:
+      - HTTPBearer: []
       parameters:
       - name: org_id
         in: query
@@ -5181,14 +5308,6 @@ paths:
           - type: integer
           - type: 'null'
           title: Org Id
-      - name: authorization
-        in: header
-        required: false
-        schema:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Authorization
       responses:
         '200':
           description: Successful Response
@@ -5230,6 +5349,8 @@ paths:
       description: Add an employee or fitness club member within the organization's
         active seats_limit.
       operationId: add_b2b_member_api_v1_b2b_members_post
+      security:
+      - HTTPBearer: []
       parameters:
       - name: org_id
         in: query
@@ -5239,14 +5360,6 @@ paths:
           - type: integer
           - type: 'null'
           title: Org Id
-      - name: authorization
-        in: header
-        required: false
-        schema:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Authorization
       requestBody:
         required: true
         content:
@@ -5297,6 +5410,8 @@ paths:
       summary: Xodim / a'zo budjeti yoki kaloriya maqsadini yangilash
       description: Update a B2B roster member's budget, kcal target, or active flag.
       operationId: update_b2b_member_api_v1_b2b_members__member_id__patch
+      security:
+      - HTTPBearer: []
       parameters:
       - name: member_id
         in: path
@@ -5312,14 +5427,6 @@ paths:
           - type: integer
           - type: 'null'
           title: Org Id
-      - name: authorization
-        in: header
-        required: false
-        schema:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Authorization
       requestBody:
         required: true
         content:
@@ -5363,6 +5470,8 @@ paths:
       summary: Xodim / a'zoni ro'yxatdan chiqarish
       description: Remove a member from the B2B organization roster.
       operationId: remove_b2b_member_api_v1_b2b_members__member_id__delete
+      security:
+      - HTTPBearer: []
       parameters:
       - name: member_id
         in: path
@@ -5378,14 +5487,6 @@ paths:
           - type: integer
           - type: 'null'
           title: Org Id
-      - name: authorization
-        in: header
-        required: false
-        schema:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Authorization
       responses:
         '204':
           description: Successful Response
@@ -5421,6 +5522,8 @@ paths:
       description: Place a corporate bulk order (headcount x menu items) and persist
         its schedule.
       operationId: place_b2b_bulk_order_api_v1_b2b_bulk_orders_post
+      security:
+      - HTTPBearer: []
       parameters:
       - name: org_id
         in: query
@@ -5430,14 +5533,6 @@ paths:
           - type: integer
           - type: 'null'
           title: Org Id
-      - name: authorization
-        in: header
-        required: false
-        schema:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Authorization
       requestBody:
         required: true
         content:
@@ -5487,6 +5582,8 @@ paths:
       summary: Korporativ ommaviy buyurtma jadvallari
       description: List recurring/bulk corporate lunch schedules.
       operationId: list_b2b_bulk_schedules_api_v1_b2b_bulk_orders_get
+      security:
+      - HTTPBearer: []
       parameters:
       - name: org_id
         in: query
@@ -5496,14 +5593,6 @@ paths:
           - type: integer
           - type: 'null'
           title: Org Id
-      - name: authorization
-        in: header
-        required: false
-        schema:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Authorization
       responses:
         '200':
           description: Successful Response
@@ -5545,6 +5634,8 @@ paths:
       summary: Tashkilot buyurtmalar tarixi
       description: List orders placed by this B2B organization.
       operationId: list_b2b_orders_api_v1_b2b_orders_get
+      security:
+      - HTTPBearer: []
       parameters:
       - name: org_id
         in: query
@@ -5554,14 +5645,6 @@ paths:
           - type: integer
           - type: 'null'
           title: Org Id
-      - name: authorization
-        in: header
-        required: false
-        schema:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Authorization
       responses:
         '200':
           description: Successful Response
@@ -5603,6 +5686,8 @@ paths:
       summary: Oylik B2B CSV hisob-faktura jamlanmasini yuklab olish
       description: Export corporate order invoice summary as CSV in integer UZS.
       operationId: export_b2b_invoice_csv_api_v1_b2b_invoices_export_get
+      security:
+      - HTTPBearer: []
       parameters:
       - name: org_id
         in: query
@@ -5612,14 +5697,6 @@ paths:
           - type: integer
           - type: 'null'
           title: Org Id
-      - name: authorization
-        in: header
-        required: false
-        schema:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Authorization
       responses:
         '200':
           description: Successful Response
@@ -5658,6 +5735,8 @@ paths:
       description: Allow a B2C client to grant explicit revocable consent to a B2B
         fitness club.
       operationId: grant_b2b_client_consent_api_v1_b2b_organizations__org_id__consent_post
+      security:
+      - HTTPBearer: []
       parameters:
       - name: org_id
         in: path
@@ -5665,14 +5744,6 @@ paths:
         schema:
           type: integer
           title: Org Id
-      - name: authorization
-        in: header
-        required: false
-        schema:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Authorization
       requestBody:
         required: true
         content:
@@ -5710,6 +5781,8 @@ paths:
       summary: Fitnes klubga berilgan rozilikni bekor qilish (B2C)
       description: Revoke B2C data-sharing consent granted to a B2B fitness club.
       operationId: revoke_b2b_client_consent_api_v1_b2b_organizations__org_id__consent_delete
+      security:
+      - HTTPBearer: []
       parameters:
       - name: org_id
         in: path
@@ -5717,14 +5790,6 @@ paths:
         schema:
           type: integer
           title: Org Id
-      - name: authorization
-        in: header
-        required: false
-        schema:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Authorization
       responses:
         '204':
           description: Successful Response
@@ -5754,6 +5819,8 @@ paths:
       description: View a club member's adherence; strictly blocked (403) without
         active consent.
       operationId: get_b2b_client_adherence_api_v1_b2b_clients__client_user_id__adherence_get
+      security:
+      - HTTPBearer: []
       parameters:
       - name: client_user_id
         in: path
@@ -5769,14 +5836,6 @@ paths:
           - type: integer
           - type: 'null'
           title: Org Id
-      - name: authorization
-        in: header
-        required: false
-        schema:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Authorization
       responses:
         '200':
           description: Successful Response
@@ -5816,24 +5875,15 @@ paths:
       description: List all partner kitchens regardless of approval status (Admin
         only).
       operationId: admin_list_kitchens_api_v1_admin_kitchens_get
-      parameters:
-      - name: authorization
-        in: header
-        required: false
-        schema:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Authorization
       responses:
         '200':
           description: Successful Response
           content:
             application/json:
               schema:
-                type: array
                 items:
                   $ref: '#/components/schemas/KitchenPortalProfileOut'
+                type: array
                 title: Response Admin List Kitchens Api V1 Admin Kitchens Get
         '401':
           description: Autentifikatsiya talab qilinadi
@@ -5847,12 +5897,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-        '422':
-          description: Validation Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - HTTPBearer: []
   /api/v1/admin/kitchens/{kitchen_id}:
     patch:
       tags:
@@ -5861,6 +5907,8 @@ paths:
       description: Approve/suspend a partner kitchen or override its commission_rate_bps
         (1200–1500).
       operationId: admin_update_kitchen_api_v1_admin_kitchens__kitchen_id__patch
+      security:
+      - HTTPBearer: []
       parameters:
       - name: kitchen_id
         in: path
@@ -5868,14 +5916,6 @@ paths:
         schema:
           type: integer
           title: Kitchen Id
-      - name: authorization
-        in: header
-        required: false
-        schema:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Authorization
       requestBody:
         required: true
         content:
@@ -5920,24 +5960,15 @@ paths:
       summary: Shubhali deb belgilangan menyu yorliqlari (Admin)
       description: List kitchen menu items flagged during macro nutrition audits.
       operationId: admin_list_flagged_menu_items_api_v1_admin_menu_items_flagged_get
-      parameters:
-      - name: authorization
-        in: header
-        required: false
-        schema:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Authorization
       responses:
         '200':
           description: Successful Response
           content:
             application/json:
               schema:
-                type: array
                 items:
                   $ref: '#/components/schemas/KitchenMenuItemOut'
+                type: array
                 title: Response Admin List Flagged Menu Items Api V1 Admin Menu Items
                   Flagged Get
         '401':
@@ -5952,12 +5983,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-        '422':
-          description: Validation Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - HTTPBearer: []
   /api/v1/admin/menu-items/{item_id}/audit:
     patch:
       tags:
@@ -5965,6 +5992,8 @@ paths:
       summary: Menyu taomi makro yorlig'ini audit qilish / belgilash (Admin)
       description: Flag or clear suspicious macro labels on a kitchen menu item.
       operationId: admin_audit_menu_item_api_v1_admin_menu_items__item_id__audit_patch
+      security:
+      - HTTPBearer: []
       parameters:
       - name: item_id
         in: path
@@ -5972,14 +6001,6 @@ paths:
         schema:
           type: integer
           title: Item Id
-      - name: authorization
-        in: header
-        required: false
-        schema:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Authorization
       requestBody:
         required: true
         content:
@@ -6024,24 +6045,15 @@ paths:
       summary: Barcha yetkazib berish zonalari (Admin)
       description: List all configured delivery zones (Urganch and expandable cities).
       operationId: admin_list_delivery_zones_api_v1_admin_delivery_zones_get
-      parameters:
-      - name: authorization
-        in: header
-        required: false
-        schema:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Authorization
       responses:
         '200':
           description: Successful Response
           content:
             application/json:
               schema:
-                type: array
                 items:
                   $ref: '#/components/schemas/DeliveryZoneOut'
+                type: array
                 title: Response Admin List Delivery Zones Api V1 Admin Delivery Zones
                   Get
         '401':
@@ -6056,33 +6068,20 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-        '422':
-          description: Validation Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - HTTPBearer: []
     post:
       tags:
       - Admin
       summary: Yangi yetkazib berish zonasini qo'shish (Admin)
       description: Create a configurable geographic delivery zone (Admin only).
       operationId: admin_create_delivery_zone_api_v1_admin_delivery_zones_post
-      parameters:
-      - name: authorization
-        in: header
-        required: false
-        schema:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Authorization
       requestBody:
-        required: true
         content:
           application/json:
             schema:
               $ref: '#/components/schemas/AdminDeliveryZoneCreateIn'
+        required: true
       responses:
         '201':
           description: Successful Response
@@ -6114,6 +6113,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+      security:
+      - HTTPBearer: []
   /api/v1/admin/delivery-zones/{zone_id}:
     patch:
       tags:
@@ -6121,6 +6122,8 @@ paths:
       summary: Yetkazib berish zonasini tahrirlash (Admin)
       description: Update delivery fee, ETA, or active status for a delivery zone.
       operationId: admin_update_delivery_zone_api_v1_admin_delivery_zones__zone_id__patch
+      security:
+      - HTTPBearer: []
       parameters:
       - name: zone_id
         in: path
@@ -6128,14 +6131,6 @@ paths:
         schema:
           type: integer
           title: Zone Id
-      - name: authorization
-        in: header
-        required: false
-        schema:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Authorization
       requestBody:
         required: true
         content:
@@ -6181,15 +6176,6 @@ paths:
       description: View commercial platform settings (Premium price, default commission
         bps, pilot gate).
       operationId: admin_get_settings_api_v1_admin_settings_get
-      parameters:
-      - name: authorization
-        in: header
-        required: false
-        schema:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Authorization
       responses:
         '200':
           description: Successful Response
@@ -6209,12 +6195,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-        '422':
-          description: Validation Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - HTTPBearer: []
     patch:
       tags:
       - Admin
@@ -6222,21 +6204,12 @@ paths:
       description: Update default Premium UZS price, default commission bps, or pilot
         invite-only gate.
       operationId: admin_update_settings_api_v1_admin_settings_patch
-      parameters:
-      - name: authorization
-        in: header
-        required: false
-        schema:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Authorization
       requestBody:
-        required: true
         content:
           application/json:
             schema:
               $ref: '#/components/schemas/AdminPlatformSettingsUpdateIn'
+        required: true
       responses:
         '200':
           description: Successful Response
@@ -6262,6 +6235,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+      security:
+      - HTTPBearer: []
   /api/v1/admin/commercial-overview:
     get:
       tags:
@@ -6270,15 +6245,6 @@ paths:
       description: List active subscriptions count, consultations count, and B2B organization
         packages.
       operationId: admin_commercial_overview_api_v1_admin_commercial_overview_get
-      parameters:
-      - name: authorization
-        in: header
-        required: false
-        schema:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Authorization
       responses:
         '200':
           description: Successful Response
@@ -6298,12 +6264,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-        '422':
-          description: Validation Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - HTTPBearer: []
   /api/v1/admin/analytics:
     get:
       tags:
@@ -6312,15 +6274,6 @@ paths:
       description: Compute live MAU, MRR breakdown (UZS), GMV, AOV, retention cohorts,
         and quality metrics.
       operationId: admin_analytics_dashboard_api_v1_admin_analytics_get
-      parameters:
-      - name: authorization
-        in: header
-        required: false
-        schema:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Authorization
       responses:
         '200':
           description: Successful Response
@@ -6340,12 +6293,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-        '422':
-          description: Validation Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - HTTPBearer: []
 components:
   schemas:
     ActiveProvidersOut:
@@ -7321,6 +7270,75 @@ components:
       - total_kcal
       title: CartOut
       description: User's active shopping cart and fee preview.
+    ChatMessageIn:
+      properties:
+        message:
+          type: string
+          maxLength: 2000
+          minLength: 1
+          title: Message
+        history:
+          items:
+            $ref: '#/components/schemas/ChatTurnIn'
+          type: array
+          maxItems: 20
+          title: History
+      type: object
+      required:
+      - message
+      title: ChatMessageIn
+      description: User message for the Nutri AI nutrition assistant.
+    ChatReplyOut:
+      properties:
+        reply:
+          type: string
+          title: Reply
+        provider:
+          type: string
+          title: Provider
+        fallback_used:
+          type: boolean
+          title: Fallback Used
+          default: false
+      type: object
+      required:
+      - reply
+      - provider
+      title: ChatReplyOut
+      description: Nutrition assistant reply returned by the configured AI provider.
+    ChatStatusOut:
+      properties:
+        provider:
+          type: string
+          title: Provider
+        available:
+          type: boolean
+          title: Available
+      type: object
+      required:
+      - provider
+      - available
+      title: ChatStatusOut
+      description: Public status of the AI nutrition assistant.
+    ChatTurnIn:
+      properties:
+        role:
+          type: string
+          enum:
+          - user
+          - assistant
+          title: Role
+        content:
+          type: string
+          maxLength: 4000
+          minLength: 1
+          title: Content
+      type: object
+      required:
+      - role
+      - content
+      title: ChatTurnIn
+      description: One previous chat turn supplied by the client.
     CheckoutIn:
       properties:
         delivery_zone_id:
@@ -7871,6 +7889,40 @@ components:
       - is_active
       title: DeliveryZoneOut
       description: Configurable delivery zone representation.
+    DemoAccountOut:
+      properties:
+        email:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Email
+        phone_e164:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Phone E164
+        full_name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Full Name
+        role:
+          $ref: '#/components/schemas/UserRole'
+        subscription_tier:
+          $ref: '#/components/schemas/SubscriptionTier'
+        password:
+          type: string
+          title: Password
+      type: object
+      required:
+      - email
+      - phone_e164
+      - full_name
+      - role
+      - subscription_tier
+      - password
+      title: DemoAccountOut
+      description: Seeded demo login returned to the app login screen.
     DiaryCalendarOut:
       properties:
         month:
@@ -7887,6 +7939,673 @@ components:
       - days
       title: DiaryCalendarOut
       description: Monthly calendar view of daily consumption & adherence.
+    DietAssignmentOut:
+      properties:
+        id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Id
+        primary_table_id:
+          type: integer
+          title: Primary Table Id
+        primary_table_title_uz:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Primary Table Title Uz
+        secondary_table_ids:
+          items:
+            type: integer
+          type: array
+          title: Secondary Table Ids
+        assignment_source:
+          type: string
+          title: Assignment Source
+        assignment_reasons:
+          items:
+            type: string
+          type: array
+          title: Assignment Reasons
+        needs_dietitian_review:
+          type: boolean
+          title: Needs Dietitian Review
+        review_reasons:
+          items:
+            type: string
+          type: array
+          title: Review Reasons
+        computed_targets:
+          additionalProperties: true
+          type: object
+          title: Computed Targets
+        meal_schedule_windows:
+          additionalProperties: true
+          type: object
+          title: Meal Schedule Windows
+        active:
+          type: boolean
+          title: Active
+        reviewed_by_dietitian:
+          type: boolean
+          title: Reviewed By Dietitian
+          default: false
+        review_status:
+          type: string
+          title: Review Status
+          default: pending_medical_review
+        created_at:
+          anyOf:
+          - {}
+          - type: 'null'
+          title: Created At
+        superseded_at:
+          anyOf:
+          - {}
+          - type: 'null'
+          title: Superseded At
+        trigger_reason:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Trigger Reason
+      type: object
+      required:
+      - id
+      - primary_table_id
+      - secondary_table_ids
+      - assignment_source
+      - assignment_reasons
+      - needs_dietitian_review
+      - review_reasons
+      - computed_targets
+      - meal_schedule_windows
+      - active
+      title: DietAssignmentOut
+    DietInputsPatchIn:
+      properties:
+        updates:
+          additionalProperties: true
+          type: object
+          title: Updates
+        trigger_reason:
+          type: string
+          maxLength: 255
+          title: Trigger Reason
+          default: Profil ma'lumotlari yangilandi
+      type: object
+      title: DietInputsPatchIn
+      description: Partial update of onboarding/diet inputs that triggers atomic validation
+        & reassignment.
+    DietTableAuditIn:
+      properties:
+        verified_by_dietitian:
+          type: boolean
+          title: Verified By Dietitian
+        review_status:
+          type: string
+          enum:
+          - pending_medical_review
+          - in_review
+          - approved
+          - rejected
+          title: Review Status
+        clinical_notes_uz:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Clinical Notes Uz
+      type: object
+      required:
+      - verified_by_dietitian
+      - review_status
+      title: DietTableAuditIn
+    DietTableDetailOut:
+      properties:
+        id:
+          type: integer
+          title: Id
+        code:
+          type: string
+          title: Code
+        title_uz:
+          type: string
+          title: Title Uz
+        summary_uz:
+          type: string
+          title: Summary Uz
+        indications_uz:
+          type: string
+          title: Indications Uz
+        allowed_uz:
+          type: string
+          title: Allowed Uz
+        avoid_uz:
+          type: string
+          title: Avoid Uz
+        sample_menu_uz:
+          type: string
+          title: Sample Menu Uz
+        allowed_methods:
+          items:
+            type: string
+          type: array
+          title: Allowed Methods
+        banned_methods:
+          items:
+            type: string
+          type: array
+          title: Banned Methods
+        sodium_limit_mg:
+          type: integer
+          title: Sodium Limit Mg
+        sugar_limit_g:
+          type: integer
+          title: Sugar Limit G
+        fiber_target_g:
+          type: integer
+          title: Fiber Target G
+        recommended_meal_count:
+          type: integer
+          title: Recommended Meal Count
+        clinical_notes_uz:
+          type: string
+          title: Clinical Notes Uz
+        verified_by_dietitian:
+          type: boolean
+          title: Verified By Dietitian
+        review_status:
+          type: string
+          title: Review Status
+        slots:
+          additionalProperties:
+            items:
+              $ref: '#/components/schemas/DietTableRuleOut'
+            type: array
+          type: object
+          title: Slots
+      type: object
+      required:
+      - id
+      - code
+      - title_uz
+      - summary_uz
+      - indications_uz
+      - allowed_uz
+      - avoid_uz
+      - sample_menu_uz
+      - allowed_methods
+      - banned_methods
+      - sodium_limit_mg
+      - sugar_limit_g
+      - fiber_target_g
+      - recommended_meal_count
+      - clinical_notes_uz
+      - verified_by_dietitian
+      - review_status
+      - slots
+      title: DietTableDetailOut
+    DietTableOut:
+      properties:
+        id:
+          type: integer
+          title: Id
+        code:
+          type: string
+          title: Code
+        title_uz:
+          type: string
+          title: Title Uz
+        summary_uz:
+          type: string
+          title: Summary Uz
+        indications_uz:
+          type: string
+          title: Indications Uz
+        allowed_uz:
+          type: string
+          title: Allowed Uz
+        avoid_uz:
+          type: string
+          title: Avoid Uz
+        sample_menu_uz:
+          type: string
+          title: Sample Menu Uz
+        allowed_methods:
+          items:
+            type: string
+          type: array
+          title: Allowed Methods
+        banned_methods:
+          items:
+            type: string
+          type: array
+          title: Banned Methods
+        sodium_limit_mg:
+          type: integer
+          title: Sodium Limit Mg
+        sugar_limit_g:
+          type: integer
+          title: Sugar Limit G
+        fiber_target_g:
+          type: integer
+          title: Fiber Target G
+        recommended_meal_count:
+          type: integer
+          title: Recommended Meal Count
+        clinical_notes_uz:
+          type: string
+          title: Clinical Notes Uz
+        verified_by_dietitian:
+          type: boolean
+          title: Verified By Dietitian
+        review_status:
+          type: string
+          title: Review Status
+      type: object
+      required:
+      - id
+      - code
+      - title_uz
+      - summary_uz
+      - indications_uz
+      - allowed_uz
+      - avoid_uz
+      - sample_menu_uz
+      - allowed_methods
+      - banned_methods
+      - sodium_limit_mg
+      - sugar_limit_g
+      - fiber_target_g
+      - recommended_meal_count
+      - clinical_notes_uz
+      - verified_by_dietitian
+      - review_status
+      title: DietTableOut
+    DietTableRuleCreateIn:
+      properties:
+        meal_slot:
+          type: string
+          enum:
+          - breakfast
+          - lunch
+          - supper
+          - snack
+          title: Meal Slot
+        rule_type:
+          type: string
+          enum:
+          - allow
+          - limit
+          - avoid
+          title: Rule Type
+        food_name_uz:
+          type: string
+          maxLength: 160
+          minLength: 1
+          title: Food Name Uz
+        dish_id:
+          anyOf:
+          - type: integer
+            minimum: 1.0
+          - type: 'null'
+          title: Dish Id
+        ingredient_id:
+          anyOf:
+          - type: integer
+            minimum: 1.0
+          - type: 'null'
+          title: Ingredient Id
+        portion_g:
+          type: number
+          maximum: 2000.0
+          exclusiveMinimum: 0.0
+          title: Portion G
+          default: 150.0
+        portion_unit:
+          type: string
+          maxLength: 32
+          title: Portion Unit
+          default: g
+        kcal:
+          anyOf:
+          - type: number
+            maximum: 5000.0
+            minimum: 0.0
+          - type: 'null'
+          title: Kcal
+        protein_g:
+          anyOf:
+          - type: number
+            maximum: 500.0
+            minimum: 0.0
+          - type: 'null'
+          title: Protein G
+        fat_g:
+          anyOf:
+          - type: number
+            maximum: 500.0
+            minimum: 0.0
+          - type: 'null'
+          title: Fat G
+        carbs_g:
+          anyOf:
+          - type: number
+            maximum: 500.0
+            minimum: 0.0
+          - type: 'null'
+          title: Carbs G
+        cooking_method:
+          type: string
+          maxLength: 80
+          minLength: 1
+          title: Cooking Method
+          default: qaynatilgan
+        allergen_tags:
+          items:
+            type: string
+          type: array
+          title: Allergen Tags
+        reason_uz:
+          type: string
+          maxLength: 500
+          minLength: 3
+          title: Reason Uz
+        priority:
+          type: integer
+          maximum: 200.0
+          minimum: 1.0
+          title: Priority
+          default: 50
+      type: object
+      required:
+      - meal_slot
+      - rule_type
+      - food_name_uz
+      - reason_uz
+      title: DietTableRuleCreateIn
+    DietTableRuleOut:
+      properties:
+        id:
+          type: integer
+          title: Id
+        meal_slot:
+          type: string
+          title: Meal Slot
+        rule_type:
+          type: string
+          title: Rule Type
+        food_name_uz:
+          type: string
+          title: Food Name Uz
+        dish_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Dish Id
+        ingredient_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Ingredient Id
+        portion_g:
+          type: number
+          title: Portion G
+        portion_unit:
+          type: string
+          title: Portion Unit
+        kcal:
+          type: number
+          title: Kcal
+        protein_g:
+          type: number
+          title: Protein G
+        fat_g:
+          type: number
+          title: Fat G
+        carbs_g:
+          type: number
+          title: Carbs G
+        cooking_method:
+          type: string
+          title: Cooking Method
+        allergen_tags:
+          items:
+            type: string
+          type: array
+          title: Allergen Tags
+        reason_uz:
+          type: string
+          title: Reason Uz
+        priority:
+          type: integer
+          title: Priority
+      type: object
+      required:
+      - id
+      - meal_slot
+      - rule_type
+      - food_name_uz
+      - portion_g
+      - portion_unit
+      - kcal
+      - protein_g
+      - fat_g
+      - carbs_g
+      - cooking_method
+      - allergen_tags
+      - reason_uz
+      - priority
+      title: DietTableRuleOut
+    DietTableRulePatchIn:
+      properties:
+        meal_slot:
+          anyOf:
+          - type: string
+            enum:
+            - breakfast
+            - lunch
+            - supper
+            - snack
+          - type: 'null'
+          title: Meal Slot
+        rule_type:
+          anyOf:
+          - type: string
+            enum:
+            - allow
+            - limit
+            - avoid
+          - type: 'null'
+          title: Rule Type
+        food_name_uz:
+          anyOf:
+          - type: string
+            maxLength: 160
+            minLength: 1
+          - type: 'null'
+          title: Food Name Uz
+        dish_id:
+          anyOf:
+          - type: integer
+            minimum: 1.0
+          - type: 'null'
+          title: Dish Id
+        ingredient_id:
+          anyOf:
+          - type: integer
+            minimum: 1.0
+          - type: 'null'
+          title: Ingredient Id
+        portion_g:
+          anyOf:
+          - type: number
+            maximum: 2000.0
+            exclusiveMinimum: 0.0
+          - type: 'null'
+          title: Portion G
+        portion_unit:
+          anyOf:
+          - type: string
+            maxLength: 32
+          - type: 'null'
+          title: Portion Unit
+        kcal:
+          anyOf:
+          - type: number
+            maximum: 5000.0
+            minimum: 0.0
+          - type: 'null'
+          title: Kcal
+        protein_g:
+          anyOf:
+          - type: number
+            maximum: 500.0
+            minimum: 0.0
+          - type: 'null'
+          title: Protein G
+        fat_g:
+          anyOf:
+          - type: number
+            maximum: 500.0
+            minimum: 0.0
+          - type: 'null'
+          title: Fat G
+        carbs_g:
+          anyOf:
+          - type: number
+            maximum: 500.0
+            minimum: 0.0
+          - type: 'null'
+          title: Carbs G
+        cooking_method:
+          anyOf:
+          - type: string
+            maxLength: 80
+            minLength: 1
+          - type: 'null'
+          title: Cooking Method
+        allergen_tags:
+          anyOf:
+          - items:
+              type: string
+            type: array
+          - type: 'null'
+          title: Allergen Tags
+        reason_uz:
+          anyOf:
+          - type: string
+            maxLength: 500
+            minLength: 3
+          - type: 'null'
+          title: Reason Uz
+        priority:
+          anyOf:
+          - type: integer
+            maximum: 200.0
+            minimum: 1.0
+          - type: 'null'
+          title: Priority
+      type: object
+      title: DietTableRulePatchIn
+    DietTableUpdateIn:
+      properties:
+        title_uz:
+          anyOf:
+          - type: string
+            maxLength: 180
+            minLength: 2
+          - type: 'null'
+          title: Title Uz
+        summary_uz:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Summary Uz
+        indications_uz:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Indications Uz
+        allowed_uz:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Allowed Uz
+        avoid_uz:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Avoid Uz
+        sample_menu_uz:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Sample Menu Uz
+        allowed_methods:
+          anyOf:
+          - items:
+              type: string
+            type: array
+          - type: 'null'
+          title: Allowed Methods
+        banned_methods:
+          anyOf:
+          - items:
+              type: string
+            type: array
+          - type: 'null'
+          title: Banned Methods
+        sodium_limit_mg:
+          anyOf:
+          - type: integer
+            maximum: 5000.0
+            minimum: 200.0
+          - type: 'null'
+          title: Sodium Limit Mg
+        sugar_limit_g:
+          anyOf:
+          - type: integer
+            maximum: 200.0
+            minimum: 0.0
+          - type: 'null'
+          title: Sugar Limit G
+        fiber_target_g:
+          anyOf:
+          - type: integer
+            maximum: 100.0
+            minimum: 0.0
+          - type: 'null'
+          title: Fiber Target G
+        recommended_meal_count:
+          anyOf:
+          - type: integer
+            maximum: 6.0
+            minimum: 2.0
+          - type: 'null'
+          title: Recommended Meal Count
+        clinical_notes_uz:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Clinical Notes Uz
+        verified_by_dietitian:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Verified By Dietitian
+        review_status:
+          anyOf:
+          - type: string
+            enum:
+            - pending_medical_review
+            - in_review
+            - approved
+            - rejected
+          - type: 'null'
+          title: Review Status
+      type: object
+      title: DietTableUpdateIn
     DietitianOut:
       properties:
         id:
@@ -8716,9 +9435,11 @@ components:
       - FORBIDDEN_CLIENT
       - PREMIUM_REQUIRED
       - INVITE_REQUIRED
+      - ONBOARDING_INCOMPLETE
       - VALIDATION_ERROR
       - NOT_FOUND
       - CONFLICT
+      - RATE_LIMITED
       - INTERNAL_ERROR
       title: ErrorCode
       description: Machine-readable error codes returned across all API error responses.
@@ -8752,6 +9473,69 @@ components:
       - household_multiplier
       title: FamilyModeUpdateIn
       description: Update household multiplier for Family Mode portion & grocery scaling.
+    FoodCheckOut:
+      properties:
+        query:
+          type: string
+          title: Query
+        normalized_query:
+          type: string
+          title: Normalized Query
+        matched_name_uz:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Matched Name Uz
+        dish_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Dish Id
+        ingredient_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Ingredient Id
+        verdict:
+          type: string
+          enum:
+          - allowed
+          - limited
+          - forbidden
+          - unknown
+          title: Verdict
+        verdict_label_uz:
+          type: string
+          title: Verdict Label Uz
+        reasons:
+          items:
+            additionalProperties:
+              type: string
+            type: object
+          type: array
+          title: Reasons
+        safe_portion_uz:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Safe Portion Uz
+        table_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Table Id
+        verified_by_dietitian:
+          type: boolean
+          title: Verified By Dietitian
+          default: false
+      type: object
+      required:
+      - query
+      - normalized_query
+      - verdict
+      - verdict_label_uz
+      - reasons
+      title: FoodCheckOut
     FoodLogOut:
       properties:
         id:
@@ -9633,6 +10417,190 @@ components:
       - is_active
       title: KitchenSummaryOut
       description: Partner kitchen summary in Urganch marketplace.
+    KundalikItemOut:
+      properties:
+        source_rule_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Source Rule Id
+        food_name_uz:
+          type: string
+          title: Food Name Uz
+        dish_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Dish Id
+        ingredient_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Ingredient Id
+        portion_g:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Portion G
+        portion_unit:
+          type: string
+          title: Portion Unit
+          default: g
+        kcal:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Kcal
+        protein_g:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Protein G
+        fat_g:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Fat G
+        carbs_g:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Carbs G
+        cooking_method:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Cooking Method
+        reason_tag:
+          type: string
+          title: Reason Tag
+        reason_uz:
+          type: string
+          title: Reason Uz
+        severity:
+          type: string
+          enum:
+          - hard
+          - limit
+          title: Severity
+          default: limit
+        verified_by_dietitian:
+          type: boolean
+          title: Verified By Dietitian
+          default: false
+      type: object
+      required:
+      - food_name_uz
+      - reason_tag
+      - reason_uz
+      title: KundalikItemOut
+    KundalikOut:
+      properties:
+        date:
+          type: string
+          format: date
+          title: Date
+        table:
+          $ref: '#/components/schemas/DietTableOut'
+        secondary_tables:
+          items:
+            $ref: '#/components/schemas/DietTableOut'
+          type: array
+          title: Secondary Tables
+        assignment:
+          $ref: '#/components/schemas/DietAssignmentOut'
+        needs_dietitian_review:
+          type: boolean
+          title: Needs Dietitian Review
+        review_reasons:
+          items:
+            type: string
+          type: array
+          title: Review Reasons
+        assignment_reasons:
+          items:
+            type: string
+          type: array
+          title: Assignment Reasons
+        targets:
+          additionalProperties: true
+          type: object
+          title: Targets
+        today:
+          additionalProperties: true
+          type: object
+          title: Today
+        meal_slots:
+          items:
+            $ref: '#/components/schemas/KundalikSlotOut'
+          type: array
+          title: Meal Slots
+        notice_uz:
+          type: string
+          title: Notice Uz
+        verified_by_dietitian:
+          type: boolean
+          title: Verified By Dietitian
+        review_status:
+          type: string
+          title: Review Status
+      type: object
+      required:
+      - date
+      - table
+      - assignment
+      - needs_dietitian_review
+      - review_reasons
+      - assignment_reasons
+      - targets
+      - meal_slots
+      - notice_uz
+      - verified_by_dietitian
+      - review_status
+      title: KundalikOut
+    KundalikSlotOut:
+      properties:
+        key:
+          type: string
+          title: Key
+        title_uz:
+          type: string
+          title: Title Uz
+        start_time:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Start Time
+        end_time:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: End Time
+        can_eat:
+          items:
+            $ref: '#/components/schemas/KundalikItemOut'
+          type: array
+          title: Can Eat
+        limit:
+          items:
+            $ref: '#/components/schemas/KundalikItemOut'
+          type: array
+          title: Limit
+        avoid:
+          items:
+            $ref: '#/components/schemas/KundalikItemOut'
+          type: array
+          title: Avoid
+        empty_notice_uz:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Empty Notice Uz
+      type: object
+      required:
+      - key
+      - title_uz
+      title: KundalikSlotOut
     LoginIn:
       properties:
         phone_e164:
@@ -10110,6 +11078,118 @@ components:
       type: object
       title: MealSwapIn
       description: Optional preferred dish_id for swapping a single planned meal.
+    MedicalConditionCreateIn:
+      properties:
+        slug:
+          type: string
+          maxLength: 80
+          minLength: 2
+          pattern: ^[a-z0-9_]+$
+          title: Slug
+        name_uz:
+          type: string
+          maxLength: 180
+          minLength: 2
+          title: Name Uz
+        category:
+          type: string
+          maxLength: 60
+          minLength: 2
+          title: Category
+        default_diet_table_id:
+          type: integer
+          maximum: 15.0
+          minimum: 1.0
+          title: Default Diet Table Id
+        priority_weight:
+          type: integer
+          maximum: 100.0
+          minimum: 1.0
+          title: Priority Weight
+          default: 50
+        description_uz:
+          type: string
+          maxLength: 500
+          title: Description Uz
+          default: ''
+      type: object
+      required:
+      - slug
+      - name_uz
+      - category
+      - default_diet_table_id
+      title: MedicalConditionCreateIn
+    MedicalConditionOut:
+      properties:
+        id:
+          type: integer
+          title: Id
+        slug:
+          type: string
+          title: Slug
+        name_uz:
+          type: string
+          title: Name Uz
+        category:
+          type: string
+          title: Category
+        default_diet_table_id:
+          type: integer
+          title: Default Diet Table Id
+        priority_weight:
+          type: integer
+          title: Priority Weight
+        description_uz:
+          type: string
+          title: Description Uz
+          default: ''
+      type: object
+      required:
+      - id
+      - slug
+      - name_uz
+      - category
+      - default_diet_table_id
+      - priority_weight
+      title: MedicalConditionOut
+    MedicalConditionPatchIn:
+      properties:
+        name_uz:
+          anyOf:
+          - type: string
+            maxLength: 180
+            minLength: 2
+          - type: 'null'
+          title: Name Uz
+        category:
+          anyOf:
+          - type: string
+            maxLength: 60
+            minLength: 2
+          - type: 'null'
+          title: Category
+        default_diet_table_id:
+          anyOf:
+          - type: integer
+            maximum: 15.0
+            minimum: 1.0
+          - type: 'null'
+          title: Default Diet Table Id
+        priority_weight:
+          anyOf:
+          - type: integer
+            maximum: 100.0
+            minimum: 1.0
+          - type: 'null'
+          title: Priority Weight
+        description_uz:
+          anyOf:
+          - type: string
+            maxLength: 500
+          - type: 'null'
+          title: Description Uz
+      type: object
+      title: MedicalConditionPatchIn
     MenuItemCreateIn:
       properties:
         dish_id:
@@ -10386,6 +11466,59 @@ components:
       title: OTPVerifyIn
       description: Verify OTP code and optionally apply a pilot invite code for new
         registration.
+    OnboardingStatusOut:
+      properties:
+        user_id:
+          type: integer
+          title: User Id
+        completed_steps:
+          items:
+            type: string
+          type: array
+          title: Completed Steps
+        missing_steps:
+          items:
+            type: string
+          type: array
+          title: Missing Steps
+        missing_fields:
+          additionalProperties:
+            items:
+              type: string
+            type: array
+          type: object
+          title: Missing Fields
+        completed:
+          type: boolean
+          title: Completed
+        data:
+          additionalProperties: true
+          type: object
+          title: Data
+        assignment:
+          anyOf:
+          - additionalProperties: true
+            type: object
+          - type: 'null'
+          title: Assignment
+      type: object
+      required:
+      - user_id
+      - completed_steps
+      - missing_steps
+      - missing_fields
+      - completed
+      - data
+      title: OnboardingStatusOut
+    OnboardingStepIn:
+      properties:
+        data:
+          additionalProperties: true
+          type: object
+          title: Data
+      type: object
+      title: OnboardingStepIn
+      description: Step payload merged into the user's resumable onboarding profile.
     OrderItemOut:
       properties:
         id:
@@ -11209,6 +12342,19 @@ components:
           - type: integer
           - type: 'null'
           title: Delivery Zone Id
+        health_conditions:
+          items:
+            type: string
+          type: array
+          title: Health Conditions
+        medications:
+          type: string
+          title: Medications
+          default: ''
+        health_notes:
+          type: string
+          title: Health Notes
+          default: ''
         bmr_kcal:
           type: integer
           title: Bmr Kcal
@@ -11429,6 +12575,21 @@ components:
           - type: integer
           - type: 'null'
           title: Delivery Zone Id
+        health_conditions:
+          items:
+            type: string
+          type: array
+          title: Health Conditions
+        medications:
+          type: string
+          maxLength: 500
+          title: Medications
+          default: ''
+        health_notes:
+          type: string
+          maxLength: 2000
+          title: Health Notes
+          default: ''
       type: object
       required:
       - age
@@ -12080,3 +13241,9 @@ components:
       - created_at
       title: WeightLogOut
       description: Recorded weight entry.
+  securitySchemes:
+    HTTPBearer:
+      type: http
+      description: 'Bearer kirish tokeni (`Authorization: Bearer <token>`)'
+      scheme: bearer
+      bearerFormat: JWT

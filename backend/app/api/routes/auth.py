@@ -2,7 +2,7 @@ from datetime import timedelta, timezone
 import secrets
 from uuid import uuid4
 
-from fastapi import APIRouter, Depends, Header
+from fastapi import APIRouter, Depends, Header, Request
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
@@ -10,6 +10,7 @@ from app.adapters import get_otp_provider
 from app.api.deps import get_current_user, require_db_roles
 from app.core.config import Settings, get_settings
 from app.core.errors import AppError, ErrorCode, error_responses
+from app.core.rate_limit import rate_limiter
 from app.core.security import (
     AuthenticatedActor,
     SubscriptionTier,
@@ -144,16 +145,34 @@ def get_pilot_status(
 @auth_router.get(
     "/api/v1/auth/demo-accounts",
     response_model=list[DemoAccountOut],
-    summary="Demo hisoblar ro'yxati (login ekrani uchun)",
+    summary="B2C demo hisoblar ro'yxati (login ekrani uchun)",
+    responses=error_responses(403, 429),
 )
 def list_demo_accounts(
+    request: Request,
     db: Session = Depends(get_db),
     settings: Settings = Depends(get_settings),
 ) -> list[DemoAccountOut]:
-    """Return seeded demo login accounts so the client does not hardcode credentials."""
+    """Return seeded B2C demo accounts only (never admin/staff roles)."""
+    client_ip = request.client.host if request.client else "unknown"
+    rate_limiter.check(
+        f"demo_accounts:{client_ip}",
+        limit=settings.demo_accounts_rate_limit_per_minute,
+        window_seconds=60,
+    )
+    if not settings.expose_demo_accounts:
+        raise AppError(
+            ErrorCode.FORBIDDEN_ROLE,
+            "Demo hisoblar ro'yxati ushbu muhitda o'chirilgan",
+            status_code=403,
+        )
     rows = db.scalars(
         select(User)
-        .where(User.email.like("%@nutriai.uz"), User.is_active.is_(True))
+        .where(
+            User.email.like("%@nutriai.uz"),
+            User.role == UserRole.B2C.value,
+            User.is_active.is_(True),
+        )
         .order_by(User.id.asc())
     ).all()
     return [

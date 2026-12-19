@@ -25,6 +25,9 @@ class ProfileUpsertIn(BaseModel):
     budget_level: Literal["economy", "standard", "flexible"] = "standard"
     household_size: int = Field(default=1, ge=1, le=20)
     delivery_zone_id: int | None = None
+    health_conditions: list[str] = Field(default_factory=list)
+    medications: str = Field(default="", max_length=500)
+    health_notes: str = Field(default="", max_length=2000)
 
 
 class TargetOverrideIn(BaseModel):
@@ -61,6 +64,9 @@ class ProfileOut(BaseModel):
     budget_level: str
     household_size: int
     delivery_zone_id: int | None
+    health_conditions: list[str] = Field(default_factory=list)
+    medications: str = ""
+    health_notes: str = ""
 
     bmr_kcal: int
     tdee_kcal: int

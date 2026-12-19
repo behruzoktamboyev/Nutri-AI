@@ -8,7 +8,8 @@ import secrets
 import time
 from typing import Callable
 
-from fastapi import Depends, Header
+from fastapi import Depends, Security
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from app.core.config import Settings, get_settings
 from app.core.errors import AppError, ErrorCode
@@ -141,16 +142,25 @@ def decode_access_token(token: str, settings: Settings | None = None) -> Authent
         raise AppError(ErrorCode.UNAUTHORIZED, "Token ma'lumotlari yaroqsiz", status_code=401) from exc
 
 
+bearer_scheme = HTTPBearer(
+    auto_error=False,
+    bearerFormat="JWT",
+    description="Bearer kirish tokeni (`Authorization: Bearer <token>`)",
+)
+
+
 def get_current_actor(
-    authorization: str | None = Header(default=None),
+    credentials: HTTPAuthorizationCredentials | None = Security(bearer_scheme),
     settings: Settings = Depends(get_settings),
 ) -> AuthenticatedActor:
     """FastAPI dependency extracting and validating the current Bearer actor."""
-    if not authorization or not authorization.startswith("Bearer "):
+    if (
+        credentials is None
+        or credentials.scheme.lower() != "bearer"
+        or not credentials.credentials.strip()
+    ):
         raise AppError(ErrorCode.UNAUTHORIZED, "Avtorizatsiya talab qilinadi", status_code=401)
-    token = authorization.removeprefix("Bearer ").strip()
-    if not token:
-        raise AppError(ErrorCode.UNAUTHORIZED, "Avtorizatsiya talab qilinadi", status_code=401)
+    token = credentials.credentials.strip()
     return decode_access_token(token, settings=settings)
 
 
