@@ -109,6 +109,7 @@ class GroceryItem {
     this.isCountable = false,
     this.unit = 'g',
     this.checked = false,
+    this.imageUrl,
   });
 
   final String nameUz;
@@ -116,6 +117,7 @@ class GroceryItem {
   final bool isCountable;
   final String unit;
   final bool checked;
+  final String? imageUrl;
 
   GroceryItem copyWith({double? amountG, bool? checked}) {
     return GroceryItem(
@@ -124,6 +126,7 @@ class GroceryItem {
       isCountable: isCountable,
       unit: unit,
       checked: checked ?? this.checked,
+      imageUrl: imageUrl,
     );
   }
 }

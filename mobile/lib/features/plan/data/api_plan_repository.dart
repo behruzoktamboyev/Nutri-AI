@@ -209,6 +209,7 @@ class ApiPlanRepository implements PlanRepository {
         amountG: amountInBaseUnit,
         unit: unit == 'ml' ? 'ml' : 'g',
         checked: g['is_checked'] as bool? ?? false,
+        imageUrl: g['image_url'] as String?,
       );
     }).toList();
     _groceryItemIds[planId] = groceryIdMap;

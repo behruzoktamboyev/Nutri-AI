@@ -143,6 +143,8 @@
   "kundalikReviewNeeded": "Dietolog ko'rigi tavsiya etiladi",
   "kundalikIncomplete": "Onboardingni yakunlang",
   "kundalikEmptySlot": "Ushbu bo'lim bo'yicha ma'lumotlar tekshirilmoqda / to'ldirilmoqda",
+  "kundalikSuggestedTitle": "Sizga tavsiya etilgan taomlar",
+  "kundalikSuggestedHint": "Yuqoriga surib boshqa tavsiyalarni ko'ring",
   "bozor": "Bozor",
   "deliveryPageTitle": "Yetkazib berish",
   "water": "Suv",

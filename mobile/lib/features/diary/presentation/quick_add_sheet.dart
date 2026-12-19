@@ -360,6 +360,16 @@ class _QuickAddSheetState extends State<QuickAddSheet> {
             ],
           ),
           const SizedBox(height: 8),
+          Center(
+            child: MealThumbnail(
+              label: selected.nameUz,
+              imageUrl: selected.imageUrl,
+              width: 150,
+              height: 130,
+              radius: 20,
+            ),
+          ),
+          const SizedBox(height: 12),
           Card(
             child: Padding(
               padding: const EdgeInsets.all(14),
@@ -503,34 +513,21 @@ class _QuickAddSheetState extends State<QuickAddSheet> {
                           title: l10n.noDishes,
                           message: l10n.searchNoResults,
                         )
-                      : ListView.separated(
+                      : GridView.builder(
                           padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+                          gridDelegate:
+                              const SliverGridDelegateWithFixedCrossAxisCount(
+                            crossAxisCount: 2,
+                            mainAxisSpacing: 10,
+                            crossAxisSpacing: 10,
+                            mainAxisExtent: 184,
+                          ),
                           itemCount: _dishes.length,
-                          separatorBuilder: (_, __) => const SizedBox(height: 8),
                           itemBuilder: (context, index) {
                             final dish = _dishes[index];
-                            return Card(
-                              clipBehavior: Clip.antiAlias,
-                              child: ListTile(
-                                leading: CircleAvatar(
-                                  backgroundColor:
-                                      context.colors.primaryContainer,
-                                  child: Icon(
-                                    Icons.restaurant_rounded,
-                                    color: context.colors.primary,
-                                  ),
-                                ),
-                                title: Text(dish.nameUz),
-                                subtitle: Text(
-                                  '${formatGrams(dish.defaultPortionG)} · '
-                                  '${formatKcal(dish.defaultPortionKcal)} · '
-                                  'O ${formatGrams(dish.proteinGPer100g)} · '
-                                  'Y ${formatGrams(dish.fatGPer100g)} · '
-                                  'U ${formatGrams(dish.carbsGPer100g)}',
-                                ),
-                                trailing: const Icon(Icons.add_rounded),
-                                onTap: () => _selectDish(dish),
-                              ),
+                            return _DishBlockCard(
+                              dish: dish,
+                              onTap: () => _selectDish(dish),
                             );
                           },
                         ),
@@ -615,6 +612,104 @@ class _QuickAddSheetState extends State<QuickAddSheet> {
           label: Text(l10n.addToDiary),
         ),
       ],
+    );
+  }
+}
+
+class _DishBlockCard extends StatelessWidget {
+  const _DishBlockCard({required this.dish, required this.onTap});
+
+  final DishSummary dish;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  MealThumbnail(
+                    label: dish.nameUz,
+                    imageUrl: dish.imageUrl,
+                    width: 200,
+                    height: 100,
+                    radius: 0,
+                  ),
+                  Positioned(
+                    right: 6,
+                    bottom: 6,
+                    child: Container(
+                      width: 28,
+                      height: 28,
+                      decoration: const BoxDecoration(
+                        color: AppPalette.primary,
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(
+                        Icons.add_rounded,
+                        size: 17,
+                        color: AppPalette.onPrimary,
+                      ),
+                    ),
+                  ),
+                  if (dish.verifiedByDietitian)
+                    const Positioned(
+                      left: 6,
+                      top: 6,
+                      child: Icon(
+                        Icons.verified_rounded,
+                        size: 16,
+                        color: AppPalette.primary,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(9, 7, 9, 8),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    dish.nameUz,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: text.titleSmall,
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    '${formatGrams(dish.defaultPortionG)} · '
+                    '${formatKcal(dish.defaultPortionKcal)}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: text.labelSmall?.copyWith(
+                      color: AppPalette.primary,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 1),
+                  Text(
+                    'O ${formatGrams(dish.proteinGPer100g)} · '
+                    'Y ${formatGrams(dish.fatGPer100g)} · '
+                    'U ${formatGrams(dish.carbsGPer100g)}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: text.labelSmall?.copyWith(fontSize: 9),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

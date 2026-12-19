@@ -7,59 +7,17 @@ import '../../../core/utils/formatters.dart';
 import '../../../core/widgets/nutri_widgets.dart';
 import '../models/kundalik_models.dart';
 
-class KundalikGuidancePanel extends StatefulWidget {
+class KundalikGuidancePanel extends StatelessWidget {
   const KundalikGuidancePanel({
     super.key,
     required this.data,
-    required this.onCheckFood,
   });
 
   final KundalikData data;
-  final Future<FoodCheckResult> Function(String query) onCheckFood;
 
-  @override
-  State<KundalikGuidancePanel> createState() => _KundalikGuidancePanelState();
-}
-
-class _KundalikGuidancePanelState extends State<KundalikGuidancePanel> {
-  final TextEditingController _checkerController = TextEditingController();
-  bool _checking = false;
-  FoodCheckResult? _checkResult;
-  String? _checkError;
-
-  @override
-  void dispose() {
-    _checkerController.dispose();
-    super.dispose();
-  }
-
-  Future<void> _runCheck() async {
-    final query = _checkerController.text.trim();
-    if (query.isEmpty || _checking) return;
-    setState(() {
-      _checking = true;
-      _checkError = null;
-    });
-    try {
-      final result = await widget.onCheckFood(query);
-      if (!mounted) return;
-      setState(() {
-        _checkResult = result;
-        _checking = false;
-      });
-    } catch (error) {
-      if (!mounted) return;
-      setState(() {
-        _checking = false;
-        _checkError = apiErrorMessage(context, error);
-      });
-    }
-  }
-
-  void _showWhy() {
+  void _showWhy(BuildContext context) {
     final l10n = context.l10n;
     final text = Theme.of(context).textTheme;
-    final data = widget.data;
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -133,7 +91,11 @@ class _KundalikGuidancePanelState extends State<KundalikGuidancePanel> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final text = Theme.of(context).textTheme;
-    final data = widget.data;
+    final suggestions = data.suggestedMeals.isNotEmpty
+        ? data.suggestedMeals
+        : [
+            for (final slot in data.mealSlots) ...slot.canEat,
+          ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -149,7 +111,7 @@ class _KundalikGuidancePanelState extends State<KundalikGuidancePanel> {
               ),
             ),
             child: InkWell(
-              onTap: _showWhy,
+              onTap: () => _showWhy(context),
               child: Padding(
                 padding: const EdgeInsets.all(12),
                 child: Column(
@@ -271,48 +233,30 @@ class _KundalikGuidancePanelState extends State<KundalikGuidancePanel> {
             ),
           ),
         ],
-        const SizedBox(height: 14),
-        Text(l10n.kundalikFoodChecker, style: text.titleSmall),
-        const SizedBox(height: 8),
-        Row(
-          children: [
-            Expanded(
-              child: TextField(
-                controller: _checkerController,
-                textInputAction: TextInputAction.search,
-                onSubmitted: (_) => _runCheck(),
-                decoration: InputDecoration(
-                  hintText: l10n.kundalikFoodCheckerHint,
-                  prefixIcon: const Icon(Icons.search_rounded),
+        if (suggestions.isNotEmpty) ...[
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  l10n.kundalikSuggestedTitle,
+                  style: text.titleSmall,
                 ),
               ),
-            ),
-            const SizedBox(width: 8),
-            IconButton.filled(
-              tooltip: l10n.kundalikCheck,
-              onPressed: _checking ? null : _runCheck,
-              icon: _checking
-                  ? const SizedBox(
-                      width: 16,
-                      height: 16,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Icon(Icons.fact_check_outlined),
-            ),
-          ],
-        ),
-        if (_checkError != null) ...[
-          const SizedBox(height: 8),
-          InlineErrorBanner(message: _checkError!),
+              Icon(
+                Icons.swipe_vertical_rounded,
+                size: 17,
+                color: AppPalette.onSurfaceMuted,
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          _SuggestedMealsDeck(items: suggestions),
         ],
-        if (_checkResult != null) ...[
-          const SizedBox(height: 8),
-          _FoodVerdictCard(result: _checkResult!),
-        ],
-        const SizedBox(height: 14),
+        const SizedBox(height: 12),
         ...data.mealSlots.map(
           (slot) => Padding(
-            padding: const EdgeInsets.only(bottom: 10),
+            padding: const EdgeInsets.only(bottom: 8),
             child: _MealSlotCard(slot: slot),
           ),
         ),
@@ -395,6 +339,146 @@ class _FoodVerdictCard extends StatelessWidget {
   }
 }
 
+class _SuggestedMealsDeck extends StatelessWidget {
+  const _SuggestedMealsDeck({required this.items});
+
+  final List<KundalikItem> items;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: 208,
+      child: ListView.separated(
+        physics: const BouncingScrollPhysics(
+          parent: AlwaysScrollableScrollPhysics(),
+        ),
+        padding: const EdgeInsets.only(bottom: 4),
+        itemCount: items.length,
+        separatorBuilder: (_, __) => const SizedBox(height: 10),
+        itemBuilder: (context, index) => SizedBox(
+          height: 158,
+          child: _SuggestedMealCard(item: items[index]),
+        ),
+      ),
+    );
+  }
+}
+
+class _SuggestedMealCard extends StatelessWidget {
+  const _SuggestedMealCard({required this.item});
+
+  final KundalikItem item;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final stats = <String>[
+      if (item.portionG != null && item.portionG! > 0)
+        formatGrams(item.portionG!),
+      if (item.kcal != null && item.kcal! > 0) formatKcal(item.kcal!),
+    ];
+    return Card(
+      color: AppPalette.surface,
+      clipBehavior: Clip.antiAlias,
+      child: Padding(
+        padding: const EdgeInsets.all(10),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            MealThumbnail(
+              label: item.foodNameUz,
+              imageUrl: item.imageUrl,
+              width: 112,
+              height: 138,
+              radius: 14,
+            ),
+            const SizedBox(width: 11),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    item.foodNameUz,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: text.titleSmall,
+                  ),
+                  const SizedBox(height: 4),
+                  if (stats.isNotEmpty)
+                    Text(
+                      stats.join(' · '),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: text.labelSmall?.copyWith(
+                        color: AppPalette.primary,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  if (item.proteinG != null ||
+                      item.fatG != null ||
+                      item.carbsG != null) ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      'O ${formatGrams(item.proteinG ?? 0)} · '
+                      'Y ${formatGrams(item.fatG ?? 0)} · '
+                      'U ${formatGrams(item.carbsG ?? 0)}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: text.labelSmall?.copyWith(fontSize: 10),
+                    ),
+                  ],
+                  const SizedBox(height: 5),
+                  Expanded(
+                    child: Text(
+                      item.reasonUz,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: text.labelSmall?.copyWith(
+                        color: AppPalette.onSurfaceMuted,
+                        height: 1.25,
+                      ),
+                    ),
+                  ),
+                  Row(
+                    children: [
+                      if (item.cookingMethod != null &&
+                          item.cookingMethod!.isNotEmpty)
+                        Flexible(
+                          child: Text(
+                            item.cookingMethod!,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: text.labelSmall?.copyWith(
+                              color: AppPalette.secondary,
+                            ),
+                          ),
+                        ),
+                      const Spacer(),
+                      Container(
+                        width: 26,
+                        height: 26,
+                        decoration: const BoxDecoration(
+                          color: AppPalette.primary,
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(
+                          Icons.add_rounded,
+                          size: 16,
+                          color: AppPalette.onPrimary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class _MealSlotCard extends StatelessWidget {
   const _MealSlotCard({required this.slot});
 
@@ -472,22 +556,6 @@ class _MealSlotCard extends StatelessWidget {
               color: AppPalette.secondary,
             ),
             ...slot.canEat.map((item) => _FoodRow(item: item)),
-          ],
-          if (slot.limit.isNotEmpty) ...[
-            const SizedBox(height: 8),
-            _SectionLabel(
-              title: l10n.kundalikLimit,
-              color: AppPalette.warning,
-            ),
-            ...slot.limit.map((item) => _FoodRow(item: item)),
-          ],
-          if (slot.avoid.isNotEmpty) ...[
-            const SizedBox(height: 8),
-            _SectionLabel(
-              title: l10n.kundalikAvoid,
-              color: AppPalette.error,
-            ),
-            ...slot.avoid.map((item) => _FoodRow(item: item)),
           ],
         ],
       ),

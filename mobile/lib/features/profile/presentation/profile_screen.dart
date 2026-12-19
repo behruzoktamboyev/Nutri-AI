@@ -552,66 +552,77 @@ class _SubscriptionCard extends StatelessWidget {
     if (isPremium) {
       return Card(
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
-          child: Row(
+          padding: const EdgeInsets.fromLTRB(12, 10, 12, 6),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Container(
-                width: 34,
-                height: 34,
-                decoration: BoxDecoration(
-                  color: context.colors.primaryContainer,
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(
-                  Icons.workspace_premium_outlined,
-                  size: 18,
-                  color: context.colors.primary,
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
+              Row(
+                children: [
+                  Container(
+                    width: 32,
+                    height: 32,
+                    decoration: BoxDecoration(
+                      color: context.colors.primaryContainer,
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(
+                      Icons.workspace_premium_outlined,
+                      size: 17,
+                      color: context.colors.primary,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Flexible(
-                          child: Text(
-                            l10n.premiumActive,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: text.titleSmall,
-                          ),
+                        Row(
+                          children: [
+                            Flexible(
+                              child: Text(
+                                l10n.premiumActive,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: text.titleSmall,
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            AppPill(
+                              label: l10n.premium,
+                              background: context.colors.primaryContainer,
+                              foreground: context.colors.primary,
+                              icon: Icons.verified_rounded,
+                            ),
+                          ],
                         ),
-                        const SizedBox(width: 6),
-                        AppPill(
-                          label: l10n.premium,
-                          background: context.colors.primaryContainer,
-                          foreground: context.colors.primary,
-                          icon: Icons.verified_rounded,
+                        const SizedBox(height: 2),
+                        Text(
+                          '${l10n.renewsOn(renewDate)} · $premiumPriceLabel',
+                          style: text.labelSmall,
                         ),
                       ],
                     ),
-                    const SizedBox(height: 2),
-                    Text(
-                      '${l10n.renewsOn(renewDate)} · $premiumPriceLabel',
-                      style: text.labelSmall,
-                    ),
-                  ],
-                ),
+                  ),
+                ],
               ),
-              TextButton(
-                onPressed: onCancel,
-                style: TextButton.styleFrom(
-                  foregroundColor: context.nutri.muted,
-                  visualDensity: VisualDensity.compact,
-                  padding: const EdgeInsets.symmetric(horizontal: 8),
-                  minimumSize: const Size(0, 30),
-                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                ),
-                child: Text(
-                  l10n.cancelSubscription,
-                  style: text.labelSmall,
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton(
+                  onPressed: onCancel,
+                  style: TextButton.styleFrom(
+                    foregroundColor: context.nutri.muted,
+                    visualDensity: VisualDensity.compact,
+                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                    minimumSize: const Size(0, 24),
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
+                  child: Text(
+                    l10n.cancelSubscription,
+                    style: text.labelSmall?.copyWith(
+                      color: context.nutri.muted,
+                      decoration: TextDecoration.underline,
+                    ),
+                  ),
                 ),
               ),
             ],

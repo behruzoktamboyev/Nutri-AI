@@ -95,92 +95,193 @@ class _GroceryListScreenState extends State<GroceryListScreen> {
                     children: [
                       Card(
                         child: Padding(
-                          padding: const EdgeInsets.all(14),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
+                          padding: const EdgeInsets.all(12),
+                          child: Row(
                             children: [
-                              Row(
-                                children: [
-                                  Expanded(
-                                    child: Text(
-                                      l10n.groceriesProgress(checked, total),
+                              SizedBox(
+                                width: 58,
+                                height: 58,
+                                child: Stack(
+                                  alignment: Alignment.center,
+                                  children: [
+                                    SizedBox.expand(
+                                      child: CircularProgressIndicator(
+                                        value: 1,
+                                        strokeWidth: 6,
+                                        color:
+                                            context.colors.surfaceVariant,
+                                      ),
+                                    ),
+                                    SizedBox.expand(
+                                      child: CircularProgressIndicator(
+                                        value: progress,
+                                        strokeWidth: 6,
+                                        strokeCap: StrokeCap.round,
+                                        color: context.colors.primary,
+                                        backgroundColor: Colors.transparent,
+                                      ),
+                                    ),
+                                    Text(
+                                      '$checked/$total',
+                                      style: text.labelSmall?.copyWith(
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      l10n.groceriesTitle,
                                       style: text.titleSmall,
                                     ),
-                                  ),
-                                  IconButton.filledTonal(
-                                    tooltip: l10n.remove,
-                                    onPressed: _busy || family <= 1
-                                        ? null
-                                        : () => _changeFamily(family - 1),
-                                    icon: const Icon(Icons.remove_rounded),
-                                  ),
-                                  Padding(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 10,
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      l10n.groceriesProgress(checked, total),
+                                      style: text.labelSmall,
                                     ),
-                                    child: Text(
-                                      l10n.familyMultiplier(family),
-                                      style: text.labelLarge,
-                                    ),
-                                  ),
-                                  IconButton.filledTonal(
-                                    tooltip: l10n.add,
-                                    onPressed: _busy || family >= 10
-                                        ? null
-                                        : () => _changeFamily(family + 1),
-                                    icon: const Icon(Icons.add_rounded),
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 10),
-                              ClipRRect(
-                                borderRadius: BorderRadius.circular(999),
-                                child: LinearProgressIndicator(
-                                  value: progress,
-                                  minHeight: 8,
-                                  backgroundColor:
-                                      context.colors.surfaceContainerHighest,
+                                  ],
                                 ),
+                              ),
+                              IconButton.filledTonal(
+                                tooltip: l10n.remove,
+                                visualDensity: VisualDensity.compact,
+                                onPressed: _busy || family <= 1
+                                    ? null
+                                    : () => _changeFamily(family - 1),
+                                icon: const Icon(Icons.remove_rounded, size: 18),
+                              ),
+                              Padding(
+                                padding:
+                                    const EdgeInsets.symmetric(horizontal: 6),
+                                child: Text(
+                                  l10n.familyMultiplier(family),
+                                  style: text.labelMedium,
+                                ),
+                              ),
+                              IconButton.filledTonal(
+                                tooltip: l10n.add,
+                                visualDensity: VisualDensity.compact,
+                                onPressed: _busy || family >= 10
+                                    ? null
+                                    : () => _changeFamily(family + 1),
+                                icon: const Icon(Icons.add_rounded, size: 18),
                               ),
                             ],
                           ),
                         ),
                       ),
                       const SizedBox(height: 12),
-                      ...items.map((item) {
-                        final scaled = item.amountG * family;
-                        final amount = item.unit == 'ml'
-                            ? formatGroceryMl(scaled)
-                            : formatGroceryAmount(scaled);
-                        return Padding(
-                          padding: const EdgeInsets.only(bottom: 8),
-                          child: Card(
-                            child: CheckboxListTile(
-                              value: item.checked,
-                              onChanged: _busy ? null : (_) => _toggle(item),
-                              title: Text(
-                                item.nameUz,
-                                style: text.bodyLarge?.copyWith(
-                                  decoration: item.checked
-                                      ? TextDecoration.lineThrough
-                                      : null,
-                                  color: item.checked
-                                      ? context.nutri.muted
-                                      : context.colors.onSurface,
-                                ),
-                              ),
-                              subtitle: Text(amount, style: text.bodySmall),
-                              secondary: Icon(
-                                Icons.shopping_basket_outlined,
-                                color: context.colors.primary,
-                              ),
-                            ),
-                          ),
-                        );
-                      }),
+                      GridView.builder(
+                        shrinkWrap: true,
+                        physics: const NeverScrollableScrollPhysics(),
+                        gridDelegate:
+                            const SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: 2,
+                          mainAxisSpacing: 10,
+                          crossAxisSpacing: 10,
+                          mainAxisExtent: 128,
+                        ),
+                        itemCount: items.length,
+                        itemBuilder: (context, index) {
+                          final item = items[index];
+                          final scaled = item.amountG * family;
+                          final amount = item.unit == 'ml'
+                              ? formatGroceryMl(scaled)
+                              : formatGroceryAmount(scaled);
+                          return _GroceryBlockCard(
+                            item: item,
+                            amount: amount,
+                            busy: _busy,
+                            onTap: () => _toggle(item),
+                          );
+                        },
+                      ),
                     ],
                   ),
                 ),
+    );
+  }
+}
+
+class _GroceryBlockCard extends StatelessWidget {
+  const _GroceryBlockCard({
+    required this.item,
+    required this.amount,
+    required this.busy,
+    required this.onTap,
+  });
+
+  final GroceryItem item;
+  final String amount;
+  final bool busy;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final checked = item.checked;
+    return Card(
+      color: checked ? AppPalette.surfaceVariant : AppPalette.surface,
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: busy ? null : onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(9),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  MealThumbnail(
+                    label: item.nameUz,
+                    imageUrl: item.imageUrl,
+                    width: 42,
+                    height: 42,
+                    radius: 11,
+                    icon: Icons.shopping_basket_outlined,
+                  ),
+                  const Spacer(),
+                  Icon(
+                    checked
+                        ? Icons.check_circle_rounded
+                        : Icons.check_box_outline_blank_rounded,
+                    color: checked
+                        ? AppPalette.secondary
+                        : AppPalette.onSurfaceMuted,
+                    size: 20,
+                  ),
+                ],
+              ),
+              const SizedBox(height: 7),
+              Text(
+                item.nameUz,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: text.labelLarge?.copyWith(
+                  height: 1.15,
+                  decoration: checked ? TextDecoration.lineThrough : null,
+                  color: checked
+                      ? AppPalette.onSurfaceMuted
+                      : AppPalette.onSurface,
+                ),
+              ),
+              const Spacer(),
+              Text(
+                amount,
+                style: text.labelSmall?.copyWith(
+                  color: checked ? AppPalette.onSurfaceMuted : AppPalette.primary,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

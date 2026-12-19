@@ -10,6 +10,11 @@ Template:
 - Notes / Requests: ...
 -->
 
+## 2026-12-19 — Meal blocks with images, Kundalik suggestions, tracker layout
+- Screens / Flows: meal picker (`Taom qo'shish`) now 2-column block/grid tiles with backend `image_url` thumbnails + fallback; selected dish view image banner; `Xarid ro'yxati` switched to circular progress header + 2-column grocery blocks with thumbnails/checkbox; Kundalik adds vertically scrollable suggested-meal deck (`suggested_meals[]` or derived allowed items with image/macros/reason), removes Cheklangan/Taqiqlanadi sections and food checker verdict UI; tracker card rebalanced with large centered kcal ring and 3 smaller macro rings below; Premium cancel action moved to subtle right-aligned text link.
+- API fields used: `DishSummary.imageUrl` (`image_url`), optional `KundalikData.suggested_meals[]` and `image_url` on Kundalik items, optional `GroceryItem.imageUrl`; graceful fallback when null. Backend seed still returns null image URLs — Behruz must populate them.
+- Notes / Requests: release APK rebuilt; phone USB disconnected before install.
+
 ## 2026-12-19 — Visual overhaul + screenshot UI fixes + timeout
 - Screens / Flows: refreshed theme/palette (forest/emerald/mint/warm surface with citrus accents, elevated cards, richer hero); Dietitians cards compact with horizontal price chip; Delivery search/sort toolbar fixed, compact kitchen/menu cards; Plan generator sheet removed (direct parhez-stol based generation), meals grouped into Breakfast/Lunch/Supper/Snacks vertical blocks with compact rows; Profile shows single Premium badge when premium and compact subscription with subtle cancel; Kundalik summary moved above guidance with circular progress rings and compact collapsible meal-slot rows; Home hero gradient, compact macro percentages, AI card + compact water/weight/streak stats filling whitespace.
 - API fields used: existing endpoints unchanged; mobile `ApiClient` timeout increased `25s → 45s` to match backend AI timeout with buffer.

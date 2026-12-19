@@ -454,6 +454,13 @@ class AppLocalizationsUz extends AppLocalizations {
       'Ushbu bo\'lim bo\'yicha ma\'lumotlar tekshirilmoqda / to\'ldirilmoqda';
 
   @override
+  String get kundalikSuggestedTitle => 'Sizga tavsiya etilgan taomlar';
+
+  @override
+  String get kundalikSuggestedHint =>
+      'Yuqoriga surib boshqa tavsiyalarni ko\'ring';
+
+  @override
   String get bozor => 'Bozor';
 
   @override

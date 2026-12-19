@@ -56,6 +56,7 @@ class KundalikItem {
     this.fatG,
     this.carbsG,
     this.cookingMethod,
+    this.imageUrl,
   });
 
   factory KundalikItem.fromJson(Map<String, dynamic> json) {
@@ -63,6 +64,7 @@ class KundalikItem {
       sourceRuleId: (json['source_rule_id'] as num?)?.toInt(),
       foodNameUz: json['food_name_uz'] as String? ?? '',
       dishId: (json['dish_id'] as num?)?.toInt(),
+      imageUrl: json['image_url'] as String?,
       portionG: (json['portion_g'] as num?)?.toDouble(),
       portionUnit: json['portion_unit'] as String? ?? 'g',
       kcal: (json['kcal'] as num?)?.toDouble(),
@@ -87,6 +89,7 @@ class KundalikItem {
   final double? fatG;
   final double? carbsG;
   final String? cookingMethod;
+  final String? imageUrl;
   final String reasonTag;
   final String reasonUz;
   final String severity;
@@ -153,12 +156,29 @@ class KundalikData {
     required this.noticeUz,
     required this.verifiedByDietitian,
     required this.reviewStatus,
+    this.suggestedMeals = const [],
     this.reviewedByDietitian = false,
   });
 
   factory KundalikData.fromJson(Map<String, dynamic> json) {
     final assignment = json['assignment'] as Map<String, dynamic>? ?? const {};
     final targets = json['targets'] as Map<String, dynamic>? ?? const {};
+    final slots = (json['meal_slots'] as List? ?? const [])
+        .whereType<Map<String, dynamic>>()
+        .map(KundalikSlot.fromJson)
+        .toList();
+    List<KundalikItem> suggested = (json['suggested_meals'] as List? ?? const [])
+        .whereType<Map<String, dynamic>>()
+        .map(KundalikItem.fromJson)
+        .toList();
+    if (suggested.isEmpty) {
+      final seen = <String>{};
+      for (final slot in slots) {
+        for (final item in slot.canEat) {
+          if (seen.add(item.foodNameUz)) suggested.add(item);
+        }
+      }
+    }
     return KundalikData(
       table: KundalikTableInfo.fromJson(
         json['table'] as Map<String, dynamic>? ?? const {},
@@ -177,13 +197,11 @@ class KundalikData {
       today: Map<String, dynamic>.from(
         json['today'] as Map<String, dynamic>? ?? const {},
       ),
-      mealSlots: (json['meal_slots'] as List? ?? const [])
-          .whereType<Map<String, dynamic>>()
-          .map(KundalikSlot.fromJson)
-          .toList(),
+      mealSlots: slots,
       noticeUz: json['notice_uz'] as String? ?? '',
       verifiedByDietitian: json['verified_by_dietitian'] as bool? ?? false,
       reviewStatus: json['review_status'] as String? ?? 'pending_medical_review',
+      suggestedMeals: suggested,
       reviewedByDietitian: assignment['reviewed_by_dietitian'] as bool? ?? false,
     );
   }
@@ -199,6 +217,7 @@ class KundalikData {
   final String noticeUz;
   final bool verifiedByDietitian;
   final String reviewStatus;
+  final List<KundalikItem> suggestedMeals;
   final bool reviewedByDietitian;
 }
 

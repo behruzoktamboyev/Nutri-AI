@@ -41,6 +41,65 @@ class NutriLogo extends StatelessWidget {
   }
 }
 
+class MealThumbnail extends StatelessWidget {
+  const MealThumbnail({
+    super.key,
+    required this.label,
+    this.imageUrl,
+    this.width = 64,
+    this.height = 64,
+    this.radius = 14,
+    this.icon = Icons.restaurant_rounded,
+  });
+
+  final String label;
+  final String? imageUrl;
+  final double width;
+  final double height;
+  final double radius;
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) {
+    final fallback = Container(
+      width: width,
+      height: height,
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [AppPalette.accentContainer, AppPalette.primaryContainer],
+        ),
+      ),
+      alignment: Alignment.center,
+      child: Icon(
+        icon,
+        size: width * 0.36,
+        color: AppPalette.primary,
+        semanticLabel: label,
+      ),
+    );
+    final url = imageUrl?.trim();
+    final content = (url == null || url.isEmpty)
+        ? fallback
+        : Image.network(
+            url,
+            width: width,
+            height: height,
+            fit: BoxFit.cover,
+            errorBuilder: (_, __, ___) => fallback,
+            loadingBuilder: (context, child, progress) {
+              if (progress == null) return child;
+              return fallback;
+            },
+          );
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(radius),
+      child: SizedBox(width: width, height: height, child: content),
+    );
+  }
+}
+
 class SectionHeader extends StatelessWidget {
   const SectionHeader({
     super.key,

@@ -946,6 +946,18 @@ abstract class AppLocalizations {
   /// **'Ushbu bo\'lim bo\'yicha ma\'lumotlar tekshirilmoqda / to\'ldirilmoqda'**
   String get kundalikEmptySlot;
 
+  /// No description provided for @kundalikSuggestedTitle.
+  ///
+  /// In uz, this message translates to:
+  /// **'Sizga tavsiya etilgan taomlar'**
+  String get kundalikSuggestedTitle;
+
+  /// No description provided for @kundalikSuggestedHint.
+  ///
+  /// In uz, this message translates to:
+  /// **'Yuqoriga surib boshqa tavsiyalarni ko\'ring'**
+  String get kundalikSuggestedHint;
+
   /// No description provided for @bozor.
   ///
   /// In uz, this message translates to:

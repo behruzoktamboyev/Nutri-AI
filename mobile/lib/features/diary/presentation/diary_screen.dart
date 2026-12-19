@@ -82,13 +82,6 @@ class _DiaryScreenState extends State<DiaryScreen> {
     }
   }
 
-  Future<FoodCheckResult> _checkFood(String query) {
-    return AppScope.read(context)
-        .dependencies
-        .kundalikRepository
-        .checkFood(query);
-  }
-
   Future<void> _pickDate() async {
     final today = dateOnly(DateTime.now());
     final picked = await showDatePicker(
@@ -412,10 +405,7 @@ class _DiaryScreenState extends State<DiaryScreen> {
                       ),
                       const SizedBox(height: 12),
                       if (_kundalik != null) ...[
-                        KundalikGuidancePanel(
-                          data: _kundalik!,
-                          onCheckFood: _checkFood,
-                        ),
+                        KundalikGuidancePanel(data: _kundalik!),
                         const SizedBox(height: 12),
                       ] else if (_onboardingIncomplete) ...[
                         Card(
@@ -509,44 +499,44 @@ class _DiaryScreenState extends State<DiaryScreen> {
         targetKcal <= 0 ? 0.0 : (consumed / targetKcal).clamp(0.0, 1.0);
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Row(
+        padding: const EdgeInsets.fromLTRB(12, 14, 12, 12),
+        child: Column(
           children: [
             _RingStat(
               progress: kcalProgress,
-              size: 78,
-              color: remaining >= 0 ? context.colors.primary : context.nutri.warning,
+              size: 138,
+              strokeWidth: 10,
+              color: remaining >= 0
+                  ? context.colors.primary
+                  : context.nutri.warning,
               centerTop: formatInt(consumed),
-              centerBottom: '/ ${formatInt(targetKcal)}',
+              centerBottom: '/ ${formatInt(targetKcal)} kcal',
               label: remaining >= 0
                   ? l10n.remainingShort(formatInt(remaining))
                   : l10n.overKcal(formatInt(remaining.abs())),
             ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  _MacroRingStat(
-                    label: l10n.protein,
-                    value: diary.consumedProtein,
-                    target: targetProtein,
-                    color: context.colors.secondary,
-                  ),
-                  _MacroRingStat(
-                    label: l10n.fat,
-                    value: diary.consumedFat,
-                    target: targetFat,
-                    color: context.nutri.fat,
-                  ),
-                  _MacroRingStat(
-                    label: l10n.carbs,
-                    value: diary.consumedCarbs,
-                    target: targetCarbs,
-                    color: AppPalette.accent,
-                  ),
-                ],
-              ),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                _MacroRingStat(
+                  label: l10n.protein,
+                  value: diary.consumedProtein,
+                  target: targetProtein,
+                  color: context.colors.secondary,
+                ),
+                _MacroRingStat(
+                  label: l10n.fat,
+                  value: diary.consumedFat,
+                  target: targetFat,
+                  color: context.nutri.fat,
+                ),
+                _MacroRingStat(
+                  label: l10n.carbs,
+                  value: diary.consumedCarbs,
+                  target: targetCarbs,
+                  color: AppPalette.accent,
+                ),
+              ],
             ),
           ],
         ),
@@ -703,6 +693,7 @@ class _RingStat extends StatelessWidget {
     required this.centerTop,
     required this.centerBottom,
     required this.label,
+    this.strokeWidth = 7,
   });
 
   final double progress;
@@ -711,6 +702,7 @@ class _RingStat extends StatelessWidget {
   final String centerTop;
   final String centerBottom;
   final String label;
+  final double strokeWidth;
 
   @override
   Widget build(BuildContext context) {
@@ -727,14 +719,14 @@ class _RingStat extends StatelessWidget {
               SizedBox.expand(
                 child: CircularProgressIndicator(
                   value: 1,
-                  strokeWidth: 7,
+                  strokeWidth: strokeWidth,
                   color: AppPalette.surfaceVariant,
                 ),
               ),
               SizedBox.expand(
                 child: CircularProgressIndicator(
                   value: progress.clamp(0.0, 1.0),
-                  strokeWidth: 7,
+                  strokeWidth: strokeWidth,
                   strokeCap: StrokeCap.round,
                   color: color,
                   backgroundColor: Colors.transparent,
@@ -745,20 +737,32 @@ class _RingStat extends StatelessWidget {
                 children: [
                   Text(
                     centerTop,
-                    style: text.titleSmall?.copyWith(
+                    style: text.titleLarge?.copyWith(
+                      fontSize: size >= 100 ? 26 : 14,
                       fontWeight: FontWeight.w800,
                       height: 1,
                     ),
                   ),
-                  const SizedBox(height: 1),
-                  Text(centerBottom, style: text.labelSmall?.copyWith(fontSize: 9)),
+                  const SizedBox(height: 2),
+                  Text(
+                    centerBottom,
+                    style: text.labelSmall?.copyWith(
+                      fontSize: size >= 100 ? 11 : 9,
+                    ),
+                  ),
                 ],
               ),
             ],
           ),
         ),
-        const SizedBox(height: 4),
-        Text(label, style: text.labelSmall?.copyWith(fontSize: 10)),
+        const SizedBox(height: 5),
+        Text(
+          label,
+          style: text.labelMedium?.copyWith(
+            fontSize: size >= 100 ? 11 : 10,
+            color: AppPalette.onSurfaceMuted,
+          ),
+        ),
       ],
     );
   }
@@ -786,22 +790,22 @@ class _MacroRingStat extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           SizedBox(
-            width: 42,
-            height: 42,
+            width: 52,
+            height: 52,
             child: Stack(
               alignment: Alignment.center,
               children: [
                 SizedBox.expand(
                   child: CircularProgressIndicator(
                     value: 1,
-                    strokeWidth: 5,
+                    strokeWidth: 6,
                     color: AppPalette.surfaceVariant,
                   ),
                 ),
                 SizedBox.expand(
                   child: CircularProgressIndicator(
                     value: progress,
-                    strokeWidth: 5,
+                    strokeWidth: 6,
                     strokeCap: StrokeCap.round,
                     color: color,
                     backgroundColor: Colors.transparent,
