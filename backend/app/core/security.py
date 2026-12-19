@@ -1,10 +1,11 @@
 import base64
+from dataclasses import dataclass
+from enum import Enum
 import hashlib
 import hmac
 import json
+import secrets
 import time
-from dataclasses import dataclass
-from enum import Enum
 from typing import Callable
 
 from fastapi import Depends, Header
@@ -38,6 +39,34 @@ class AuthenticatedActor:
     role: UserRole
     subscription_tier: SubscriptionTier = SubscriptionTier.FREE
     is_active: bool = True
+    jti: str | None = None
+
+
+def hash_secret_value(raw_value: str) -> str:
+    """Hash a password or OTP code with PBKDF2-HMAC-SHA256 and a random salt."""
+    salt = secrets.token_hex(16)
+    digest = hashlib.pbkdf2_hmac(
+        "sha256",
+        raw_value.encode("utf-8"),
+        salt.encode("ascii"),
+        120_000,
+    )
+    return f"pbkdf2_sha256${salt}${digest.hex()}"
+
+
+def verify_secret_value(raw_value: str, stored_hash: str) -> bool:
+    """Verify a password or OTP code against a PBKDF2-HMAC-SHA256 hash."""
+    parts = stored_hash.split("$")
+    if len(parts) != 3 or parts[0] != "pbkdf2_sha256":
+        return False
+    _, salt, expected_hex = parts
+    digest = hashlib.pbkdf2_hmac(
+        "sha256",
+        raw_value.encode("utf-8"),
+        salt.encode("ascii"),
+        120_000,
+    )
+    return hmac.compare_digest(digest.hex(), expected_hex)
 
 
 def _b64url_encode(data: bytes) -> str:
@@ -59,17 +88,16 @@ def create_access_token(
     ttl = ttl_minutes if ttl_minutes is not None else cfg.access_token_ttl_minutes
     now = int(time.time())
     header = _b64url_encode(json.dumps({"alg": "HS256", "typ": "JWT"}).encode("utf-8"))
-    payload = _b64url_encode(
-        json.dumps(
-            {
-                "sub": str(actor.user_id),
-                "role": actor.role.value,
-                "tier": actor.subscription_tier.value,
-                "iat": now,
-                "exp": now + ttl * 60,
-            }
-        ).encode("utf-8")
-    )
+    payload_dict: dict[str, object] = {
+        "sub": str(actor.user_id),
+        "role": actor.role.value,
+        "tier": actor.subscription_tier.value,
+        "iat": now,
+        "exp": now + ttl * 60,
+    }
+    if actor.jti:
+        payload_dict["jti"] = actor.jti
+    payload = _b64url_encode(json.dumps(payload_dict).encode("utf-8"))
     signing_input = f"{header}.{payload}".encode("ascii")
     sig = hmac.new(cfg.auth_secret.encode("utf-8"), signing_input, hashlib.sha256).digest()
     return f"{header}.{payload}.{_b64url_encode(sig)}"
@@ -105,6 +133,7 @@ def decode_access_token(token: str, settings: Settings | None = None) -> Authent
             user_id=int(payload["sub"]),
             role=UserRole(payload["role"]),
             subscription_tier=SubscriptionTier(payload.get("tier", SubscriptionTier.FREE.value)),
+            jti=payload.get("jti"),
         )
     except AppError:
         raise

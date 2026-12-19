@@ -4,24 +4,29 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.api.routes.auth import auth_router
+from app.api.routes.dishes import dishes_router
+from app.api.routes.profile import profile_router
 from app.api.routes.system import system_router
 from app.core.config import Settings, get_settings
 from app.core.errors import register_exception_handlers
 from app.db.base import Base
 from app.db.models import seed_platform_defaults
+from app.db.seed_data import seed_uzbek_catalog_and_demo_users
 from app.db.session import SessionLocal, engine
 
 
 def init_database(settings: Settings) -> None:
-    """Create database tables and seed default Urganch zones & platform settings."""
+    """Create database tables and seed Urganch zones, 48 Uzbek dishes, invites, and demo users."""
     Base.metadata.create_all(bind=engine)
     with SessionLocal() as db:
         seed_platform_defaults(db, settings)
+        seed_uzbek_catalog_and_demo_users(db)
 
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
-    """Initialize database schema and baseline defaults on startup."""
+    """Initialize database schema and baseline seed data on startup."""
     init_database(get_settings())
     yield
 
@@ -50,6 +55,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     register_exception_handlers(app)
     app.include_router(system_router)
+    app.include_router(auth_router)
+    app.include_router(profile_router)
+    app.include_router(dishes_router)
     return app
 
 

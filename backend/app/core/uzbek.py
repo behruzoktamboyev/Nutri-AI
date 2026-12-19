@@ -14,6 +14,7 @@ APOSTROPHE_VARIANTS = (
 _APOSTROPHE_PATTERN = re.compile("[" + "".join(re.escape(c) for c in APOSTROPHE_VARIANTS) + "]")
 _WHITESPACE_PATTERN = re.compile(r"\s+")
 _PUNCT_PATTERN = re.compile(r"[^\w\s]", flags=re.UNICODE)
+_UZ_PHONE_DIGITS_PATTERN = re.compile(r"^998\d{9}$")
 
 # Canonical Uzbek dish synonym groups (normalized keys without apostrophes)
 UZBEK_SYNONYM_GROUPS: tuple[frozenset[str], ...] = (
@@ -58,3 +59,15 @@ def expand_uzbek_search_terms(query: str) -> list[str]:
             if candidate not in variants:
                 variants.append(candidate)
     return variants
+
+
+def normalize_uzbek_phone(raw_phone: str) -> str:
+    """Normalize an Uzbekistan phone number to E.164 format (+998XXXXXXXXX)."""
+    digits = re.sub(r"\D", "", raw_phone.strip())
+    if len(digits) == 9:
+        digits = f"998{digits}"
+    if not _UZ_PHONE_DIGITS_PATTERN.match(digits):
+        raise ValueError(
+            "Telefon raqami O'zbekiston formatida bo'lishi kerak (masalan: +998901234567)"
+        )
+    return f"+{digits}"
