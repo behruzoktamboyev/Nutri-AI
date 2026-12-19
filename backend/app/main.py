@@ -1,0 +1,88 @@
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+
+from app.api.routes.admin import admin_router
+from app.api.routes.auth import auth_router
+from app.api.routes.b2b import b2b_router
+from app.api.routes.dietitian import dietitian_router
+from app.api.routes.dishes import dishes_router
+from app.api.routes.kitchen import kitchen_router
+from app.api.routes.logs import logs_router
+from app.api.routes.marketplace import marketplace_router
+from app.api.routes.orders import orders_router
+from app.api.routes.photos import photos_router
+from app.api.routes.plans import plans_router
+from app.api.routes.profile import profile_router
+from app.api.routes.subscriptions import subscriptions_router
+from app.api.routes.system import system_router
+from app.core.config import Settings, get_settings
+from app.core.errors import register_exception_handlers
+from app.db.base import Base
+from app.db.models import seed_platform_defaults
+from app.db.seed_data import seed_uzbek_catalog_and_demo_users
+from app.db.seed_marketplace import seed_marketplace_and_subscriptions
+from app.db.seed_portals import seed_portals_and_analytics_baseline
+from app.db.session import SessionLocal, engine
+
+
+def init_database(settings: Settings) -> None:
+    """Create database tables and seed Urganch zones, dishes, kitchens, dietitians, B2B, and demo data."""
+    Base.metadata.create_all(bind=engine)
+    with SessionLocal() as db:
+        seed_platform_defaults(db, settings)
+        seed_uzbek_catalog_and_demo_users(db)
+        seed_marketplace_and_subscriptions(db)
+        seed_portals_and_analytics_baseline(db)
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
+    """Initialize database schema and baseline seed data on startup."""
+    init_database(get_settings())
+    yield
+
+
+def create_app(settings: Settings | None = None) -> FastAPI:
+    """Create and configure the FastAPI application instance."""
+    cfg = settings or get_settings()
+    app = FastAPI(
+        title=cfg.app_name,
+        version=cfg.app_version,
+        description=(
+            "Nutri AI backend API — shaxsiy ovqatlanish, o'zbek taomlari bazasi "
+            "va Urganch shahri uchun standartlashtirilgan porsiyali yetkazib berish."
+        ),
+        lifespan=lifespan,
+    )
+
+    origins = cfg.cors_origin_list()
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=origins,
+        allow_credentials=origins != ["*"],
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
+
+    register_exception_handlers(app)
+    app.include_router(system_router)
+    app.include_router(auth_router)
+    app.include_router(profile_router)
+    app.include_router(dishes_router)
+    app.include_router(plans_router)
+    app.include_router(logs_router)
+    app.include_router(photos_router)
+    app.include_router(marketplace_router)
+    app.include_router(orders_router)
+    app.include_router(subscriptions_router)
+    app.include_router(kitchen_router)
+    app.include_router(dietitian_router)
+    app.include_router(b2b_router)
+    app.include_router(admin_router)
+    return app
+
+
+app = create_app()
