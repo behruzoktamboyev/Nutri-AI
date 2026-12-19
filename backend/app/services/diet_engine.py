@@ -1085,6 +1085,14 @@ def build_kundalik(
     }
 
 
+def _term_matches(term: str, text: str) -> bool:
+    if not term or not text:
+        return False
+    if term == text or term in text.split():
+        return True
+    return len(term) >= 5 and term in text
+
+
 def check_food(db: Session, user: User, query: str) -> dict[str, Any]:
     row = get_or_create_onboarding(db, user.id)
     missing_steps, missing_fields = onboarding_missing(db, user, row)
@@ -1107,13 +1115,23 @@ def check_food(db: Session, user: User, query: str) -> dict[str, Any]:
     for term in terms:
         if not term:
             continue
-        if ingredient is None:
-            ingredient = db.scalar(
-                select(Ingredient).where(Ingredient.name_normalized.contains(term)).limit(1)
-            )
         if dish is None:
-            dish = db.scalar(
-                select(Dish).where(Dish.search_text_normalized.contains(term)).limit(1)
+            candidates = db.scalars(
+                select(Dish).where(Dish.search_text_normalized.contains(term))
+            ).all()
+            dish = next(
+                (row for row in candidates if _term_matches(term, row.search_text_normalized)),
+                None,
+            )
+            if dish is None and term in ("osh", "palov"):
+                dish = next((row for row in candidates if "palov" in row.slug), None)
+        if ingredient is None:
+            candidates = db.scalars(
+                select(Ingredient).where(Ingredient.name_normalized.contains(term))
+            ).all()
+            ingredient = next(
+                (row for row in candidates if _term_matches(term, row.name_normalized)),
+                None,
             )
         if ingredient is not None or dish is not None:
             break
@@ -1177,32 +1195,36 @@ def check_food(db: Session, user: User, query: str) -> dict[str, Any]:
             for item in slot_data[bucket_name]:
                 item_name = normalize_uzbek_latin(str(item.get("food_name_uz") or ""))
                 if any(
-                    term and (term in item_name or item_name in term)
+                    _term_matches(term, item_name) or _term_matches(item_name, term)
                     for term in matched_names
+                    if term
                 ):
                     if not any(existing["food_name_uz"] == item["food_name_uz"] for existing in buckets[target]):
                         buckets[target].append(item)
 
-    for bucket_name, verdict_name in (
+    ordered_buckets = [
         ("forbidden", "forbidden"),
         ("limited", "limited"),
         ("allowed", "allowed"),
-    ):
-        if buckets[bucket_name]:
-            if verdict != "forbidden" or verdict_name == "forbidden":
-                verdict = verdict_name if verdict_name != "allowed" or verdict == "allowed" else verdict
-            for item in buckets[bucket_name][:3]:
-                reasons.append(
-                    {
-                        "reason_tag": item.get("reason_tag", "primary_table"),
-                        "reason_uz": item.get("reason_uz", ""),
-                        "severity": item.get("severity", "limit"),
-                    }
-                )
-                if safe_portion is None and item.get("portion_g"):
-                    safe_portion = f"{round(float(item['portion_g']))} g — {item.get('cooking_method') or 'qaynatilgan'}"
+    ]
+    for bucket_name, verdict_name in ordered_buckets:
+        if not buckets[bucket_name]:
+            continue
+        if verdict != "forbidden":
+            verdict = verdict_name
+        for item in buckets[bucket_name][:3]:
+            reasons.append(
+                {
+                    "reason_tag": item.get("reason_tag", "primary_table"),
+                    "reason_uz": item.get("reason_uz", ""),
+                    "severity": item.get("severity", "limit"),
+                }
+            )
+            if safe_portion is None and item.get("portion_g"):
+                safe_portion = f"{round(float(item['portion_g']))} g — {item.get('cooking_method') or 'qaynatilgan'}"
+        if matched_name == query_clean or not matched_name:
             matched_name = buckets[bucket_name][0].get("food_name_uz") or matched_name
-            break
+        break
 
     if not reasons:
         verdict = "limited"
