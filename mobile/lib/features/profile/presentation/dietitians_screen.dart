@@ -362,7 +362,7 @@ class _DietitianCard extends StatelessWidget {
     final text = Theme.of(context).textTheme;
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(14),
+        padding: const EdgeInsets.all(12),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -370,27 +370,29 @@ class _DietitianCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 CircleAvatar(
-                  radius: 24,
+                  radius: 21,
                   backgroundColor: context.colors.primaryContainer,
                   foregroundColor: context.colors.primary,
                   child: Text(
                     dietitian.initials,
-                    style: text.titleMedium?.copyWith(
+                    style: text.titleSmall?.copyWith(
                       fontWeight: FontWeight.w700,
                     ),
                   ),
                 ),
-                const SizedBox(width: 12),
+                const SizedBox(width: 10),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(dietitian.nameUz, style: text.titleSmall),
-                      const SizedBox(height: 2),
+                      const SizedBox(height: 1),
                       Text(
                         '${l10n.dietitianSpecialty}: '
                         '${dietitian.specialtyUz}',
-                        style: text.bodySmall?.copyWith(
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: text.labelSmall?.copyWith(
                           color: context.nutri.muted,
                         ),
                       ),
@@ -406,21 +408,44 @@ class _DietitianCard extends StatelessWidget {
                   ),
               ],
             ),
-            const SizedBox(height: 8),
-            Text(dietitian.bioUz, style: text.bodySmall),
+            const SizedBox(height: 6),
+            Text(
+              dietitian.bioUz,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: text.bodySmall,
+            ),
             const SizedBox(height: 8),
             Row(
               children: [
-                Expanded(
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 5,
+                  ),
+                  decoration: BoxDecoration(
+                    color: context.colors.primaryContainer,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
                   child: Text(
-                    l10n.dietitianPrice(formatUzs(dietitian.priceUzs)),
-                    style: text.labelLarge?.copyWith(
+                    formatUzs(dietitian.priceUzs),
+                    maxLines: 1,
+                    softWrap: false,
+                    style: text.labelMedium?.copyWith(
                       color: context.colors.primary,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
                 ),
+                const Spacer(),
                 FilledButton.tonal(
                   onPressed: onBook,
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size(0, 34),
+                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                    visualDensity: VisualDensity.compact,
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
                   child: Text(l10n.dietitianBooking),
                 ),
               ],

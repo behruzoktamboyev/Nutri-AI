@@ -54,7 +54,7 @@ class ApiClient {
   final String appClientKey;
   final http.Client _http;
 
-  static const Duration _timeout = Duration(seconds: 25);
+  static const Duration _timeout = Duration(seconds: 45);
 
   Uri _buildUri(String path, [Map<String, dynamic>? query]) {
     final normalizedPath = path.startsWith('/') ? path : '/$path';

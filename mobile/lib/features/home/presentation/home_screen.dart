@@ -144,6 +144,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final l10n = context.l10n;
     final session = AppScope.of(context).session;
     final profile = session.profile;
+    final progress = session.progress;
     final now = DateTime.now();
     final targetKcal = profile?.effectiveTargetKcal ?? 2000;
     final consumedKcal = _diary?.consumedKcal ?? 0;
@@ -181,14 +182,14 @@ class _HomeScreenState extends State<HomeScreen> {
                         ),
                         const SizedBox(height: 10),
                         SizedBox(
-                          height: 284,
+                          height: 264,
                           child: Stack(
                             children: [
                               Positioned(
                                 left: 0,
                                 right: 0,
                                 top: 0,
-                                height: 216,
+                                height: 200,
                                 child: _HeroCard(
                                   remainingKcal: remainingKcal.toDouble(),
                                   targetKcal: targetKcal.toDouble(),
@@ -201,7 +202,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                 left: 0,
                                 right: 0,
                                 bottom: 0,
-                                height: 82,
+                                height: 74,
                                 child: _MacroBreakdownCard(
                                   consumedProtein:
                                       _diary?.consumedProtein ?? 0,
@@ -277,8 +278,21 @@ class _HomeScreenState extends State<HomeScreen> {
                           onEat: _logPlanItem,
                           onOpenPlan: widget.onOpenPlan,
                         ),
-                        const SizedBox(height: 16),
+                        const SizedBox(height: 14),
                         _AiChatCard(onTap: _openChat),
+                        const SizedBox(height: 12),
+                        _QuickStatsRow(
+                          waterMl: progress?.todayWaterMl ??
+                              progress?.targetWaterMl ??
+                              0,
+                          waterTargetMl: progress?.targetWaterMl ??
+                              profile?.effectiveWaterMl ??
+                              2000,
+                          weightKg: progress?.currentWeightKg ??
+                              profile?.currentWeightKg ??
+                              0,
+                          streakDays: progress?.streakDays ?? 0,
+                        ),
                       ],
                     ),
                   ),
@@ -408,7 +422,13 @@ class _HeroCard extends StatelessWidget {
     return ClipRRect(
       borderRadius: BorderRadius.circular(24),
       child: Container(
-        color: AppPalette.primary,
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [AppPalette.primary, AppPalette.secondary],
+          ),
+        ),
         child: Stack(
           children: [
             Positioned(
@@ -670,22 +690,23 @@ class _MacroBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final percent = (progress.clamp(0.0, 1.0) * 100).round();
     return Column(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
         Text(
-          label,
+          '$label $percent%',
           style: const TextStyle(
-            fontSize: 12,
-            fontWeight: FontWeight.w600,
+            fontSize: 11,
+            fontWeight: FontWeight.w700,
             color: AppPalette.onSurface,
             height: 1.1,
           ),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 6),
         SizedBox(
-          width: 92,
-          height: 7,
+          width: 86,
+          height: 6,
           child: ClipRRect(
             borderRadius: BorderRadius.circular(3.5),
             child: Stack(
@@ -1029,7 +1050,7 @@ class _AiChatCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     return Material(
-      color: AppPalette.surface,
+      color: AppPalette.primaryContainer,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
         side: const BorderSide(color: _cardBorder),
@@ -1038,7 +1059,7 @@ class _AiChatCard extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         child: SizedBox(
-          height: 64,
+          height: 60,
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12),
             child: Row(
@@ -1048,12 +1069,12 @@ class _AiChatCard extends StatelessWidget {
                   height: 32,
                   decoration: const BoxDecoration(
                     shape: BoxShape.circle,
-                    color: AppPalette.primaryContainer,
+                    color: AppPalette.primary,
                   ),
                   child: const Icon(
                     Icons.auto_awesome_rounded,
-                    size: 18,
-                    color: AppPalette.primary,
+                    size: 17,
+                    color: AppPalette.onPrimary,
                   ),
                 ),
                 const SizedBox(width: 10),
@@ -1088,12 +1109,114 @@ class _AiChatCard extends StatelessWidget {
                 const Icon(
                   Icons.chevron_right_rounded,
                   size: 20,
-                  color: AppPalette.onSurfaceMuted,
+                  color: AppPalette.primary,
                 ),
               ],
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _QuickStatsRow extends StatelessWidget {
+  const _QuickStatsRow({
+    required this.waterMl,
+    required this.waterTargetMl,
+    required this.weightKg,
+    required this.streakDays,
+  });
+
+  final int waterMl;
+  final int waterTargetMl;
+  final double weightKg;
+  final int streakDays;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    return Row(
+      children: [
+        Expanded(
+          child: _QuickStatCard(
+            icon: Icons.water_drop_outlined,
+            label: l10n.water,
+            value: formatMl(waterMl),
+            background: context.nutri.infoContainer,
+            foreground: context.nutri.info,
+          ),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: _QuickStatCard(
+            icon: Icons.monitor_weight_outlined,
+            label: l10n.weight,
+            value: '${formatDecimalTrimmed(weightKg)} kg',
+            background: context.nutri.accentContainer,
+            foreground: context.colors.secondary,
+          ),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: _QuickStatCard(
+            icon: Icons.local_fire_department_outlined,
+            label: l10n.streak,
+            value: l10n.streakDays(streakDays),
+            background: context.nutri.warningContainer,
+            foreground: context.nutri.warning,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _QuickStatCard extends StatelessWidget {
+  const _QuickStatCard({
+    required this.icon,
+    required this.label,
+    required this.value,
+    required this.background,
+    required this.foreground,
+  });
+
+  final IconData icon;
+  final String label;
+  final String value;
+  final Color background;
+  final Color foreground;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return Container(
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, size: 17, color: foreground),
+          const SizedBox(height: 5),
+          Text(
+            value,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: text.labelLarge?.copyWith(
+              color: AppPalette.onSurface,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: text.labelSmall?.copyWith(color: foreground),
+          ),
+        ],
       ),
     );
   }

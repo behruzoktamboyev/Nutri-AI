@@ -380,32 +380,27 @@ class _HeaderCard extends StatelessWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 10),
-            Wrap(
-              spacing: 8,
-              runSpacing: 6,
-              children: [
-                AppPill(
-                  label: switch (user.role) {
-                    UserRole.b2c => l10n.roleNameB2c,
-                    UserRole.kitchen => l10n.roleNameKitchen,
-                    UserRole.dietitian => l10n.roleNameDietitian,
-                    UserRole.b2b => l10n.roleNameB2b,
-                    UserRole.admin => l10n.roleNameAdmin,
-                  },
-                  background: context.colors.surfaceContainerHighest,
-                  foreground: context.colors.onSurface,
-                  icon: Icons.badge_outlined,
-                ),
-                if (user.isPremium)
-                  AppPill(
-                    label: l10n.premium,
-                    background: context.colors.primaryContainer,
-                    foreground: context.colors.primary,
-                    icon: Icons.workspace_premium_outlined,
-                  ),
-              ],
-            ),
+            const SizedBox(height: 8),
+            if (user.isPremium)
+              AppPill(
+                label: l10n.premium,
+                background: context.colors.primaryContainer,
+                foreground: context.colors.primary,
+                icon: Icons.workspace_premium_outlined,
+              )
+            else
+              AppPill(
+                label: switch (user.role) {
+                  UserRole.b2c => l10n.roleNameB2c,
+                  UserRole.kitchen => l10n.roleNameKitchen,
+                  UserRole.dietitian => l10n.roleNameDietitian,
+                  UserRole.b2b => l10n.roleNameB2b,
+                  UserRole.admin => l10n.roleNameAdmin,
+                },
+                background: context.colors.surfaceContainerHighest,
+                foreground: context.colors.onSurface,
+                icon: Icons.badge_outlined,
+              ),
           ],
         ),
       ),
@@ -556,42 +551,68 @@ class _SubscriptionCard extends StatelessWidget {
     );
     if (isPremium) {
       return Card(
-        color: context.colors.primaryContainer,
         child: Padding(
-          padding: const EdgeInsets.all(14),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+          padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
+          child: Row(
             children: [
-              Row(
-                children: [
-                  Icon(
-                    Icons.workspace_premium_outlined,
-                    color: context.colors.primary,
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(l10n.premiumActive, style: text.titleSmall),
-                  ),
-                  AppPill(
-                    label: l10n.premium,
-                    background: context.colors.primary,
-                    foreground: context.colors.onPrimary,
-                  ),
-                ],
+              Container(
+                width: 34,
+                height: 34,
+                decoration: BoxDecoration(
+                  color: context.colors.primaryContainer,
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  Icons.workspace_premium_outlined,
+                  size: 18,
+                  color: context.colors.primary,
+                ),
               ),
-              const SizedBox(height: 8),
-              Text(l10n.subscriptionPremiumDesc, style: text.bodySmall),
-              const SizedBox(height: 4),
-              Text(
-                '${l10n.renewsOn(renewDate)} · $premiumPriceLabel',
-                style: text.bodySmall,
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            l10n.premiumActive,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: text.titleSmall,
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        AppPill(
+                          label: l10n.premium,
+                          background: context.colors.primaryContainer,
+                          foreground: context.colors.primary,
+                          icon: Icons.verified_rounded,
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      '${l10n.renewsOn(renewDate)} · $premiumPriceLabel',
+                      style: text.labelSmall,
+                    ),
+                  ],
+                ),
               ),
-              const SizedBox(height: 4),
-              Text(l10n.trialMockNote, style: text.bodySmall),
-              const SizedBox(height: 10),
-              OutlinedButton(
+              TextButton(
                 onPressed: onCancel,
-                child: Text(l10n.cancelSubscription),
+                style: TextButton.styleFrom(
+                  foregroundColor: context.nutri.muted,
+                  visualDensity: VisualDensity.compact,
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  minimumSize: const Size(0, 30),
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                ),
+                child: Text(
+                  l10n.cancelSubscription,
+                  style: text.labelSmall,
+                ),
               ),
             ],
           ),

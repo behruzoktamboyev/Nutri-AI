@@ -118,24 +118,26 @@ abstract final class AppTheme {
       textTheme: textTheme,
       extensions: const [NutriColors.light],
       appBarTheme: AppBarTheme(
-        backgroundColor: AppPalette.surface,
+        backgroundColor: AppPalette.background,
         foregroundColor: AppPalette.onSurface,
         elevation: 0,
         scrolledUnderElevation: 0,
         centerTitle: false,
-        surfaceTintColor: AppPalette.surface,
-        titleTextStyle: textTheme.titleMedium,
+        surfaceTintColor: AppPalette.background,
+        titleTextStyle: textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700),
         shape: const Border(
-          bottom: BorderSide(color: AppPalette.outline, width: 0.5),
+          bottom: BorderSide(color: Color(0x33C9D8CF), width: 0.7),
         ),
       ),
       cardTheme: CardThemeData(
         color: AppPalette.surface,
-        elevation: 0,
+        elevation: 1.5,
+        shadowColor: AppPalette.onSurface.withValues(alpha: 0.10),
+        surfaceTintColor: AppPalette.surface,
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-          side: const BorderSide(color: AppPalette.outline, width: 0.7),
+          borderRadius: BorderRadius.circular(18),
+          side: const BorderSide(color: Color(0x66C9D8CF), width: 0.8),
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(
@@ -183,7 +185,8 @@ abstract final class AppTheme {
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
           foregroundColor: AppPalette.primary,
-          minimumSize: const Size.fromHeight(48),
+          minimumSize: const Size.fromHeight(44),
+          backgroundColor: AppPalette.surface,
           side: const BorderSide(color: AppPalette.outline),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
@@ -203,7 +206,7 @@ abstract final class AppTheme {
       chipTheme: ChipThemeData(
         backgroundColor: AppPalette.surfaceVariant,
         selectedColor: AppPalette.primaryContainer,
-        side: const BorderSide(color: AppPalette.outline, width: 0.7),
+        side: const BorderSide(color: Color(0x88C9D8CF), width: 0.8),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(999),
         ),

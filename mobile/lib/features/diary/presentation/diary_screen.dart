@@ -401,18 +401,27 @@ class _DiaryScreenState extends State<DiaryScreen> {
                           ),
                         ],
                       ),
-                      const SizedBox(height: 10),
+                      const SizedBox(height: 8),
+                      _buildSummary(
+                        context,
+                        _diary ?? DailyDiary(date: _date, entries: const []),
+                        targetKcal,
+                        targetProtein,
+                        targetFat,
+                        targetCarbs,
+                      ),
+                      const SizedBox(height: 12),
                       if (_kundalik != null) ...[
                         KundalikGuidancePanel(
                           data: _kundalik!,
                           onCheckFood: _checkFood,
                         ),
-                        const SizedBox(height: 16),
+                        const SizedBox(height: 12),
                       ] else if (_onboardingIncomplete) ...[
                         Card(
                           color: context.nutri.warningContainer,
                           child: Padding(
-                            padding: const EdgeInsets.all(14),
+                            padding: const EdgeInsets.all(12),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
@@ -429,7 +438,7 @@ class _DiaryScreenState extends State<DiaryScreen> {
                             ),
                           ),
                         ),
-                        const SizedBox(height: 14),
+                        const SizedBox(height: 12),
                       ] else if (_kundalikError != null) ...[
                         Card(
                           child: Padding(
@@ -450,17 +459,8 @@ class _DiaryScreenState extends State<DiaryScreen> {
                             ),
                           ),
                         ),
-                        const SizedBox(height: 14),
+                        const SizedBox(height: 12),
                       ],
-                      _buildSummary(
-                        context,
-                        _diary ?? DailyDiary(date: _date, entries: const []),
-                        targetKcal,
-                        targetProtein,
-                        targetFat,
-                        targetCarbs,
-                      ),
-                      const SizedBox(height: 16),
                       ...MealSlot.values.map(
                         (slot) => _buildSlot(
                           context,
@@ -505,71 +505,48 @@ class _DiaryScreenState extends State<DiaryScreen> {
     final text = Theme.of(context).textTheme;
     final consumed = diary.consumedKcal;
     final remaining = targetKcal - consumed;
-    final progress =
+    final kcalProgress =
         targetKcal <= 0 ? 0.0 : (consumed / targetKcal).clamp(0.0, 1.0);
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+        padding: const EdgeInsets.all(12),
+        child: Row(
           children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                Expanded(
-                  child: Text(
-                    l10n.ofKcal(
-                      formatInt(consumed),
-                      formatInt(targetKcal),
-                    ),
-                    style: text.titleMedium,
-                  ),
-                ),
-                Text(
-                  remaining >= 0
-                      ? l10n.remainingShort(formatInt(remaining))
-                      : l10n.overKcal(formatInt(remaining.abs())),
-                  style: text.bodySmall?.copyWith(
-                    color: remaining >= 0
-                        ? context.colors.primary
-                        : context.nutri.warning,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ],
+            _RingStat(
+              progress: kcalProgress,
+              size: 78,
+              color: remaining >= 0 ? context.colors.primary : context.nutri.warning,
+              centerTop: formatInt(consumed),
+              centerBottom: '/ ${formatInt(targetKcal)}',
+              label: remaining >= 0
+                  ? l10n.remainingShort(formatInt(remaining))
+                  : l10n.overKcal(formatInt(remaining.abs())),
             ),
-            const SizedBox(height: 10),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(999),
-              child: LinearProgressIndicator(
-                value: progress,
-                minHeight: 10,
-                backgroundColor: context.colors.surfaceContainerHighest,
-                valueColor: AlwaysStoppedAnimation(
-                  remaining >= 0
-                      ? context.colors.primary
-                      : context.nutri.warning,
-                ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  _MacroRingStat(
+                    label: l10n.protein,
+                    value: diary.consumedProtein,
+                    target: targetProtein,
+                    color: context.colors.secondary,
+                  ),
+                  _MacroRingStat(
+                    label: l10n.fat,
+                    value: diary.consumedFat,
+                    target: targetFat,
+                    color: context.nutri.fat,
+                  ),
+                  _MacroRingStat(
+                    label: l10n.carbs,
+                    value: diary.consumedCarbs,
+                    target: targetCarbs,
+                    color: AppPalette.accent,
+                  ),
+                ],
               ),
-            ),
-            const SizedBox(height: 12),
-            MacroProgressBar(
-              label: l10n.protein,
-              value: diary.consumedProtein,
-              target: targetProtein,
-              color: context.colors.primary,
-            ),
-            MacroProgressBar(
-              label: l10n.fat,
-              value: diary.consumedFat,
-              target: targetFat,
-              color: context.nutri.fat,
-            ),
-            MacroProgressBar(
-              label: l10n.carbs,
-              value: diary.consumedCarbs,
-              target: targetCarbs,
-              color: context.colors.secondary,
             ),
           ],
         ),
@@ -715,5 +692,147 @@ class _DiaryScreenState extends State<DiaryScreen> {
       MealSlot.dinner => Icons.dinner_dining_outlined,
       MealSlot.snack => Icons.cookie_outlined,
     };
+  }
+}
+
+class _RingStat extends StatelessWidget {
+  const _RingStat({
+    required this.progress,
+    required this.size,
+    required this.color,
+    required this.centerTop,
+    required this.centerBottom,
+    required this.label,
+  });
+
+  final double progress;
+  final double size;
+  final Color color;
+  final String centerTop;
+  final String centerBottom;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        SizedBox(
+          width: size,
+          height: size,
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              SizedBox.expand(
+                child: CircularProgressIndicator(
+                  value: 1,
+                  strokeWidth: 7,
+                  color: AppPalette.surfaceVariant,
+                ),
+              ),
+              SizedBox.expand(
+                child: CircularProgressIndicator(
+                  value: progress.clamp(0.0, 1.0),
+                  strokeWidth: 7,
+                  strokeCap: StrokeCap.round,
+                  color: color,
+                  backgroundColor: Colors.transparent,
+                ),
+              ),
+              Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    centerTop,
+                    style: text.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w800,
+                      height: 1,
+                    ),
+                  ),
+                  const SizedBox(height: 1),
+                  Text(centerBottom, style: text.labelSmall?.copyWith(fontSize: 9)),
+                ],
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 4),
+        Text(label, style: text.labelSmall?.copyWith(fontSize: 10)),
+      ],
+    );
+  }
+}
+
+class _MacroRingStat extends StatelessWidget {
+  const _MacroRingStat({
+    required this.label,
+    required this.value,
+    required this.target,
+    required this.color,
+  });
+
+  final String label;
+  final double value;
+  final double target;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final progress = target <= 0 ? 0.0 : (value / target).clamp(0.0, 1.0);
+    return Expanded(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          SizedBox(
+            width: 42,
+            height: 42,
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                SizedBox.expand(
+                  child: CircularProgressIndicator(
+                    value: 1,
+                    strokeWidth: 5,
+                    color: AppPalette.surfaceVariant,
+                  ),
+                ),
+                SizedBox.expand(
+                  child: CircularProgressIndicator(
+                    value: progress,
+                    strokeWidth: 5,
+                    strokeCap: StrokeCap.round,
+                    color: color,
+                    backgroundColor: Colors.transparent,
+                  ),
+                ),
+                Text(
+                  '${(progress * 100).round()}%',
+                  style: text.labelSmall?.copyWith(
+                    fontSize: 9,
+                    fontWeight: FontWeight.w700,
+                    color: AppPalette.onSurface,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 3),
+          Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: text.labelSmall?.copyWith(fontSize: 10, fontWeight: FontWeight.w600),
+          ),
+          Text(
+            '${formatInt(value)}/${formatInt(target)} g',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: text.labelSmall?.copyWith(fontSize: 9),
+          ),
+        ],
+      ),
+    );
   }
 }

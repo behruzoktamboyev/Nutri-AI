@@ -138,46 +138,53 @@ class _KundalikGuidancePanelState extends State<KundalikGuidancePanel> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Material(
-          color: AppPalette.primary,
           borderRadius: BorderRadius.circular(18),
           clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            onTap: _showWhy,
-            child: Padding(
-              padding: const EdgeInsets.all(14),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          l10n.kundalikTableBadge(
-                            data.table.id,
-                            data.table.titleUz,
-                          ),
-                          style: text.titleSmall?.copyWith(
-                            color: AppPalette.onPrimary,
+          child: Ink(
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [AppPalette.primary, AppPalette.secondary],
+              ),
+            ),
+            child: InkWell(
+              onTap: _showWhy,
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            l10n.kundalikTableBadge(
+                              data.table.id,
+                              data.table.titleUz,
+                            ),
+                            style: text.titleSmall?.copyWith(
+                              color: AppPalette.onPrimary,
+                            ),
                           ),
                         ),
-                      ),
-                      Icon(
-                        Icons.info_outline_rounded,
-                        size: 18,
-                        color: AppPalette.onPrimary,
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    data.table.summaryUz,
-                    style: text.bodySmall?.copyWith(
-                      color: AppPalette.primaryContainer,
+                        Icon(
+                          Icons.info_outline_rounded,
+                          size: 18,
+                          color: AppPalette.onPrimary,
+                        ),
+                      ],
                     ),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  const SizedBox(height: 8),
+                    const SizedBox(height: 4),
+                    Text(
+                      data.table.summaryUz,
+                      style: text.labelSmall?.copyWith(
+                        color: AppPalette.primaryContainer,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    const SizedBox(height: 7),
                   Wrap(
                     spacing: 8,
                     runSpacing: 6,
@@ -211,8 +218,9 @@ class _KundalikGuidancePanelState extends State<KundalikGuidancePanel> {
                           icon: Icons.water_drop_outlined,
                         ),
                     ],
-                  ),
-                ],
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -401,23 +409,52 @@ class _MealSlotCard extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         color: AppPalette.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE3EBE5)),
+        borderRadius: BorderRadius.circular(13),
+        border: Border.all(color: const Color(0x88C9D8CF)),
       ),
       clipBehavior: Clip.antiAlias,
       child: ExpansionTile(
-        tilePadding: const EdgeInsets.symmetric(horizontal: 14),
-        childrenPadding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
-        title: Text(slot.titleUz, style: text.titleSmall),
-        subtitle: slot.timeWindow.isEmpty
-            ? null
-            : Text(slot.timeWindow, style: text.bodySmall),
+        dense: true,
+        visualDensity: const VisualDensity(vertical: -3),
+        tilePadding: const EdgeInsets.symmetric(horizontal: 12),
+        childrenPadding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
+        title: Row(
+          children: [
+            Expanded(
+              child: Text(
+                slot.titleUz,
+                style: text.titleSmall,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            if (slot.timeWindow.isNotEmpty)
+              Text(
+                slot.timeWindow,
+                style: text.labelSmall?.copyWith(fontSize: 10),
+              ),
+          ],
+        ),
         trailing: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             if (total > 0)
-              Text('$total', style: text.labelMedium),
-            const Icon(Icons.expand_more_rounded),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                decoration: BoxDecoration(
+                  color: AppPalette.primaryContainer,
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Text(
+                  '$total',
+                  style: text.labelSmall?.copyWith(
+                    color: AppPalette.primary,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            const SizedBox(width: 2),
+            const Icon(Icons.expand_more_rounded, size: 20),
           ],
         ),
         children: [

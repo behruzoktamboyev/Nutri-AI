@@ -2,32 +2,32 @@ import 'package:flutter/material.dart';
 
 /// Brand palette for Nutri AI. Never hardcode colors in feature widgets.
 abstract final class AppPalette {
-  static const Color primary = Color(0xFF1B4332);
+  static const Color primary = Color(0xFF0F3D2E);
   static const Color onPrimary = Color(0xFFFFFFFF);
-  static const Color primaryContainer = Color(0xFFD8F3DC);
-  static const Color onPrimaryContainer = Color(0xFF081C15);
-  static const Color secondary = Color(0xFF2D6A4F);
+  static const Color primaryContainer = Color(0xFFDDF3E6);
+  static const Color onPrimaryContainer = Color(0xFF0A2A20);
+  static const Color secondary = Color(0xFF1F6B4F);
   static const Color onSecondary = Color(0xFFFFFFFF);
   static const Color accent = Color(0xFF52B788);
   static const Color onAccent = Color(0xFF06210F);
-  static const Color accentContainer = Color(0xFFE3F8EC);
+  static const Color accentContainer = Color(0xFFDDF5E8);
   static const Color onAccentContainer = Color(0xFF0B3D2E);
-  static const Color background = Color(0xFFF7FAF7);
+  static const Color background = Color(0xFFF4F7F2);
   static const Color surface = Color(0xFFFFFFFF);
-  static const Color surfaceVariant = Color(0xFFEDF2EE);
-  static const Color outline = Color(0xFFC7D2CA);
-  static const Color onSurface = Color(0xFF12201A);
-  static const Color onSurfaceMuted = Color(0xFF5B6B62);
-  static const Color error = Color(0xFFB3261E);
-  static const Color errorContainer = Color(0xFFFCE8E6);
-  static const Color warning = Color(0xFFA15C00);
-  static const Color warningContainer = Color(0xFFFFF1DC);
-  static const Color info = Color(0xFF1F5FA8);
-  static const Color infoContainer = Color(0xFFE8F0FE);
+  static const Color surfaceVariant = Color(0xFFEAF1EC);
+  static const Color outline = Color(0xFFC9D8CF);
+  static const Color onSurface = Color(0xFF10251C);
+  static const Color onSurfaceMuted = Color(0xFF5C6F64);
+  static const Color error = Color(0xFFC3423F);
+  static const Color errorContainer = Color(0xFFFCE9E7);
+  static const Color warning = Color(0xFFB26A00);
+  static const Color warningContainer = Color(0xFFFFF1D6);
+  static const Color info = Color(0xFF3F6FA3);
+  static const Color infoContainer = Color(0xFFE6F0FA);
   static const Color delivery = Color(0xFF7B5E00);
-  static const Color fat = Color(0xFF6F622B);
+  static const Color fat = Color(0xFF7A6A2F);
   static const Color cancelledSurface = Color(0xFFF1F1F1);
-  static const Color scrim = Color(0x73081C15);
+  static const Color scrim = Color(0x730A2A20);
 }
 
 @immutable

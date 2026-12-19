@@ -502,9 +502,16 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
           TextField(
             controller: _searchController,
             onChanged: (_) => setState(() {}),
+            style: text.bodyMedium,
             decoration: InputDecoration(
               hintText: l10n.marketSearchHint,
-              prefixIcon: const Icon(Icons.search_rounded),
+              isDense: true,
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 12,
+                vertical: 10,
+              ),
+              prefixIconConstraints: const BoxConstraints(minWidth: 38),
+              prefixIcon: const Icon(Icons.search_rounded, size: 20),
               suffixIcon: _searchController.text.isEmpty
                   ? null
                   : IconButton(
@@ -513,30 +520,51 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
                         _searchController.clear();
                         setState(() {});
                       },
-                      icon: const Icon(Icons.close_rounded),
+                      icon: const Icon(Icons.close_rounded, size: 18),
                     ),
             ),
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 8),
           Row(
             children: [
-              Expanded(
-                child: Text(l10n.sortBy, style: text.labelMedium),
+              const Icon(
+                Icons.swap_vert_rounded,
+                size: 17,
+                color: AppPalette.onSurfaceMuted,
               ),
-              OutlinedButton.icon(
-                onPressed: _openFilters,
-                icon: Badge(
-                  isLabelVisible: _filters.activeCount > 0,
-                  label: Text('${_filters.activeCount}'),
-                  child: const Icon(Icons.tune_rounded, size: 18),
+              const SizedBox(width: 5),
+              Expanded(
+                child: Text(
+                  l10n.sortBy,
+                  maxLines: 1,
+                  softWrap: false,
+                  overflow: TextOverflow.ellipsis,
+                  style: text.labelMedium,
                 ),
-                label: Text(l10n.filtersTitle),
+              ),
+              SizedBox(
+                height: 34,
+                child: OutlinedButton.icon(
+                  onPressed: _openFilters,
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size(0, 34),
+                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                    visualDensity: VisualDensity.compact,
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
+                  icon: Badge(
+                    isLabelVisible: _filters.activeCount > 0,
+                    label: Text('${_filters.activeCount}'),
+                    child: const Icon(Icons.tune_rounded, size: 16),
+                  ),
+                  label: Text(l10n.filtersTitle),
+                ),
               ),
             ],
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 6),
           SizedBox(
-            height: 42,
+            height: 36,
             child: ListView(
               scrollDirection: Axis.horizontal,
               children: [
@@ -547,10 +575,10 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
               ],
             ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 10),
           SectionHeader(title: l10n.kitchensTitle),
           SizedBox(
-            height: 122,
+            height: 98,
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
               itemCount: _kitchens.length,
@@ -559,11 +587,11 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
                 final kitchen = _kitchens[index];
                 final selected = _filters.kitchenId == kitchen.id;
                 return SizedBox(
-                  width: 230,
+                  width: 208,
                   child: Card(
                     color: selected
                         ? context.colors.primaryContainer
-                        : null,
+                        : AppPalette.surface,
                     clipBehavior: Clip.antiAlias,
                     child: InkWell(
                       onTap: () {
@@ -581,13 +609,13 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
                         });
                       },
                       child: Padding(
-                        padding: const EdgeInsets.all(10),
+                        padding: const EdgeInsets.all(9),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
                               kitchen.nameUz,
-                              style: text.titleSmall,
+                              style: text.labelLarge,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                             ),
@@ -596,7 +624,7 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
                               children: [
                                 const Icon(
                                   Icons.star_rounded,
-                                  size: 16,
+                                  size: 14,
                                   color: Color(0xFFB8860B),
                                 ),
                                 const SizedBox(width: 2),
@@ -605,21 +633,22 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
                                   '(${kitchen.ratingCount})',
                                   style: text.labelSmall,
                                 ),
+                                const SizedBox(width: 6),
+                                Expanded(
+                                  child: Text(
+                                    '${kitchen.deliveryMinutesMin}–'
+                                    '${kitchen.deliveryMinutesMax} daq',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: text.labelSmall,
+                                  ),
+                                ),
                               ],
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              '${kitchen.deliveryMinutesMin}–'
-                              '${kitchen.deliveryMinutesMax} daq · '
-                              '${l10n.deliveryFee}',
-                              style: text.bodySmall,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
                             ),
                             const Spacer(),
                             Text(
                               kitchen.addressUz,
-                              style: text.bodySmall?.copyWith(
+                              style: text.labelSmall?.copyWith(
                                 color: context.nutri.muted,
                               ),
                               maxLines: 1,
@@ -673,10 +702,13 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
 
   Widget _sortChip(String label, _MarketSort sort) {
     return Padding(
-      padding: const EdgeInsets.only(right: 8),
+      padding: const EdgeInsets.only(right: 6),
       child: ChoiceChip(
         label: Text(label),
         selected: _sort == sort,
+        visualDensity: VisualDensity.compact,
+        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        labelPadding: const EdgeInsets.symmetric(horizontal: 2),
         onSelected: (_) => setState(() => _sort = sort),
       ),
     );
@@ -706,30 +738,31 @@ class _MenuItemCard extends StatelessWidget {
     final text = Theme.of(context).textTheme;
     final rating = kitchen?.rating;
     return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.only(bottom: 8),
       child: Card(
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: onTap,
           child: Padding(
-            padding: const EdgeInsets.all(12),
+            padding: const EdgeInsets.all(10),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Container(
-                  width: 64,
-                  height: 64,
+                  width: 52,
+                  height: 52,
                   decoration: BoxDecoration(
-                    color: context.colors.primaryContainer,
-                    borderRadius: BorderRadius.circular(12),
+                    color: context.nutri.accentContainer,
+                    borderRadius: BorderRadius.circular(14),
                   ),
                   child: Icon(
                     Icons.restaurant_rounded,
+                    size: 22,
                     color: context.colors.primary,
                     semanticLabel: item.nameUz,
                   ),
                 ),
-                const SizedBox(width: 12),
+                const SizedBox(width: 10),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -751,69 +784,82 @@ class _MenuItemCard extends StatelessWidget {
                             ),
                         ],
                       ),
-                      const SizedBox(height: 2),
+                      const SizedBox(height: 1),
                       Text(
                         item.kitchenName,
-                        style: text.bodySmall?.copyWith(
+                        style: text.labelSmall?.copyWith(
                           color: context.nutri.muted,
                         ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                       ),
-                      const SizedBox(height: 4),
+                      const SizedBox(height: 3),
                       Text(
                         '${formatGrams(item.weightG)} · '
                         '${formatKcal(item.kcal)} · '
                         '${formatUzs(item.priceUzs)}',
-                        style: text.bodySmall,
-                        maxLines: 2,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: text.labelMedium?.copyWith(
+                          color: context.colors.primary,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
-                      const SizedBox(height: 2),
+                      const SizedBox(height: 1),
                       Text(
                         'O ${formatGrams(item.proteinG)} · '
                         'Y ${formatGrams(item.fatG)} · '
                         'U ${formatGrams(item.carbsG)}',
-                        style: text.bodySmall,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: text.labelSmall,
                       ),
-                      const SizedBox(height: 6),
-                      Wrap(
-                        spacing: 6,
-                        runSpacing: 4,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        children: [
-                          AppPill(
-                            label: l10n.remainingStock(item.remainingStock),
-                            background: item.remainingStock > 0
-                                ? context.colors.surfaceContainerHighest
-                                : context.nutri.warningContainer,
-                            foreground: item.remainingStock > 0
-                                ? context.nutri.muted
-                                : context.nutri.warning,
-                          ),
-                          if (fitsToday)
-                            AppPill(
-                              label: l10n.fitToday,
-                              background: context.nutri.accentContainer,
-                              foreground: context.colors.secondary,
-                              icon: Icons.check_circle_outline_rounded,
-                            ),
-                          if (fitsBudget)
-                            AppPill(
-                              label: l10n.budgetFit,
-                              background: context.nutri.infoContainer,
-                              foreground: context.nutri.info,
-                            ),
-                        ],
-                      ),
+                      if (fitsToday || fitsBudget || item.remainingStock > 0) ...[
+                        const SizedBox(height: 5),
+                        Wrap(
+                          spacing: 4,
+                          runSpacing: 3,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            if (fitsToday)
+                              AppPill(
+                                label: l10n.fitToday,
+                                background: context.nutri.accentContainer,
+                                foreground: context.colors.secondary,
+                                icon: Icons.check_circle_outline_rounded,
+                              ),
+                            if (fitsBudget)
+                              AppPill(
+                                label: l10n.budgetFit,
+                                background: context.nutri.infoContainer,
+                                foreground: context.nutri.info,
+                              ),
+                            if (item.remainingStock > 0)
+                              AppPill(
+                                label: l10n.remainingStock(item.remainingStock),
+                                background: context.colors.surfaceVariant,
+                                foreground: context.nutri.muted,
+                              ),
+                          ],
+                        ),
+                      ],
                     ],
                   ),
                 ),
                 const SizedBox(width: 4),
-                IconButton.filledTonal(
-                  tooltip: item.inStock ? l10n.addToCart : l10n.outOfStock,
-                  onPressed: item.inStock ? onAdd : null,
-                  icon: Icon(
-                    item.inStock
-                        ? Icons.add_rounded
-                        : Icons.remove_circle_outline_rounded,
+                SizedBox(
+                  width: 34,
+                  height: 34,
+                  child: IconButton.filledTonal(
+                    tooltip: item.inStock ? l10n.addToCart : l10n.outOfStock,
+                    padding: EdgeInsets.zero,
+                    onPressed: item.inStock ? onAdd : null,
+                    icon: Icon(
+                      item.inStock
+                          ? Icons.add_rounded
+                          : Icons.remove_circle_outline_rounded,
+                      size: 18,
+                    ),
                   ),
                 ),
               ],

@@ -8,7 +8,6 @@ import '../../../core/utils/formatters.dart';
 import '../../../core/utils/labels.dart';
 import '../../../core/widgets/nutri_widgets.dart';
 import '../../diary/models/diary_models.dart';
-import '../../marketplace/presentation/marketplace_screen.dart';
 import '../../profile/presentation/paywall_sheet.dart';
 import '../models/plan_models.dart';
 import 'grocery_list_screen.dart';
@@ -59,27 +58,33 @@ class _PlanScreenState extends State<PlanScreen> {
     }
   }
 
-  Future<void> _openGenerator() async {
-    final profile = AppScope.of(context).session.profile;
-    final generated = await showModalBottomSheet<MealPlan>(
-      context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      builder: (_) => _PlanGeneratorSheet(
-        initialDays: _plan?.daysCount == 1 ? 1 : 7,
-        targetKcal: profile?.effectiveTargetKcal ?? 2000,
-        initialBudget: profile?.budgetLevel ?? 'standard',
-        initialCooking: profile?.homeCookingHabit ?? 'balanced',
-      ),
-    );
-    if (generated != null && mounted) {
+  Future<void> _generatePlan() async {
+    if (_busy) return;
+    final session = AppScope.of(context).session;
+    final profile = session.profile;
+    final l10n = context.l10n;
+    setState(() => _busy = true);
+    try {
+      final plan = await AppScope.read(context)
+          .dependencies
+          .planRepository
+          .generatePlan(
+            daysCount: session.isPremium ? 7 : 1,
+            targetKcalPerDay: profile?.effectiveTargetKcal ?? 2000,
+          );
+      if (!mounted) return;
       setState(() {
-        _plan = generated;
+        _plan = plan;
         _selectedDay = 0;
         _loading = false;
         _error = null;
       });
-      showAppSnackBar(context, context.l10n.planUpdated);
+      showAppSnackBar(context, l10n.planUpdated);
+    } catch (error) {
+      if (!mounted) return;
+      showAppSnackBar(context, apiErrorMessage(context, error));
+    } finally {
+      if (mounted) setState(() => _busy = false);
     }
   }
 
@@ -176,14 +181,6 @@ class _PlanScreenState extends State<PlanScreen> {
     if (mounted) await _load();
   }
 
-  Future<void> _openOrderBridge(PlannedMealItem item) async {
-    await Navigator.of(context).push<void>(
-      MaterialPageRoute<void>(
-        builder: (_) => MarketplaceScreen(initialQuery: item.nameUz),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
@@ -195,7 +192,7 @@ class _PlanScreenState extends State<PlanScreen> {
         actions: [
           IconButton(
             tooltip: l10n.planGeneratorTitle,
-            onPressed: _busy ? null : _openGenerator,
+            onPressed: _busy ? null : _generatePlan,
             icon: const Icon(Icons.auto_awesome_rounded),
           ),
           IconButton(
@@ -223,7 +220,7 @@ class _PlanScreenState extends State<PlanScreen> {
         title: l10n.noPlan,
         message: l10n.planGeneratorBody,
         actionLabel: l10n.generatePlan,
-        onAction: _openGenerator,
+        onAction: _generatePlan,
       );
     }
     final daysCount = plan.days.length;
@@ -254,9 +251,9 @@ class _PlanScreenState extends State<PlanScreen> {
                 ),
               ),
               TextButton.icon(
-                onPressed: _openGenerator,
-                icon: const Icon(Icons.tune_rounded, size: 18),
-                label: Text(l10n.planDayRegenerate),
+                onPressed: _busy ? null : _generatePlan,
+                icon: const Icon(Icons.auto_awesome_rounded, size: 17),
+                label: Text(l10n.planGeneratorTitle),
               ),
             ],
           ),
@@ -352,17 +349,21 @@ class _PlanScreenState extends State<PlanScreen> {
             )
           else ...[
             _DaySummaryCard(day: day, targetKcal: plan.targetKcalPerDay),
-            const SizedBox(height: 12),
-            ...day.items.map(
-              (item) => _PlanItemCard(
-                item: item,
-                busy: _busy,
-                onSwap: () => _swapItem(item),
-                onToggleSource: () => _toggleSource(item),
-                onOrder: () => _openOrderBridge(item),
-              ),
-            ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 10),
+            ...MealSlot.values.expand((slot) {
+              final items = day.items.where((item) => item.slot == slot).toList();
+              if (items.isEmpty) return const <Widget>[];
+              return [
+                _MealSlotBlock(
+                  slot: slot,
+                  items: items,
+                  busy: _busy,
+                  onSwap: _swapItem,
+                ),
+                const SizedBox(height: 10),
+              ];
+            }),
+            const SizedBox(height: 2),
             Row(
               children: [
                 Expanded(
@@ -403,44 +404,37 @@ class _DaySummaryCard extends StatelessWidget {
     final within = targetKcal > 0 &&
         actual >= targetKcal * 0.95 &&
         actual <= targetKcal * 1.05;
-    final orderTotal = day.estimatedOrderTotalUzs;
     return Card(
+      color: AppPalette.primaryContainer,
       child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+        padding: const EdgeInsets.all(12),
+        child: Row(
           children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
                     l10n.dayTotal(formatInt(actual), formatInt(targetKcal)),
                     style: text.titleSmall,
                   ),
-                ),
-                if (within)
-                  AppPill(
-                    label: l10n.withinTolerance,
-                    background: context.nutri.accentContainer,
-                    foreground: context.colors.secondary,
-                    icon: Icons.check_circle_outline_rounded,
+                  const SizedBox(height: 4),
+                  Text(
+                    'O ${formatGrams(day.totalProtein)} · '
+                    'Y ${formatGrams(day.totalFat)} · '
+                    'U ${formatGrams(day.totalCarbs)}',
+                    style: text.labelSmall,
                   ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            Text(
-              'O ${formatGrams(day.totalProtein)} · '
-              'Y ${formatGrams(day.totalFat)} · '
-              'U ${formatGrams(day.totalCarbs)}',
-              style: text.bodySmall,
-            ),
-            if (orderTotal > 0) ...[
-              const SizedBox(height: 4),
-              Text(
-                '${l10n.priceApprox}: ${formatUzs(orderTotal)}',
-                style: text.bodySmall?.copyWith(color: context.colors.primary),
+                ],
               ),
-            ],
+            ),
+            if (within)
+              AppPill(
+                label: l10n.withinTolerance,
+                background: AppPalette.surface,
+                foreground: context.colors.secondary,
+                icon: Icons.check_circle_outline_rounded,
+              ),
           ],
         ),
       ),
@@ -448,159 +442,145 @@ class _DaySummaryCard extends StatelessWidget {
   }
 }
 
-class _PlanItemCard extends StatelessWidget {
-  const _PlanItemCard({
+class _MealSlotBlock extends StatelessWidget {
+  const _MealSlotBlock({
+    required this.slot,
+    required this.items,
+    required this.busy,
+    required this.onSwap,
+  });
+
+  final MealSlot slot;
+  final List<PlannedMealItem> items;
+  final bool busy;
+  final ValueChanged<PlannedMealItem> onSwap;
+
+  IconData get _icon => switch (slot) {
+        MealSlot.breakfast => Icons.wb_sunny_outlined,
+        MealSlot.lunch => Icons.lunch_dining_outlined,
+        MealSlot.dinner => Icons.dinner_dining_outlined,
+        MealSlot.snack => Icons.cookie_outlined,
+      };
+
+  Color _tint(BuildContext context) => switch (slot) {
+        MealSlot.breakfast => context.nutri.warningContainer,
+        MealSlot.lunch => context.nutri.infoContainer,
+        MealSlot.dinner => context.nutri.accentContainer,
+        MealSlot.snack => context.colors.surfaceVariant,
+      };
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final text = Theme.of(context).textTheme;
+    final accent = _tint(context);
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(18),
+      child: Card(
+        margin: EdgeInsets.zero,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              color: accent,
+              child: Row(
+                children: [
+                  Icon(_icon, size: 18, color: context.colors.primary),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      mealSlotLabel(l10n, slot),
+                      style: text.titleSmall,
+                    ),
+                  ),
+                  Text(
+                    '${items.length}',
+                    style: text.labelMedium?.copyWith(
+                      color: context.nutri.muted,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            ...List.generate(items.length, (index) {
+              final item = items[index];
+              return Column(
+                children: [
+                  _PlanItemRow(
+                    item: item,
+                    busy: busy,
+                    onSwap: () => onSwap(item),
+                  ),
+                  if (index < items.length - 1)
+                    const Divider(height: 1, indent: 12, endIndent: 12),
+                ],
+              );
+            }),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _PlanItemRow extends StatelessWidget {
+  const _PlanItemRow({
     required this.item,
     required this.busy,
     required this.onSwap,
-    required this.onToggleSource,
-    required this.onOrder,
   });
 
   final PlannedMealItem item;
   final bool busy;
   final VoidCallback onSwap;
-  final VoidCallback onToggleSource;
-  final VoidCallback onOrder;
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final text = Theme.of(context).textTheme;
     return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: Card(
-        child: Padding(
-          padding: const EdgeInsets.all(14),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Icon(
-                    _slotIcon(item.slot),
-                    size: 18,
-                    color: context.colors.primary,
-                  ),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: Text(
-                      mealSlotLabel(l10n, item.slot),
-                      style: text.labelLarge,
-                    ),
-                  ),
-                  AppPill(
-                    label: item.source == PlanMealSource.home
-                        ? l10n.homeLabel
-                        : l10n.orderLabel,
-                    background: item.source == PlanMealSource.home
-                        ? context.colors.surfaceContainerHighest
-                        : context.nutri.accentContainer,
-                    foreground: item.source == PlanMealSource.home
-                        ? context.nutri.muted
-                        : context.colors.secondary,
-                    icon: item.source == PlanMealSource.home
-                        ? Icons.home_outlined
-                        : Icons.storefront_outlined,
-                  ),
-                  IconButton(
-                    tooltip: l10n.swap,
-                    onPressed: busy ? null : onSwap,
-                    icon: const Icon(Icons.swap_horiz_rounded),
-                  ),
-                ],
-              ),
-              Text(item.nameUz, style: text.titleMedium),
-              const SizedBox(height: 4),
-              Text(
-                '${formatGrams(item.weightG)} · ${formatKcal(item.kcal)}',
-                style: text.bodySmall,
-              ),
-              const SizedBox(height: 2),
-              Text(
-                'O ${formatGrams(item.proteinG)} · '
-                'Y ${formatGrams(item.fatG)} · '
-                'U ${formatGrams(item.carbsG)}',
-                style: text.bodySmall,
-              ),
-              if (item.source == PlanMealSource.home &&
-                  item.ingredients.isNotEmpty) ...[
-                const SizedBox(height: 6),
+      padding: const EdgeInsets.fromLTRB(12, 9, 6, 9),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
                 Text(
-                  item.ingredients
-                      .map((e) => '${e.nameUz} ${formatGrams(e.amountG)}')
-                      .join(' · '),
-                  style: text.bodySmall?.copyWith(
-                    color: context.nutri.muted,
-                  ),
+                  item.nameUz,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: text.titleSmall,
                 ),
-              ],
-              if (item.source == PlanMealSource.order &&
-                  item.estimatedPriceUzs > 0) ...[
-                const SizedBox(height: 4),
+                const SizedBox(height: 3),
                 Text(
-                  '${l10n.priceApprox}: ${formatUzs(item.estimatedPriceUzs)}',
-                  style: text.bodySmall?.copyWith(
-                    color: context.colors.primary,
-                  ),
+                  '${formatGrams(item.weightG)} · ${formatKcal(item.kcal)} · '
+                  'O ${formatGrams(item.proteinG)} · '
+                  'Y ${formatGrams(item.fatG)} · '
+                  'U ${formatGrams(item.carbsG)}',
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: text.labelSmall,
                 ),
               ],
-              const SizedBox(height: 10),
-              Row(
-                children: [
-                  Expanded(
-                    child: SegmentedButton<PlanMealSource>(
-                      showSelectedIcon: false,
-                      style: const ButtonStyle(
-                        visualDensity: VisualDensity.compact,
-                      ),
-                      segments: [
-                        ButtonSegment(
-                          value: PlanMealSource.home,
-                          icon: const Icon(Icons.home_outlined, size: 16),
-                          label: Text(l10n.homeLabel),
-                        ),
-                        ButtonSegment(
-                          value: PlanMealSource.order,
-                          icon: const Icon(Icons.storefront_outlined, size: 16),
-                          label: Text(l10n.orderLabel),
-                        ),
-                      ],
-                      selected: {item.source},
-                      onSelectionChanged: busy
-                          ? null
-                          : (value) {
-                              if (value.first != item.source) onToggleSource();
-                            },
-                    ),
-                  ),
-                ],
-              ),
-              if (item.source == PlanMealSource.order) ...[
-                const SizedBox(height: 8),
-                SizedBox(
-                  width: double.infinity,
-                  child: OutlinedButton.icon(
-                    onPressed: onOrder,
-                    icon: const Icon(Icons.storefront_outlined),
-                    label: Text(l10n.orderButton),
-                  ),
-                ),
-              ],
-            ],
+            ),
           ),
-        ),
+          SizedBox(
+            width: 34,
+            height: 34,
+            child: IconButton(
+              tooltip: l10n.swap,
+              padding: EdgeInsets.zero,
+              visualDensity: VisualDensity.compact,
+              onPressed: busy ? null : onSwap,
+              icon: const Icon(Icons.swap_horiz_rounded, size: 19),
+            ),
+          ),
+        ],
       ),
     );
-  }
-
-  IconData _slotIcon(MealSlot slot) {
-    return switch (slot) {
-      MealSlot.breakfast => Icons.free_breakfast_outlined,
-      MealSlot.lunch => Icons.lunch_dining_outlined,
-      MealSlot.dinner => Icons.dinner_dining_outlined,
-      MealSlot.snack => Icons.cookie_outlined,
-    };
   }
 }
 

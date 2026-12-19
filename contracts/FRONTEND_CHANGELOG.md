@@ -10,6 +10,11 @@ Template:
 - Notes / Requests: ...
 -->
 
+## 2026-12-19 — Visual overhaul + screenshot UI fixes + timeout
+- Screens / Flows: refreshed theme/palette (forest/emerald/mint/warm surface with citrus accents, elevated cards, richer hero); Dietitians cards compact with horizontal price chip; Delivery search/sort toolbar fixed, compact kitchen/menu cards; Plan generator sheet removed (direct parhez-stol based generation), meals grouped into Breakfast/Lunch/Supper/Snacks vertical blocks with compact rows; Profile shows single Premium badge when premium and compact subscription with subtle cancel; Kundalik summary moved above guidance with circular progress rings and compact collapsible meal-slot rows; Home hero gradient, compact macro percentages, AI card + compact water/weight/streak stats filling whitespace.
+- API fields used: existing endpoints unchanged; mobile `ApiClient` timeout increased `25s → 45s` to match backend AI timeout with buffer.
+- Notes / Requests: APK rebuilt and installed on connected device.
+
 ## 2026-12-19 — Kundalik API guidance + food checker + backend defaults
 - Screens / Flows: Kundalik tab now fetches `GET /api/v1/kundalik` and renders assigned Pevzner table header, `Nima uchun?` reasons sheet, review-needed banner, meal-slot time windows with `Yeyish mumkin` / `Cheklangan` / `Cheklash / Taqiqlanadi` lists and reason tags, plus instant `check-food` checker; incomplete onboarding shows honest `ONBOARDING_INCOMPLETE` state with retry/no mock fallback; app defaults to live Render URL with real API mode and one fallback demo login (`free@nutriai.uz / NutriDemo123!`) if demo directory fetch fails.
 - API fields used: onboarding/diet-assignment/kundalik/check-food schemas added in backend; real API failure shows error/retry, never mock swap.
