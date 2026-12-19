@@ -197,7 +197,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                       ),
                     const SizedBox(height: 12),
                     if (error != null) ...[
-                      InlineErrorBanner(message: error),
+                      InlineErrorBanner(message: error!),
                       const SizedBox(height: 12),
                     ],
                     TextField(

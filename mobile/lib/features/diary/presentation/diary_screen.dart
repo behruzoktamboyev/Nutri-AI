@@ -141,7 +141,7 @@ class _DiaryScreenState extends State<DiaryScreen> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     if (error != null) ...[
-                      InlineErrorBanner(message: error),
+                      InlineErrorBanner(message: error!),
                       const SizedBox(height: 8),
                     ],
                     TextField(

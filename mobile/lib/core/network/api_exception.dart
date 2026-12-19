@@ -61,15 +61,17 @@ class ApiClient {
     final base = baseUrl.endsWith('/')
         ? baseUrl.substring(0, baseUrl.length - 1)
         : baseUrl;
+    final queryParameters = <String, dynamic>{};
+    query?.forEach((key, value) {
+      if (value == null) return;
+      if (value is Iterable) {
+        queryParameters[key] = value.map((e) => e.toString()).toList();
+      } else {
+        queryParameters[key] = value.toString();
+      }
+    });
     return Uri.parse('$base$normalizedPath').replace(
-      queryParameters: query
-          ?.where((_, value) => value != null)
-          .map((key, value) {
-            if (value is Iterable) {
-              return MapEntry(key, value.map((e) => e.toString()).toList());
-            }
-            return MapEntry(key, value.toString());
-          }),
+      queryParameters: queryParameters.isEmpty ? null : queryParameters,
     );
   }
 
