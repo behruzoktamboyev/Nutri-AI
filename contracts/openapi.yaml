@@ -3843,6 +3843,2509 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/kitchen/profile:
+    get:
+      tags:
+      - Kitchen Portal
+      summary: Hamkor oshxona profilini ko'rish
+      description: View own partner kitchen profile, zones, approval status, and commission
+        rate.
+      operationId: get_kitchen_profile_api_v1_kitchen_profile_get
+      parameters:
+      - name: kitchen_id
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Kitchen Id
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/KitchenPortalProfileOut'
+        '401':
+          description: Autentifikatsiya talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Ruxsat yo'q yoki Premium obuna talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Resurs topilmadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    put:
+      tags:
+      - Kitchen Portal
+      summary: Hamkor oshxona profili va Urganch zonalarini tahrirlash
+      description: Update kitchen description, address, served Urganch delivery zones,
+        hours, and prep time.
+      operationId: update_kitchen_profile_api_v1_kitchen_profile_put
+      parameters:
+      - name: kitchen_id
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Kitchen Id
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/KitchenProfileUpdateIn'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/KitchenPortalProfileOut'
+        '401':
+          description: Autentifikatsiya talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Ruxsat yo'q yoki Premium obuna talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Resurs topilmadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Tekshiruv xatosi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/v1/kitchen/menu-items:
+    get:
+      tags:
+      - Kitchen Portal
+      summary: Oshxona menyusidagi barcha taomlar (chop etilgan va qoralama)
+      description: List non-archived menu items belonging to this partner kitchen.
+      operationId: list_kitchen_menu_api_v1_kitchen_menu_items_get
+      parameters:
+      - name: kitchen_id
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Kitchen Id
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/KitchenMenuItemOut'
+                title: Response List Kitchen Menu Api V1 Kitchen Menu Items Get
+        '401':
+          description: Autentifikatsiya talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Ruxsat yo'q yoki Premium obuna talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Resurs topilmadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    post:
+      tags:
+      - Kitchen Portal
+      summary: Standartlashtirilgan menyu taomi qo'shish (qattiq porsiya nazorati)
+      description: Create standardized menu item; blocks publishing without mandatory
+        weight/macros/price/stock.
+      operationId: create_menu_item_portal_api_v1_kitchen_menu_items_post
+      parameters:
+      - name: kitchen_id
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Kitchen Id
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MenuItemCreateIn'
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/KitchenMenuItemOut'
+        '401':
+          description: Autentifikatsiya talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Ruxsat yo'q yoki Premium obuna talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Resurs topilmadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Tekshiruv xatosi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/v1/kitchen/menu-items/from-dish/{dish_id}:
+    post:
+      tags:
+      - Kitchen Portal
+      summary: O'zbek taomlari bazasidan ozuqaviy shablonni nusxalab menyu yaratish
+      description: Clone nutrition & ingredients from canonical Uzbek dishes catalog
+        scaled to weight_g.
+      operationId: clone_dish_template_to_menu_api_v1_kitchen_menu_items_from_dish__dish_id__post
+      parameters:
+      - name: dish_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Dish Id
+      - name: kitchen_id
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Kitchen Id
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CloneDishToMenuIn'
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/KitchenMenuItemOut'
+        '401':
+          description: Autentifikatsiya talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Ruxsat yo'q yoki Premium obuna talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Resurs topilmadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Tekshiruv xatosi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/v1/kitchen/menu-items/{item_id}:
+    patch:
+      tags:
+      - Kitchen Portal
+      summary: Oshxona menyu taomini tahrirlash (nashrda porsiya standarti tekshiriladi)
+      description: Update a menu item, enforcing strict portion-standard fields before
+        publishing.
+      operationId: update_menu_item_portal_api_v1_kitchen_menu_items__item_id__patch
+      parameters:
+      - name: item_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Item Id
+      - name: kitchen_id
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Kitchen Id
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/KitchenMenuItemUpdateIn'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/KitchenMenuItemOut'
+        '401':
+          description: Autentifikatsiya talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Ruxsat yo'q yoki Premium obuna talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Resurs topilmadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Tekshiruv xatosi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    delete:
+      tags:
+      - Kitchen Portal
+      summary: Menyu taomini arxivlash
+      description: Soft-archive a kitchen menu item without mutating historical orders.
+      operationId: archive_menu_item_portal_api_v1_kitchen_menu_items__item_id__delete
+      parameters:
+      - name: item_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Item Id
+      - name: kitchen_id
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Kitchen Id
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '204':
+          description: Successful Response
+        '401':
+          description: Autentifikatsiya talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Ruxsat yo'q yoki Premium obuna talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Resurs topilmadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/kitchen/orders:
+    get:
+      tags:
+      - Kitchen Portal
+      summary: Oshxonaga tushgan buyurtmalar navbati
+      description: List incoming and active orders for this partner kitchen.
+      operationId: list_kitchen_order_queue_api_v1_kitchen_orders_get
+      parameters:
+      - name: status
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Status
+      - name: kitchen_id
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Kitchen Id
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/OrderOut'
+                title: Response List Kitchen Order Queue Api V1 Kitchen Orders Get
+        '401':
+          description: Autentifikatsiya talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Ruxsat yo'q yoki Premium obuna talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Resurs topilmadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/kitchen/orders/{order_id}/status:
+    patch:
+      tags:
+      - Kitchen Portal
+      summary: Oshxona tomonidan buyurtmani qabul/rad etish va bosqichma-bosqich yangilash
+      description: Accept, reject, or advance a kitchen order through delivery.
+      operationId: update_kitchen_order_status_api_v1_kitchen_orders__order_id__status_patch
+      parameters:
+      - name: order_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Order Id
+      - name: kitchen_id
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Kitchen Id
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OrderStatusUpdateIn'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderOut'
+        '401':
+          description: Autentifikatsiya talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Ruxsat yo'q yoki Premium obuna talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Resurs topilmadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Ma'lumotlar ziddiyati
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/kitchen/orders/{order_id}/packing-label:
+    get:
+      tags:
+      - Kitchen Portal
+      summary: Qadoqlash yorlig'ini (packing label) yaratish
+      description: Generate structured printable packing label with exact grams, macros,
+        and customer allergens.
+      operationId: get_order_packing_label_api_v1_kitchen_orders__order_id__packing_label_get
+      parameters:
+      - name: order_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Order Id
+      - name: kitchen_id
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Kitchen Id
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PackingLabelOut'
+        '401':
+          description: Autentifikatsiya talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Ruxsat yo'q yoki Premium obuna talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Resurs topilmadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/kitchen/ledger:
+    get:
+      tags:
+      - Kitchen Portal
+      summary: Oshxona daromadi, platforma komissiyasi va sof to'lov reyestri (butun
+        so'm)
+      description: Summarize delivered orders, gross subtotal, commission, and net
+        payout in integer UZS.
+      operationId: get_kitchen_payout_ledger_api_v1_kitchen_ledger_get
+      parameters:
+      - name: start_date
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: date
+          - type: 'null'
+          title: Start Date
+      - name: end_date
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: date
+          - type: 'null'
+          title: End Date
+      - name: kitchen_id
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Kitchen Id
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/KitchenPayoutLedgerOut'
+        '401':
+          description: Autentifikatsiya talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Ruxsat yo'q yoki Premium obuna talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Resurs topilmadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/dietitians:
+    get:
+      tags:
+      - Dietitians & Consultations
+      summary: Tasdiqlangan dietologlar ro'yxati
+      description: List verified dietitians available for 1-on-1 consultations.
+      operationId: list_verified_dietitians_api_v1_dietitians_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/DietitianOut'
+                type: array
+                title: Response List Verified Dietitians Api V1 Dietitians Get
+  /api/v1/consultations:
+    post:
+      tags:
+      - Dietitians & Consultations
+      summary: Dietolog bilan 1-ga-1 pullik konsultatsiyani band qilish
+      description: Book a 1-on-1 consultation and process payment via PaymentProvider.
+      operationId: book_consultation_api_v1_consultations_post
+      parameters:
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConsultationBookIn'
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConsultationBookOut'
+        '401':
+          description: Autentifikatsiya talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Resurs topilmadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Tekshiruv xatosi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/v1/consultations/me:
+    get:
+      tags:
+      - Dietitians & Consultations
+      summary: Foydalanuvchining band qilingan konsultatsiyalari
+      description: List consultations booked by the authenticated B2C user.
+      operationId: list_my_consultations_api_v1_consultations_me_get
+      parameters:
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ConsultationOut'
+                title: Response List My Consultations Api V1 Consultations Me Get
+        '401':
+          description: Autentifikatsiya talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/dietitians/{dietitian_id}/consent:
+    post:
+      tags:
+      - Dietitians & Consultations
+      summary: Biometrik va kundalik ma'lumotlarni ulashishga rozilik berish
+      description: Explicitly grant or update consent for a dietitian to view client
+        data & push plans.
+      operationId: grant_dietitian_consent_api_v1_dietitians__dietitian_id__consent_post
+      parameters:
+      - name: dietitian_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Dietitian Id
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConsentGrantIn'
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClientConsentOut'
+        '401':
+          description: Autentifikatsiya talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Resurs topilmadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    delete:
+      tags:
+      - Dietitians & Consultations
+      summary: Dietologga berilgan rozilikni bekor qilish
+      description: Revoke active data-sharing consent for a dietitian.
+      operationId: revoke_dietitian_consent_api_v1_dietitians__dietitian_id__consent_delete
+      parameters:
+      - name: dietitian_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Dietitian Id
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '204':
+          description: Successful Response
+        '401':
+          description: Autentifikatsiya talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Resurs topilmadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/dietitians/consents/me:
+    get:
+      tags:
+      - Dietitians & Consultations
+      summary: Mijozning barcha faol/bekor qilingan roziliklari
+      description: List data-sharing consents granted by the authenticated user.
+      operationId: list_my_consents_api_v1_dietitians_consents_me_get
+      parameters:
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ClientConsentOut'
+                title: Response List My Consents Api V1 Dietitians Consents Me Get
+        '401':
+          description: Autentifikatsiya talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/dietitian/consultations:
+    get:
+      tags:
+      - Dietitians & Consultations
+      summary: Dietologning konsultatsiyalar jadvali (Dietolog)
+      description: List consultations booked with the authenticated dietitian.
+      operationId: list_dietitian_consultations_api_v1_dietitian_consultations_get
+      parameters:
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ConsultationOut'
+                title: Response List Dietitian Consultations Api V1 Dietitian Consultations
+                  Get
+        '401':
+          description: Autentifikatsiya talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Ruxsat yo'q yoki Premium obuna talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/dietitian/clients:
+    get:
+      tags:
+      - Dietitians & Consultations
+      summary: Rozilik bergan mijozlar ro'yxati (Dietolog)
+      description: List clients who currently have active consent with this dietitian.
+      operationId: list_consented_clients_api_v1_dietitian_clients_get
+      parameters:
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ClientConsentOut'
+                title: Response List Consented Clients Api V1 Dietitian Clients Get
+        '401':
+          description: Autentifikatsiya talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Ruxsat yo'q yoki Premium obuna talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/dietitian/clients/{client_user_id}/summary:
+    get:
+      tags:
+      - Dietitians & Consultations
+      summary: Rozilik bergan mijozning biometriyasi, kundaligi va vazn dinamikasi
+        (Dietolog)
+      description: View client metrics, logs, and weights; strictly blocked (403)
+        without active consent.
+      operationId: get_consented_client_summary_api_v1_dietitian_clients__client_user_id__summary_get
+      parameters:
+      - name: client_user_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Client User Id
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConsentedClientSummaryOut'
+        '401':
+          description: Autentifikatsiya talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Ruxsat yo'q yoki Premium obuna talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Resurs topilmadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/dietitian/clients/{client_user_id}/targets:
+    patch:
+      tags:
+      - Dietitians & Consultations
+      summary: Rozilik bergan mijozga shaxsiy makro maqsadlarini yuborish (Dietolog)
+      description: Push custom kcal & macro targets to a consented client's biometric
+        profile.
+      operationId: push_client_macro_targets_api_v1_dietitian_clients__client_user_id__targets_patch
+      parameters:
+      - name: client_user_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Client User Id
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DietitianTargetPushIn'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                title: Response Push Client Macro Targets Api V1 Dietitian Clients  Client
+                  User Id  Targets Patch
+        '401':
+          description: Autentifikatsiya talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Ruxsat yo'q yoki Premium obuna talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Resurs topilmadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Tekshiruv xatosi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/v1/dietitian/clients/{client_user_id}/meal-plan:
+    post:
+      tags:
+      - Dietitians & Consultations
+      summary: Rozilik bergan mijoz jadvaliga dietolog tuzgan shaxsiy ratsionni yuborish
+      description: Create and activate a dietitian-prescribed meal plan directly on
+        a consented client.
+      operationId: push_dietitian_meal_plan_api_v1_dietitian_clients__client_user_id__meal_plan_post
+      parameters:
+      - name: client_user_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Client User Id
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DietitianPlanPushIn'
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MealPlanOut'
+        '401':
+          description: Autentifikatsiya talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Ruxsat yo'q yoki Premium obuna talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Resurs topilmadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Tekshiruv xatosi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/v1/b2b/organization:
+    get:
+      tags:
+      - B2B Corporate & Fitness
+      summary: B2B tashkilot profili va faol paket o'rinlari
+      description: View B2B corporate/fitness organization details and seat utilization.
+      operationId: get_b2b_organization_api_v1_b2b_organization_get
+      parameters:
+      - name: org_id
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Org Id
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/B2BOrganizationOut'
+        '401':
+          description: Autentifikatsiya talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Ruxsat yo'q yoki Premium obuna talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Resurs topilmadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    put:
+      tags:
+      - B2B Corporate & Fitness
+      summary: B2B tashkilot ma'lumotlarini tahrirlash
+      description: Update B2B organization metadata and Urganch delivery address.
+      operationId: update_b2b_organization_api_v1_b2b_organization_put
+      parameters:
+      - name: org_id
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Org Id
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/B2BOrganizationUpdateIn'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/B2BOrganizationOut'
+        '401':
+          description: Autentifikatsiya talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Ruxsat yo'q yoki Premium obuna talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Resurs topilmadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Tekshiruv xatosi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/v1/b2b/members:
+    get:
+      tags:
+      - B2B Corporate & Fitness
+      summary: Xodimlar / fitnes klub a'zolari ro'yxati
+      description: List B2B roster members with daily budgets and calorie targets.
+      operationId: list_b2b_members_api_v1_b2b_members_get
+      parameters:
+      - name: org_id
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Org Id
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/B2BMemberOut'
+                title: Response List B2B Members Api V1 B2B Members Get
+        '401':
+          description: Autentifikatsiya talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Ruxsat yo'q yoki Premium obuna talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Resurs topilmadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    post:
+      tags:
+      - B2B Corporate & Fitness
+      summary: Xodim yoki fitnes klub a'zosini qo'shish (paket o'rni tekshiruvi bilan)
+      description: Add an employee or fitness club member within the organization's
+        active seats_limit.
+      operationId: add_b2b_member_api_v1_b2b_members_post
+      parameters:
+      - name: org_id
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Org Id
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/B2BMemberCreateIn'
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/B2BMemberOut'
+        '401':
+          description: Autentifikatsiya talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Ruxsat yo'q yoki Premium obuna talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Resurs topilmadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Ma'lumotlar ziddiyati
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Tekshiruv xatosi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/v1/b2b/members/{member_id}:
+    patch:
+      tags:
+      - B2B Corporate & Fitness
+      summary: Xodim / a'zo budjeti yoki kaloriya maqsadini yangilash
+      description: Update a B2B roster member's budget, kcal target, or active flag.
+      operationId: update_b2b_member_api_v1_b2b_members__member_id__patch
+      parameters:
+      - name: member_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Member Id
+      - name: org_id
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Org Id
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/B2BMemberUpdateIn'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/B2BMemberOut'
+        '401':
+          description: Autentifikatsiya talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Ruxsat yo'q yoki Premium obuna talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Resurs topilmadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Tekshiruv xatosi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    delete:
+      tags:
+      - B2B Corporate & Fitness
+      summary: Xodim / a'zoni ro'yxatdan chiqarish
+      description: Remove a member from the B2B organization roster.
+      operationId: remove_b2b_member_api_v1_b2b_members__member_id__delete
+      parameters:
+      - name: member_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Member Id
+      - name: org_id
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Org Id
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '204':
+          description: Successful Response
+        '401':
+          description: Autentifikatsiya talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Ruxsat yo'q yoki Premium obuna talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Resurs topilmadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/b2b/bulk-orders:
+    post:
+      tags:
+      - B2B Corporate & Fitness
+      summary: Korporativ ommaviy va takroriy jadval asosidagi buyurtma berish
+      description: Place a corporate bulk order (headcount x menu items) and persist
+        its schedule.
+      operationId: place_b2b_bulk_order_api_v1_b2b_bulk_orders_post
+      parameters:
+      - name: org_id
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Org Id
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BulkOrderCreateIn'
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderOut'
+        '401':
+          description: Autentifikatsiya talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Ruxsat yo'q yoki Premium obuna talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Resurs topilmadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Ma'lumotlar ziddiyati
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Tekshiruv xatosi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    get:
+      tags:
+      - B2B Corporate & Fitness
+      summary: Korporativ ommaviy buyurtma jadvallari
+      description: List recurring/bulk corporate lunch schedules.
+      operationId: list_b2b_bulk_schedules_api_v1_b2b_bulk_orders_get
+      parameters:
+      - name: org_id
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Org Id
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/BulkOrderScheduleOut'
+                title: Response List B2B Bulk Schedules Api V1 B2B Bulk Orders Get
+        '401':
+          description: Autentifikatsiya talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Ruxsat yo'q yoki Premium obuna talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Resurs topilmadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/b2b/orders:
+    get:
+      tags:
+      - B2B Corporate & Fitness
+      summary: Tashkilot buyurtmalar tarixi
+      description: List orders placed by this B2B organization.
+      operationId: list_b2b_orders_api_v1_b2b_orders_get
+      parameters:
+      - name: org_id
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Org Id
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/OrderOut'
+                title: Response List B2B Orders Api V1 B2B Orders Get
+        '401':
+          description: Autentifikatsiya talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Ruxsat yo'q yoki Premium obuna talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Resurs topilmadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/b2b/invoices/export:
+    get:
+      tags:
+      - B2B Corporate & Fitness
+      summary: Oylik B2B CSV hisob-faktura jamlanmasini yuklab olish
+      description: Export corporate order invoice summary as CSV in integer UZS.
+      operationId: export_b2b_invoice_csv_api_v1_b2b_invoices_export_get
+      parameters:
+      - name: org_id
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Org Id
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '401':
+          description: Autentifikatsiya talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Ruxsat yo'q yoki Premium obuna talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Resurs topilmadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/b2b/organizations/{org_id}/consent:
+    post:
+      tags:
+      - B2B Corporate & Fitness
+      summary: Fitnes klub / B2B tashkilotga mijoz roziligini berish (B2C)
+      description: Allow a B2C client to grant explicit revocable consent to a B2B
+        fitness club.
+      operationId: grant_b2b_client_consent_api_v1_b2b_organizations__org_id__consent_post
+      parameters:
+      - name: org_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Org Id
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConsentGrantIn'
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClientConsentOut'
+        '401':
+          description: Autentifikatsiya talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Resurs topilmadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    delete:
+      tags:
+      - B2B Corporate & Fitness
+      summary: Fitnes klubga berilgan rozilikni bekor qilish (B2C)
+      description: Revoke B2C data-sharing consent granted to a B2B fitness club.
+      operationId: revoke_b2b_client_consent_api_v1_b2b_organizations__org_id__consent_delete
+      parameters:
+      - name: org_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Org Id
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '204':
+          description: Successful Response
+        '401':
+          description: Autentifikatsiya talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Resurs topilmadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/b2b/clients/{client_user_id}/adherence:
+    get:
+      tags:
+      - B2B Corporate & Fitness
+      summary: Rozilik bergan fitnes klub mijozining rejaga amal qilish ko'rsatkichi
+      description: View a club member's adherence; strictly blocked (403) without
+        active consent.
+      operationId: get_b2b_client_adherence_api_v1_b2b_clients__client_user_id__adherence_get
+      parameters:
+      - name: client_user_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Client User Id
+      - name: org_id
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Org Id
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/B2BClientAdherenceOut'
+        '401':
+          description: Autentifikatsiya talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Ruxsat yo'q yoki Premium obuna talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Resurs topilmadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/admin/kitchens:
+    get:
+      tags:
+      - Admin
+      summary: Barcha hamkor oshxonalar ro'yxati (Admin)
+      description: List all partner kitchens regardless of approval status (Admin
+        only).
+      operationId: admin_list_kitchens_api_v1_admin_kitchens_get
+      parameters:
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/KitchenPortalProfileOut'
+                title: Response Admin List Kitchens Api V1 Admin Kitchens Get
+        '401':
+          description: Autentifikatsiya talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Ruxsat yo'q yoki Premium obuna talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/admin/kitchens/{kitchen_id}:
+    patch:
+      tags:
+      - Admin
+      summary: Oshxonani tasdiqlash/to'xtatish va komissiyani o'zgartirish (Admin)
+      description: Approve/suspend a partner kitchen or override its commission_rate_bps
+        (1200–1500).
+      operationId: admin_update_kitchen_api_v1_admin_kitchens__kitchen_id__patch
+      parameters:
+      - name: kitchen_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Kitchen Id
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminKitchenUpdateIn'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/KitchenPortalProfileOut'
+        '401':
+          description: Autentifikatsiya talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Ruxsat yo'q yoki Premium obuna talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Resurs topilmadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Tekshiruv xatosi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/v1/admin/menu-items/flagged:
+    get:
+      tags:
+      - Admin
+      summary: Shubhali deb belgilangan menyu yorliqlari (Admin)
+      description: List kitchen menu items flagged during macro nutrition audits.
+      operationId: admin_list_flagged_menu_items_api_v1_admin_menu_items_flagged_get
+      parameters:
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/KitchenMenuItemOut'
+                title: Response Admin List Flagged Menu Items Api V1 Admin Menu Items
+                  Flagged Get
+        '401':
+          description: Autentifikatsiya talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Ruxsat yo'q yoki Premium obuna talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/admin/menu-items/{item_id}/audit:
+    patch:
+      tags:
+      - Admin
+      summary: Menyu taomi makro yorlig'ini audit qilish / belgilash (Admin)
+      description: Flag or clear suspicious macro labels on a kitchen menu item.
+      operationId: admin_audit_menu_item_api_v1_admin_menu_items__item_id__audit_patch
+      parameters:
+      - name: item_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Item Id
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminMenuAuditIn'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/KitchenMenuItemOut'
+        '401':
+          description: Autentifikatsiya talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Ruxsat yo'q yoki Premium obuna talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Resurs topilmadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Tekshiruv xatosi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/v1/admin/delivery-zones:
+    get:
+      tags:
+      - Admin
+      summary: Barcha yetkazib berish zonalari (Admin)
+      description: List all configured delivery zones (Urganch and expandable cities).
+      operationId: admin_list_delivery_zones_api_v1_admin_delivery_zones_get
+      parameters:
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/DeliveryZoneOut'
+                title: Response Admin List Delivery Zones Api V1 Admin Delivery Zones
+                  Get
+        '401':
+          description: Autentifikatsiya talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Ruxsat yo'q yoki Premium obuna talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    post:
+      tags:
+      - Admin
+      summary: Yangi yetkazib berish zonasini qo'shish (Admin)
+      description: Create a configurable geographic delivery zone (Admin only).
+      operationId: admin_create_delivery_zone_api_v1_admin_delivery_zones_post
+      parameters:
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminDeliveryZoneCreateIn'
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeliveryZoneOut'
+        '401':
+          description: Autentifikatsiya talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Ruxsat yo'q yoki Premium obuna talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Ma'lumotlar ziddiyati
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Tekshiruv xatosi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/v1/admin/delivery-zones/{zone_id}:
+    patch:
+      tags:
+      - Admin
+      summary: Yetkazib berish zonasini tahrirlash (Admin)
+      description: Update delivery fee, ETA, or active status for a delivery zone.
+      operationId: admin_update_delivery_zone_api_v1_admin_delivery_zones__zone_id__patch
+      parameters:
+      - name: zone_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Zone Id
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminDeliveryZoneUpdateIn'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeliveryZoneOut'
+        '401':
+          description: Autentifikatsiya talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Ruxsat yo'q yoki Premium obuna talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Resurs topilmadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Tekshiruv xatosi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/v1/admin/settings:
+    get:
+      tags:
+      - Admin
+      summary: Platforma narx va komissiya sozlamalari (Admin)
+      description: View commercial platform settings (Premium price, default commission
+        bps, pilot gate).
+      operationId: admin_get_settings_api_v1_admin_settings_get
+      parameters:
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminPlatformSettingsOut'
+        '401':
+          description: Autentifikatsiya talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Ruxsat yo'q yoki Premium obuna talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    patch:
+      tags:
+      - Admin
+      summary: Premium narxi, komissiya stavkasi va pilot rejimini tahrirlash (Admin)
+      description: Update default Premium UZS price, default commission bps, or pilot
+        invite-only gate.
+      operationId: admin_update_settings_api_v1_admin_settings_patch
+      parameters:
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminPlatformSettingsUpdateIn'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminPlatformSettingsOut'
+        '401':
+          description: Autentifikatsiya talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Ruxsat yo'q yoki Premium obuna talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Tekshiruv xatosi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/v1/admin/commercial-overview:
+    get:
+      tags:
+      - Admin
+      summary: Obunalar, konsultatsiyalar va B2B paketlar sharhi (Admin)
+      description: List active subscriptions count, consultations count, and B2B organization
+        packages.
+      operationId: admin_commercial_overview_api_v1_admin_commercial_overview_get
+      parameters:
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminCommercialOverviewOut'
+        '401':
+          description: Autentifikatsiya talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Ruxsat yo'q yoki Premium obuna talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/admin/analytics:
+    get:
+      tags:
+      - Admin
+      summary: Admin retention, MAU, MRR taqsimoti va sifat tahlili dashboardi
+      description: Compute live MAU, MRR breakdown (UZS), GMV, AOV, retention cohorts,
+        and quality metrics.
+      operationId: admin_analytics_dashboard_api_v1_admin_analytics_get
+      parameters:
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminAnalyticsOut'
+        '401':
+          description: Autentifikatsiya talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Ruxsat yo'q yoki Premium obuna talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
 components:
   schemas:
     ActiveProvidersOut:
@@ -3935,6 +6438,311 @@ components:
       - target_kcal
       title: AdherenceStatsOut
       description: Weekly or monthly nutrition adherence summary.
+    AdminAnalyticsOut:
+      properties:
+        registered_users:
+          type: integer
+          title: Registered Users
+        mau:
+          type: integer
+          title: Mau
+        active_premium_subscribers:
+          type: integer
+          title: Active Premium Subscribers
+        mrr_breakdown_uzs:
+          $ref: '#/components/schemas/AdminMRRBreakdownOut'
+        completed_orders_count:
+          type: integer
+          title: Completed Orders Count
+        gmv_uzs:
+          type: integer
+          title: Gmv Uzs
+        aov_uzs:
+          type: integer
+          title: Aov Uzs
+        retention_cohorts:
+          $ref: '#/components/schemas/AdminRetentionCohortsOut'
+        plan_adherence_pct:
+          type: number
+          title: Plan Adherence Pct
+        photo_correction_rate_pct:
+          type: number
+          title: Photo Correction Rate Pct
+        partner_portion_accuracy:
+          items:
+            $ref: '#/components/schemas/AdminPartnerAccuracyOut'
+          type: array
+          title: Partner Portion Accuracy
+      type: object
+      required:
+      - registered_users
+      - mau
+      - active_premium_subscribers
+      - mrr_breakdown_uzs
+      - completed_orders_count
+      - gmv_uzs
+      - aov_uzs
+      - retention_cohorts
+      - plan_adherence_pct
+      - photo_correction_rate_pct
+      - partner_portion_accuracy
+      title: AdminAnalyticsOut
+      description: Comprehensive admin retention, revenue, and operational analytics.
+    AdminCommercialOverviewOut:
+      properties:
+        active_subscriptions_count:
+          type: integer
+          title: Active Subscriptions Count
+        consultations_count:
+          type: integer
+          title: Consultations Count
+        b2b_organizations:
+          items:
+            $ref: '#/components/schemas/B2BOrganizationOut'
+          type: array
+          title: B2B Organizations
+      type: object
+      required:
+      - active_subscriptions_count
+      - consultations_count
+      - b2b_organizations
+      title: AdminCommercialOverviewOut
+      description: Summary of subscriptions, consultations, and B2B organizations.
+    AdminDeliveryZoneCreateIn:
+      properties:
+        city:
+          type: string
+          maxLength: 80
+          minLength: 2
+          title: City
+          default: Urganch
+        name:
+          type: string
+          maxLength: 120
+          minLength: 2
+          title: Name
+        slug:
+          type: string
+          maxLength: 120
+          minLength: 2
+          title: Slug
+        delivery_fee_uzs:
+          type: integer
+          minimum: 0.0
+          title: Delivery Fee Uzs
+        estimated_minutes:
+          type: integer
+          maximum: 180.0
+          minimum: 5.0
+          title: Estimated Minutes
+          default: 35
+        is_active:
+          type: boolean
+          title: Is Active
+          default: true
+      type: object
+      required:
+      - name
+      - slug
+      - delivery_fee_uzs
+      title: AdminDeliveryZoneCreateIn
+      description: Create a configurable delivery zone.
+    AdminDeliveryZoneUpdateIn:
+      properties:
+        name:
+          anyOf:
+          - type: string
+            maxLength: 120
+            minLength: 2
+          - type: 'null'
+          title: Name
+        delivery_fee_uzs:
+          anyOf:
+          - type: integer
+            minimum: 0.0
+          - type: 'null'
+          title: Delivery Fee Uzs
+        estimated_minutes:
+          anyOf:
+          - type: integer
+            maximum: 180.0
+            minimum: 5.0
+          - type: 'null'
+          title: Estimated Minutes
+        is_active:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Is Active
+      type: object
+      title: AdminDeliveryZoneUpdateIn
+      description: Update delivery zone pricing, ETA, or active status.
+    AdminKitchenUpdateIn:
+      properties:
+        approval_status:
+          anyOf:
+          - type: string
+            enum:
+            - approved
+            - pending
+            - suspended
+          - type: 'null'
+          title: Approval Status
+        is_active:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Is Active
+        commission_rate_bps:
+          anyOf:
+          - type: integer
+            maximum: 1500.0
+            minimum: 1200.0
+          - type: 'null'
+          title: Commission Rate Bps
+      type: object
+      title: AdminKitchenUpdateIn
+      description: Admin kitchen approval/suspension and per-kitchen commission rate
+        override.
+    AdminMRRBreakdownOut:
+      properties:
+        subscriptions_uzs:
+          type: integer
+          title: Subscriptions Uzs
+        order_commissions_uzs:
+          type: integer
+          title: Order Commissions Uzs
+        b2b_packages_uzs:
+          type: integer
+          title: B2B Packages Uzs
+        consultations_uzs:
+          type: integer
+          title: Consultations Uzs
+        total_mrr_uzs:
+          type: integer
+          title: Total Mrr Uzs
+      type: object
+      required:
+      - subscriptions_uzs
+      - order_commissions_uzs
+      - b2b_packages_uzs
+      - consultations_uzs
+      - total_mrr_uzs
+      title: AdminMRRBreakdownOut
+      description: Monthly recurring & platform revenue breakdown in integer UZS.
+    AdminMenuAuditIn:
+      properties:
+        macro_audit_status:
+          type: string
+          enum:
+          - ok
+          - flagged
+          title: Macro Audit Status
+        macro_audit_note:
+          anyOf:
+          - type: string
+            maxLength: 255
+          - type: 'null'
+          title: Macro Audit Note
+      type: object
+      required:
+      - macro_audit_status
+      title: AdminMenuAuditIn
+      description: Flag or clear suspicious macro labels on a kitchen menu item.
+    AdminPartnerAccuracyOut:
+      properties:
+        kitchen_id:
+          type: integer
+          title: Kitchen Id
+        name_uz:
+          type: string
+          title: Name Uz
+        rating:
+          type: number
+          title: Rating
+        portion_accuracy_pct:
+          type: number
+          title: Portion Accuracy Pct
+      type: object
+      required:
+      - kitchen_id
+      - name_uz
+      - rating
+      - portion_accuracy_pct
+      title: AdminPartnerAccuracyOut
+      description: Portion accuracy and rating per partner kitchen.
+    AdminPlatformSettingsOut:
+      properties:
+        default_city:
+          type: string
+          title: Default City
+        premium_price_uzs:
+          type: integer
+          title: Premium Price Uzs
+        default_commission_bps:
+          type: integer
+          title: Default Commission Bps
+        pilot_invite_only:
+          type: boolean
+          title: Pilot Invite Only
+      type: object
+      required:
+      - default_city
+      - premium_price_uzs
+      - default_commission_bps
+      - pilot_invite_only
+      title: AdminPlatformSettingsOut
+      description: Platform commercial & pilot configuration.
+    AdminPlatformSettingsUpdateIn:
+      properties:
+        premium_price_uzs:
+          anyOf:
+          - type: integer
+            minimum: 0.0
+          - type: 'null'
+          title: Premium Price Uzs
+        default_commission_bps:
+          anyOf:
+          - type: integer
+            maximum: 1500.0
+            minimum: 1200.0
+          - type: 'null'
+          title: Default Commission Bps
+        pilot_invite_only:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Pilot Invite Only
+      type: object
+      title: AdminPlatformSettingsUpdateIn
+      description: Update default Premium price, default commission bps, or Urganch
+        pilot mode.
+    AdminRetentionCohortsOut:
+      properties:
+        d7_pct:
+          type: number
+          title: D7 Pct
+        d30_pct:
+          type: number
+          title: D30 Pct
+        month_1_pct:
+          type: number
+          title: Month 1 Pct
+        month_2_pct:
+          type: number
+          title: Month 2 Pct
+        month_3_pct:
+          type: number
+          title: Month 3 Pct
+      type: object
+      required:
+      - d7_pct
+      - d30_pct
+      - month_1_pct
+      - month_2_pct
+      - month_3_pct
+      title: AdminRetentionCohortsOut
+      description: User retention cohorts.
     AuthTokenResponse:
       properties:
         access_token:
@@ -3961,6 +6769,238 @@ components:
       - user
       title: AuthTokenResponse
       description: Issued bearer session response.
+    B2BClientAdherenceOut:
+      properties:
+        client_user_id:
+          type: integer
+          title: Client User Id
+        full_name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Full Name
+        adherence_7d_pct:
+          type: number
+          title: Adherence 7D Pct
+        avg_kcal_7d:
+          type: integer
+          title: Avg Kcal 7D
+        target_kcal:
+          type: integer
+          title: Target Kcal
+        latest_weight_kg:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Latest Weight Kg
+      type: object
+      required:
+      - client_user_id
+      - full_name
+      - adherence_7d_pct
+      - avg_kcal_7d
+      - target_kcal
+      - latest_weight_kg
+      title: B2BClientAdherenceOut
+      description: Consent-gated B2C member adherence for fitness club / corporate
+        coach.
+    B2BMemberCreateIn:
+      properties:
+        full_name:
+          type: string
+          maxLength: 120
+          minLength: 2
+          title: Full Name
+        phone_e164:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Phone E164
+        email:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Email
+        linked_user_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Linked User Id
+        daily_budget_uzs:
+          type: integer
+          minimum: 0.0
+          title: Daily Budget Uzs
+          default: 35000
+        target_kcal:
+          type: integer
+          maximum: 6000.0
+          minimum: 800.0
+          title: Target Kcal
+          default: 2000
+      type: object
+      required:
+      - full_name
+      title: B2BMemberCreateIn
+      description: Add an employee or club member to B2B roster.
+    B2BMemberOut:
+      properties:
+        id:
+          type: integer
+          title: Id
+        organization_id:
+          type: integer
+          title: Organization Id
+        linked_user_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Linked User Id
+        full_name:
+          type: string
+          title: Full Name
+        phone_e164:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Phone E164
+        email:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Email
+        daily_budget_uzs:
+          type: integer
+          title: Daily Budget Uzs
+        target_kcal:
+          type: integer
+          title: Target Kcal
+        is_active:
+          type: boolean
+          title: Is Active
+      type: object
+      required:
+      - id
+      - organization_id
+      - linked_user_id
+      - full_name
+      - phone_e164
+      - email
+      - daily_budget_uzs
+      - target_kcal
+      - is_active
+      title: B2BMemberOut
+      description: B2B roster member record.
+    B2BMemberUpdateIn:
+      properties:
+        daily_budget_uzs:
+          anyOf:
+          - type: integer
+            minimum: 0.0
+          - type: 'null'
+          title: Daily Budget Uzs
+        target_kcal:
+          anyOf:
+          - type: integer
+            maximum: 6000.0
+            minimum: 800.0
+          - type: 'null'
+          title: Target Kcal
+        is_active:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Is Active
+      type: object
+      title: B2BMemberUpdateIn
+      description: Update B2B roster member budget/kcal or active status.
+    B2BOrganizationOut:
+      properties:
+        id:
+          type: integer
+          title: Id
+        owner_user_id:
+          type: integer
+          title: Owner User Id
+        name_uz:
+          type: string
+          title: Name Uz
+        org_type:
+          type: string
+          title: Org Type
+        city:
+          type: string
+          title: City
+        delivery_zone_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Delivery Zone Id
+        delivery_address_uz:
+          type: string
+          title: Delivery Address Uz
+        package_name_uz:
+          type: string
+          title: Package Name Uz
+        seats_limit:
+          type: integer
+          title: Seats Limit
+        monthly_package_uzs:
+          type: integer
+          title: Monthly Package Uzs
+        used_seats:
+          type: integer
+          title: Used Seats
+          default: 0
+        is_active:
+          type: boolean
+          title: Is Active
+      type: object
+      required:
+      - id
+      - owner_user_id
+      - name_uz
+      - org_type
+      - city
+      - delivery_zone_id
+      - delivery_address_uz
+      - package_name_uz
+      - seats_limit
+      - monthly_package_uzs
+      - is_active
+      title: B2BOrganizationOut
+      description: Corporate or fitness club organization profile & package seats.
+    B2BOrganizationUpdateIn:
+      properties:
+        name_uz:
+          anyOf:
+          - type: string
+            maxLength: 160
+            minLength: 2
+          - type: 'null'
+          title: Name Uz
+        org_type:
+          anyOf:
+          - type: string
+            enum:
+            - corporate
+            - fitness_club
+          - type: 'null'
+          title: Org Type
+        delivery_zone_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Delivery Zone Id
+        delivery_address_uz:
+          anyOf:
+          - type: string
+            maxLength: 255
+            minLength: 4
+          - type: 'null'
+          title: Delivery Address Uz
+      type: object
+      title: B2BOrganizationUpdateIn
+      description: Update B2B organization profile.
     Body_analyze_meal_photo_api_v1_photo_analyses_analyze_post:
       properties:
         file:
@@ -3977,6 +7017,126 @@ components:
       required:
       - file
       title: Body_analyze_meal_photo_api_v1_photo_analyses_analyze_post
+    BulkOrderCreateIn:
+      properties:
+        kitchen_id:
+          type: integer
+          title: Kitchen Id
+        delivery_zone_id:
+          type: integer
+          title: Delivery Zone Id
+        delivery_address_uz:
+          type: string
+          maxLength: 255
+          minLength: 4
+          title: Delivery Address Uz
+        delivery_slot:
+          type: string
+          enum:
+          - lunch
+          - dinner
+          title: Delivery Slot
+          default: lunch
+        schedule_frequency:
+          type: string
+          enum:
+          - once
+          - daily_weekdays
+          - weekly
+          title: Schedule Frequency
+          default: daily_weekdays
+        headcount:
+          type: integer
+          maximum: 500.0
+          minimum: 1.0
+          title: Headcount
+        menu_item_ids:
+          items:
+            type: integer
+          type: array
+          minItems: 1
+          title: Menu Item Ids
+        payment_method:
+          $ref: '#/components/schemas/PaymentMethod'
+          default: payme
+        notes:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Notes
+      type: object
+      required:
+      - kitchen_id
+      - delivery_zone_id
+      - delivery_address_uz
+      - headcount
+      - menu_item_ids
+      title: BulkOrderCreateIn
+      description: Place a corporate bulk order & recurring schedule from a partner
+        kitchen.
+    BulkOrderScheduleOut:
+      properties:
+        id:
+          type: integer
+          title: Id
+        organization_id:
+          type: integer
+          title: Organization Id
+        kitchen_id:
+          type: integer
+          title: Kitchen Id
+        delivery_zone_id:
+          type: integer
+          title: Delivery Zone Id
+        delivery_address_uz:
+          type: string
+          title: Delivery Address Uz
+        delivery_slot:
+          type: string
+          title: Delivery Slot
+        schedule_frequency:
+          type: string
+          title: Schedule Frequency
+        headcount:
+          type: integer
+          title: Headcount
+        menu_item_ids:
+          items:
+            type: integer
+          type: array
+          title: Menu Item Ids
+        per_order_total_uzs:
+          type: integer
+          title: Per Order Total Uzs
+        status:
+          type: string
+          title: Status
+        last_order_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Last Order Id
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+      type: object
+      required:
+      - id
+      - organization_id
+      - kitchen_id
+      - delivery_zone_id
+      - delivery_address_uz
+      - delivery_slot
+      - schedule_frequency
+      - headcount
+      - menu_item_ids
+      - per_order_total_uzs
+      - status
+      - last_order_id
+      - created_at
+      title: BulkOrderScheduleOut
+      description: Recurring corporate bulk order schedule.
     CalendarDayEntryOut:
       properties:
         logged_date:
@@ -4210,6 +7370,241 @@ components:
       - delivery_address_uz
       title: CheckoutIn
       description: Order checkout payload (uses cart if direct_items is omitted).
+    ClientConsentOut:
+      properties:
+        id:
+          type: integer
+          title: Id
+        client_user_id:
+          type: integer
+          title: Client User Id
+        grantee_type:
+          type: string
+          title: Grantee Type
+        grantee_id:
+          type: integer
+          title: Grantee Id
+        share_biometrics:
+          type: boolean
+          title: Share Biometrics
+        share_food_logs:
+          type: boolean
+          title: Share Food Logs
+        share_weight_logs:
+          type: boolean
+          title: Share Weight Logs
+        is_active:
+          type: boolean
+          title: Is Active
+        granted_at:
+          type: string
+          format: date-time
+          title: Granted At
+        revoked_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Revoked At
+      type: object
+      required:
+      - id
+      - client_user_id
+      - grantee_type
+      - grantee_id
+      - share_biometrics
+      - share_food_logs
+      - share_weight_logs
+      - is_active
+      - granted_at
+      - revoked_at
+      title: ClientConsentOut
+      description: Stored revocable consent record.
+    CloneDishToMenuIn:
+      properties:
+        weight_g:
+          type: integer
+          maximum: 2000.0
+          exclusiveMinimum: 0.0
+          title: Weight G
+        price_uzs:
+          type: integer
+          exclusiveMinimum: 0.0
+          title: Price Uzs
+        daily_stock_qty:
+          type: integer
+          minimum: 0.0
+          title: Daily Stock Qty
+          default: 20
+        meal_slot:
+          type: string
+          enum:
+          - nonushta
+          - tushlik
+          - kechki_ovqat
+          - tamaddi
+          title: Meal Slot
+          default: tushlik
+        title_uz:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Title Uz
+        is_published:
+          type: boolean
+          title: Is Published
+          default: true
+      type: object
+      required:
+      - weight_g
+      - price_uzs
+      title: CloneDishToMenuIn
+      description: Clone canonical Uzbek dish nutrition template into kitchen menu.
+    ConsentGrantIn:
+      properties:
+        share_biometrics:
+          type: boolean
+          title: Share Biometrics
+          default: true
+        share_food_logs:
+          type: boolean
+          title: Share Food Logs
+          default: true
+        share_weight_logs:
+          type: boolean
+          title: Share Weight Logs
+          default: true
+      type: object
+      title: ConsentGrantIn
+      description: Explicit client consent preferences.
+    ConsentedClientSummaryOut:
+      properties:
+        client_user_id:
+          type: integer
+          title: Client User Id
+        full_name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Full Name
+        consent:
+          $ref: '#/components/schemas/ClientConsentOut'
+        profile:
+          anyOf:
+          - $ref: '#/components/schemas/ProfileOut'
+          - type: 'null'
+        recent_food_logs:
+          items:
+            $ref: '#/components/schemas/FoodLogOut'
+          type: array
+          title: Recent Food Logs
+        weight_history:
+          items:
+            $ref: '#/components/schemas/WeightLogOut'
+          type: array
+          title: Weight History
+        adherence_7d_pct:
+          type: number
+          title: Adherence 7D Pct
+      type: object
+      required:
+      - client_user_id
+      - full_name
+      - consent
+      - profile
+      - recent_food_logs
+      - weight_history
+      - adherence_7d_pct
+      title: ConsentedClientSummaryOut
+      description: Client metrics, logs, and weights visible only with active ClientConsent.
+    ConsultationBookIn:
+      properties:
+        dietitian_id:
+          type: integer
+          title: Dietitian Id
+        scheduled_at:
+          type: string
+          format: date-time
+          title: Scheduled At
+        topic_uz:
+          type: string
+          maxLength: 255
+          minLength: 3
+          title: Topic Uz
+        payment_method:
+          $ref: '#/components/schemas/PaymentMethod'
+          default: payme
+      type: object
+      required:
+      - dietitian_id
+      - scheduled_at
+      - topic_uz
+      title: ConsultationBookIn
+      description: Book a 1-on-1 paid dietitian consultation.
+    ConsultationBookOut:
+      properties:
+        consultation:
+          $ref: '#/components/schemas/ConsultationOut'
+        transaction:
+          $ref: '#/components/schemas/PaymentTransactionOut'
+      type: object
+      required:
+      - consultation
+      - transaction
+      title: ConsultationBookOut
+      description: Booked consultation + payment transaction.
+    ConsultationOut:
+      properties:
+        id:
+          type: integer
+          title: Id
+        client_user_id:
+          type: integer
+          title: Client User Id
+        dietitian_id:
+          type: integer
+          title: Dietitian Id
+        scheduled_at:
+          type: string
+          format: date-time
+          title: Scheduled At
+        topic_uz:
+          type: string
+          title: Topic Uz
+        price_uzs:
+          type: integer
+          title: Price Uzs
+        status:
+          type: string
+          title: Status
+        payment_transaction_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Payment Transaction Id
+        notes_uz:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Notes Uz
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+      type: object
+      required:
+      - id
+      - client_user_id
+      - dietitian_id
+      - scheduled_at
+      - topic_uz
+      - price_uzs
+      - status
+      - payment_transaction_id
+      - notes_uz
+      - created_at
+      title: ConsultationOut
+      description: Consultation booking record.
     CustomRecipeCreateIn:
       properties:
         name_uz:
@@ -4492,6 +7887,155 @@ components:
       - days
       title: DiaryCalendarOut
       description: Monthly calendar view of daily consumption & adherence.
+    DietitianOut:
+      properties:
+        id:
+          type: integer
+          title: Id
+        user_id:
+          type: integer
+          title: User Id
+        full_name:
+          type: string
+          title: Full Name
+        specialty_uz:
+          type: string
+          title: Specialty Uz
+        bio_uz:
+          type: string
+          title: Bio Uz
+        experience_years:
+          type: integer
+          title: Experience Years
+        consultation_price_uzs:
+          type: integer
+          title: Consultation Price Uzs
+        rating:
+          type: number
+          title: Rating
+        available_slots:
+          items:
+            type: string
+          type: array
+          title: Available Slots
+        is_verified:
+          type: boolean
+          title: Is Verified
+      type: object
+      required:
+      - id
+      - user_id
+      - full_name
+      - specialty_uz
+      - bio_uz
+      - experience_years
+      - consultation_price_uzs
+      - rating
+      - available_slots
+      - is_verified
+      title: DietitianOut
+      description: Verified dietitian directory item.
+    DietitianPlanPushIn:
+      properties:
+        title_uz:
+          type: string
+          maxLength: 160
+          minLength: 2
+          title: Title Uz
+        days_count:
+          type: integer
+          enum:
+          - 1
+          - 7
+          title: Days Count
+          default: 7
+        start_date:
+          anyOf:
+          - type: string
+            format: date
+          - type: 'null'
+          title: Start Date
+        items:
+          items:
+            $ref: '#/components/schemas/DietitianPlanPushItemIn'
+          type: array
+          minItems: 1
+          title: Items
+      type: object
+      required:
+      - title_uz
+      - items
+      title: DietitianPlanPushIn
+      description: Push a personalized meal plan directly into a consented client's
+        active schedule.
+    DietitianPlanPushItemIn:
+      properties:
+        day_index:
+          type: integer
+          maximum: 7.0
+          minimum: 1.0
+          title: Day Index
+        meal_slot:
+          type: string
+          enum:
+          - nonushta
+          - tushlik
+          - kechki_ovqat
+          - tamaddi
+          title: Meal Slot
+        dish_id:
+          type: integer
+          title: Dish Id
+        weight_g:
+          type: integer
+          maximum: 1500.0
+          minimum: 30.0
+          title: Weight G
+      type: object
+      required:
+      - day_index
+      - meal_slot
+      - dish_id
+      - weight_g
+      title: DietitianPlanPushItemIn
+      description: Single meal slot item in a dietitian-prescribed meal plan.
+    DietitianTargetPushIn:
+      properties:
+        target_kcal:
+          type: integer
+          maximum: 6000.0
+          minimum: 900.0
+          title: Target Kcal
+        protein_g:
+          type: integer
+          maximum: 400.0
+          minimum: 20.0
+          title: Protein G
+        fat_g:
+          type: integer
+          maximum: 250.0
+          minimum: 15.0
+          title: Fat G
+        carbs_g:
+          type: integer
+          maximum: 700.0
+          minimum: 20.0
+          title: Carbs G
+        water_ml:
+          anyOf:
+          - type: integer
+            maximum: 8000.0
+            minimum: 500.0
+          - type: 'null'
+          title: Water Ml
+      type: object
+      required:
+      - target_kcal
+      - protein_g
+      - fat_g
+      - carbs_g
+      title: DietitianTargetPushIn
+      description: Push custom daily macro targets to a consented client's profile.
     DirectOrderItemIn:
       properties:
         menu_item_id:
@@ -5648,6 +9192,44 @@ components:
       - menu_items
       title: KitchenDetailOut
       description: Partner kitchen detail including standardized menu items.
+    KitchenLedgerOrderOut:
+      properties:
+        order_id:
+          type: integer
+          title: Order Id
+        order_number:
+          type: string
+          title: Order Number
+        delivered_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Delivered At
+        subtotal_uzs:
+          type: integer
+          title: Subtotal Uzs
+        commission_rate_bps:
+          type: integer
+          title: Commission Rate Bps
+        commission_uzs:
+          type: integer
+          title: Commission Uzs
+        net_payout_uzs:
+          type: integer
+          title: Net Payout Uzs
+      type: object
+      required:
+      - order_id
+      - order_number
+      - delivered_at
+      - subtotal_uzs
+      - commission_rate_bps
+      - commission_uzs
+      - net_payout_uzs
+      title: KitchenLedgerOrderOut
+      description: Single settled order entry in the kitchen payout ledger (integer
+        UZS).
     KitchenMenuItemOut:
       properties:
         id:
@@ -5749,6 +9331,243 @@ components:
       - is_published
       title: KitchenMenuItemOut
       description: Standardized-portion partner kitchen menu item.
+    KitchenMenuItemUpdateIn:
+      properties:
+        title_uz:
+          anyOf:
+          - type: string
+            maxLength: 160
+            minLength: 2
+          - type: 'null'
+          title: Title Uz
+        description_uz:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Description Uz
+        weight_g:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Weight G
+        kcal:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Kcal
+        protein_g:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Protein G
+        fat_g:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Fat G
+        carbs_g:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Carbs G
+        ingredients_uz:
+          anyOf:
+          - items:
+              type: string
+            type: array
+          - type: 'null'
+          title: Ingredients Uz
+        allergens:
+          anyOf:
+          - items:
+              type: string
+            type: array
+          - type: 'null'
+          title: Allergens
+        price_uzs:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Price Uzs
+        daily_stock_qty:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Daily Stock Qty
+        is_published:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Is Published
+      type: object
+      title: KitchenMenuItemUpdateIn
+      description: Partial update for a standardized kitchen menu item.
+    KitchenPayoutLedgerOut:
+      properties:
+        kitchen_id:
+          type: integer
+          title: Kitchen Id
+        kitchen_name_uz:
+          type: string
+          title: Kitchen Name Uz
+        start_date:
+          anyOf:
+          - type: string
+            format: date
+          - type: 'null'
+          title: Start Date
+        end_date:
+          anyOf:
+          - type: string
+            format: date
+          - type: 'null'
+          title: End Date
+        completed_orders_count:
+          type: integer
+          title: Completed Orders Count
+        gross_revenue_uzs:
+          type: integer
+          title: Gross Revenue Uzs
+        total_commission_uzs:
+          type: integer
+          title: Total Commission Uzs
+        net_payout_uzs:
+          type: integer
+          title: Net Payout Uzs
+        orders:
+          items:
+            $ref: '#/components/schemas/KitchenLedgerOrderOut'
+          type: array
+          title: Orders
+      type: object
+      required:
+      - kitchen_id
+      - kitchen_name_uz
+      - start_date
+      - end_date
+      - completed_orders_count
+      - gross_revenue_uzs
+      - total_commission_uzs
+      - net_payout_uzs
+      - orders
+      title: KitchenPayoutLedgerOut
+      description: Kitchen earnings, platform commission, and net payout summary in
+        integer UZS.
+    KitchenPortalProfileOut:
+      properties:
+        id:
+          type: integer
+          title: Id
+        slug:
+          type: string
+          title: Slug
+        name_uz:
+          type: string
+          title: Name Uz
+        description_uz:
+          type: string
+          title: Description Uz
+        address_uz:
+          type: string
+          title: Address Uz
+        city:
+          type: string
+          title: City
+        served_zone_ids:
+          items:
+            type: integer
+          type: array
+          title: Served Zone Ids
+        working_hours:
+          type: string
+          title: Working Hours
+        avg_prep_minutes:
+          type: integer
+          title: Avg Prep Minutes
+        rating:
+          type: number
+          title: Rating
+        ratings_count:
+          type: integer
+          title: Ratings Count
+        portion_accuracy_pct:
+          type: number
+          title: Portion Accuracy Pct
+        commission_rate_bps:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Commission Rate Bps
+        approval_status:
+          type: string
+          title: Approval Status
+        is_active:
+          type: boolean
+          title: Is Active
+      type: object
+      required:
+      - id
+      - slug
+      - name_uz
+      - description_uz
+      - address_uz
+      - city
+      - served_zone_ids
+      - working_hours
+      - avg_prep_minutes
+      - rating
+      - ratings_count
+      - portion_accuracy_pct
+      - commission_rate_bps
+      - approval_status
+      - is_active
+      title: KitchenPortalProfileOut
+      description: Partner kitchen portal view including commission rate & approval
+        state.
+    KitchenProfileUpdateIn:
+      properties:
+        name_uz:
+          anyOf:
+          - type: string
+            maxLength: 160
+            minLength: 2
+          - type: 'null'
+          title: Name Uz
+        description_uz:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Description Uz
+        address_uz:
+          anyOf:
+          - type: string
+            maxLength: 255
+            minLength: 4
+          - type: 'null'
+          title: Address Uz
+        served_zone_ids:
+          anyOf:
+          - items:
+              type: integer
+            type: array
+          - type: 'null'
+          title: Served Zone Ids
+        working_hours:
+          anyOf:
+          - type: string
+            maxLength: 64
+          - type: 'null'
+          title: Working Hours
+        avg_prep_minutes:
+          anyOf:
+          - type: integer
+            maximum: 180.0
+            minimum: 5.0
+          - type: 'null'
+          title: Avg Prep Minutes
+      type: object
+      title: KitchenProfileUpdateIn
+      description: Partner kitchen profile update payload.
     KitchenSummaryOut:
       properties:
         id:
@@ -6829,6 +10648,91 @@ components:
       - status
       title: OrderStatusUpdateIn
       description: Transition an order through its lifecycle.
+    PackingLabelItemOut:
+      properties:
+        title_uz:
+          type: string
+          title: Title Uz
+        quantity:
+          type: integer
+          title: Quantity
+        weight_g:
+          type: integer
+          title: Weight G
+        kcal:
+          type: integer
+          title: Kcal
+        protein_g:
+          type: number
+          title: Protein G
+        fat_g:
+          type: number
+          title: Fat G
+        carbs_g:
+          type: number
+          title: Carbs G
+      type: object
+      required:
+      - title_uz
+      - quantity
+      - weight_g
+      - kcal
+      - protein_g
+      - fat_g
+      - carbs_g
+      title: PackingLabelItemOut
+      description: Single item nutrition and weight line on a kitchen packing label.
+    PackingLabelOut:
+      properties:
+        order_id:
+          type: integer
+          title: Order Id
+        order_number:
+          type: string
+          title: Order Number
+        kitchen_name_uz:
+          type: string
+          title: Kitchen Name Uz
+        delivery_slot:
+          type: string
+          title: Delivery Slot
+        delivery_address_uz:
+          type: string
+          title: Delivery Address Uz
+        customer_name:
+          type: string
+          title: Customer Name
+        customer_allergens:
+          items:
+            type: string
+          type: array
+          title: Customer Allergens
+        items:
+          items:
+            $ref: '#/components/schemas/PackingLabelItemOut'
+          type: array
+          title: Items
+        total_kcal:
+          type: integer
+          title: Total Kcal
+        printed_at:
+          type: string
+          format: date-time
+          title: Printed At
+      type: object
+      required:
+      - order_id
+      - order_number
+      - kitchen_name_uz
+      - delivery_slot
+      - delivery_address_uz
+      - customer_name
+      - customer_allergens
+      - items
+      - total_kcal
+      - printed_at
+      title: PackingLabelOut
+      description: Structured printable/viewable kitchen packing label.
     PaymentMethod:
       type: string
       enum:

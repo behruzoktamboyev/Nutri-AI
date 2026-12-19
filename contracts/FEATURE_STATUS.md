@@ -15,10 +15,10 @@
 | ORD-01 | Cart, checkout, lifecycle, portion review | `/api/v1/cart/*`, `/api/v1/orders/*` | B2C / Kitchen / Admin | ready | todo | Stock decrement, lifecycle timestamps (`pending`→`delivered`), auto-log to `food_logs` on delivery, post-delivery `portion_accurate` review |
 | PAY-01 | Payment mock/adapter & commission snapshots | `/api/v1/payments/*`, `/api/v1/orders/checkout` | B2C / Authenticated | ready | todo | `payme`/`click`/`uzum`/`cash_on_delivery` mock/adapter + immutable `subtotal_uzs`, `delivery_fee_uzs`, `commission_rate_bps` (1200–1500), `commission_uzs`, `kitchen_payout_uzs` |
 | SUB-01 | Free vs Premium `39 000 so'm/oy` entitlements | `/api/v1/subscriptions/*` | Public / B2C | ready | todo | Plans, live DB Premium upgrade/trial/promo (`URGANCH30`), cancel, integer UZS billing history, immediate unlock across PLAN-01 & PHOTO-01 |
-| DIET-01 | Dietitian consultations & consent-gated client plans | `/api/v1/dietitian/*`, `/api/v1/consultations/*` | B2C / Dietitian | todo | todo | Explicit revocable client consent + plan push |
-| KITCH-01 | Partner kitchen portal, menu CRUD, packing label, payout ledger | `/api/v1/kitchen/*` | Kitchen / Admin | todo | todo | Packing label + net payout integer UZS ledger |
-| B2B-01 | Corporate bulk orders & gym/fitness portal | `/api/v1/b2b/*` | B2B / Admin | todo | todo | Employee roster, bulk schedules, CSV invoice export |
-| ADM-01 | Admin console, MAU/MRR/retention cohorts, pricing/commission settings | `/api/v1/admin/*` | Admin | todo | todo | `platform_settings`, D7/D30 retention cohorts, kitchen approvals |
+| DIET-01 | Dietitian consultations & consent-gated client plans | `/api/v1/dietitians/*`, `/api/v1/consultations/*`, `/api/v1/dietitian/*` | Public / B2C / Dietitian / Admin | ready | todo | 2 seeded verified dietitians, paid consultation booking, explicit revocable consent (`403` without consent), macro target & meal plan push |
+| KITCH-01 | Partner kitchen portal, menu CRUD, packing label, payout ledger | `/api/v1/kitchen/*` | Kitchen / Admin | ready | todo | Kitchen profile/zones, strict portion menu CRUD + Uzbek dish template clone, order queue, packing label w/ customer allergens, integer UZS payout ledger |
+| B2B-01 | Corporate bulk orders & gym/fitness portal | `/api/v1/b2b/*` | B2B / B2C (consent) / Admin | ready | todo | Seeded Urganch org + roster (`seats_limit`), bulk & recurring schedules, CSV invoice export, consent-gated fitness adherence |
+| ADM-01 | Admin console, MAU/MRR/retention cohorts, pricing/commission settings | `/api/v1/admin/*` | Admin | ready | todo | Kitchen approval/commission override, macro label audit, delivery zones CRUD, commercial settings, MAU/MRR/D7-D30-M3 retention & quality analytics |
 
 ## Frontend Requests / Blockers
 
