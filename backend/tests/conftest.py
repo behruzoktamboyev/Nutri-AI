@@ -13,6 +13,16 @@ if _TEST_DB.exists():
 
 os.environ["DATABASE_URL"] = f"sqlite:///{_TEST_DB}"
 os.environ["UPLOAD_DIR"] = str(_TEST_UPLOADS)
+# Force local deterministic mock providers offline even if backend/.env has live API keys
+os.environ["DEEPSEEK_API_KEY"] = ""
+os.environ["OTP_PROVIDER"] = "mock"
+os.environ["LLM_PROVIDER"] = "mock"
+os.environ["VLM_PROVIDER"] = "mock"
+os.environ["PAYMENT_PROVIDER"] = "mock"
+
+from app.core.config import get_settings  # noqa: E402
+
+get_settings.cache_clear()
 
 
 @pytest.fixture(scope="session", autouse=True)

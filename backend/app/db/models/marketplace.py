@@ -70,6 +70,8 @@ class KitchenMenuItem(TimestampMixin, Base):
     daily_stock_qty: Mapped[int] = mapped_column(Integer, nullable=False, default=20)
     is_published: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True, index=True)
     is_archived: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, index=True)
+    macro_audit_status: Mapped[str] = mapped_column(String(24), nullable=False, default="ok")
+    macro_audit_note: Mapped[str | None] = mapped_column(String(255), nullable=True)
 
     kitchen: Mapped[PartnerKitchen] = relationship(back_populates="menu_items")
 

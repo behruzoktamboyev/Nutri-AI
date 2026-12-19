@@ -2,6 +2,30 @@
 
 Append-only log (**newest entry at the top**) documenting every API change for the Flutter frontend agent.
 
+## 2026-12-19 — ADM-01 ready
+- Endpoint(s): `GET/PATCH /api/v1/admin/kitchens*`, `GET /api/v1/admin/menu-items/flagged`, `PATCH /api/v1/admin/menu-items/{item_id}/audit`, `GET/POST/PATCH /api/v1/admin/delivery-zones*`, `GET/PATCH /api/v1/admin/settings`, `GET /api/v1/admin/commercial-overview`, `GET /api/v1/admin/analytics`
+- Key changes: Admin partner approvals & commission overrides (`1200–1500` bps), suspicious macro label flagging/audit, configurable delivery zones CRUD, commercial `platform_settings` (`premium_price_uzs`, `default_commission_bps`, `pilot_invite_only`), and full analytics dashboard (users, MAU, active Premium, integer UZS MRR breakdown, GMV, AOV, D7/D30/Month 1–3 retention cohorts, plan adherence, photo correction rate, partner portion accuracy).
+- Auth / Errors: `Admin`; `401 UNAUTHORIZED`, `403 FORBIDDEN_ROLE`, `404 NOT_FOUND`, `409 CONFLICT`, `422 VALIDATION_ERROR`
+- BREAKING: None
+
+## 2026-12-19 — B2B-01 ready
+- Endpoint(s): `GET/PUT /api/v1/b2b/organization`, `GET/POST/PATCH/DELETE /api/v1/b2b/members*`, `POST/GET /api/v1/b2b/bulk-orders`, `GET /api/v1/b2b/orders`, `GET /api/v1/b2b/invoices/export`, `POST/DELETE /api/v1/b2b/organizations/{org_id}/consent`, `GET /api/v1/b2b/clients/{client_user_id}/adherence`
+- Key changes: Seeded corporate/fitness organization (`Xorazm Tech Hub & FitClub`, login `+998900000007`) with roster (`seats_limit`, `daily_budget_uzs`, `target_kcal`), bulk & recurring lunch orders, CSV invoice export, and consent-gated fitness club adherence view.
+- Auth / Errors: `B2B` / `Admin` (org/roster/bulk/invoices/adherence), `Authenticated` (grant/revoke consent); `401 UNAUTHORIZED`, `403 FORBIDDEN_ROLE`, `404 NOT_FOUND`, `409 CONFLICT`, `422 VALIDATION_ERROR`
+- BREAKING: None
+
+## 2026-12-19 — DIET-01 ready
+- Endpoint(s): `GET /api/v1/dietitians`, `POST/GET /api/v1/consultations*`, `POST/DELETE /api/v1/dietitians/{dietitian_id}/consent`, `GET /api/v1/dietitians/consents/me`, `GET /api/v1/dietitian/consultations`, `GET /api/v1/dietitian/clients*`, `PATCH /api/v1/dietitian/clients/{client_user_id}/targets`, `POST /api/v1/dietitian/clients/{client_user_id}/meal-plan`
+- Key changes: Seeded 2 verified dietitians (`+998900000005`, `+998900000006`), paid 1-on-1 consultations via `MockPaymentProvider`, explicit revocable `ClientConsent`, and strictly consent-gated (`403`) dietitian client summaries, macro target pushes, and custom meal plan prescriptions.
+- Auth / Errors: `Public` (`/dietitians`), `Authenticated` (booking & consents), `Dietitian` / `Admin` (client portal); `401 UNAUTHORIZED`, `403 FORBIDDEN_ROLE`, `404 NOT_FOUND`, `422 VALIDATION_ERROR`
+- BREAKING: None
+
+## 2026-12-19 — KITCH-01 ready
+- Endpoint(s): `GET/PUT /api/v1/kitchen/profile`, `GET/POST/PATCH/DELETE /api/v1/kitchen/menu-items*`, `POST /api/v1/kitchen/menu-items/from-dish/{dish_id}`, `GET /api/v1/kitchen/orders`, `PATCH /api/v1/kitchen/orders/{order_id}/status`, `GET /api/v1/kitchen/orders/{order_id}/packing-label`, `GET /api/v1/kitchen/ledger`
+- Key changes: Kitchen profile & Urganch served zones management, strict standardized menu CRUD + cloning templates from Uzbek dishes DB, order queue acceptance/lifecycle, structured packing labels with customer allergens & macros, and integer UZS gross/commission/net payout ledger.
+- Auth / Errors: `Kitchen` / `Admin`; `401 UNAUTHORIZED`, `403 FORBIDDEN_ROLE`, `404 NOT_FOUND`, `409 CONFLICT`, `422 VALIDATION_ERROR`
+- BREAKING: None
+
 ## 2026-12-19 — SUB-01 ready
 - Endpoint(s): `GET /api/v1/subscriptions/plans`, `GET /api/v1/subscriptions/me`, `POST /api/v1/subscriptions/upgrade`, `POST /api/v1/subscriptions/cancel`, `GET /api/v1/subscriptions/billing-history`
 - Key changes: Free vs Premium (`39 000 so'm/oy` from `platform_settings`) plans, 7-day trial & promo-code (`URGANCH30`, `XUSH50`, `PILOT7`) upgrade via `PaymentProvider`, immediate live DB `subscription_tier` unlock for `PLAN-01` & `PHOTO-01` even with existing JWT, cancellation, and integer UZS billing history.

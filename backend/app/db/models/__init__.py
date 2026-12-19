@@ -27,6 +27,14 @@ from app.db.models.platform import (
     PlatformSetting,
     seed_platform_defaults,
 )
+from app.db.models.portals import (
+    B2BMember,
+    B2BOrganization,
+    BulkOrderSchedule,
+    ClientConsent,
+    Consultation,
+    DietitianProfile,
+)
 from app.db.models.profile import UserProfile, WaterLog, WeightLog
 from app.db.models.subscription import PromoCode, Subscription
 
@@ -64,4 +72,10 @@ __all__ = [
     "PaymentTransaction",
     "Subscription",
     "PromoCode",
+    "DietitianProfile",
+    "ClientConsent",
+    "Consultation",
+    "B2BOrganization",
+    "B2BMember",
+    "BulkOrderSchedule",
 ]
