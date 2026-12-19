@@ -1,6 +1,16 @@
 """SQLAlchemy ORM models for Nutri AI."""
 
 from app.db.models.auth import InviteCode, OTPChallenge, User, UserSession, WaitlistEntry
+from app.db.models.diet import (
+    DietAssignment,
+    DietTable,
+    DietTableSlotRule,
+    MedicalConditionCatalog,
+    OnboardingProfile,
+    UserAllergy,
+    UserDislikedFood,
+    UserMedicalCondition,
+)
 from app.db.models.dish import (
     CustomRecipe,
     CustomRecipeIngredient,
@@ -78,4 +88,12 @@ __all__ = [
     "B2BOrganization",
     "B2BMember",
     "BulkOrderSchedule",
+    "OnboardingProfile",
+    "MedicalConditionCatalog",
+    "UserMedicalCondition",
+    "UserAllergy",
+    "UserDislikedFood",
+    "DietTable",
+    "DietTableSlotRule",
+    "DietAssignment",
 ]

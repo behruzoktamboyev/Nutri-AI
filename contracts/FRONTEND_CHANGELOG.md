@@ -10,6 +10,11 @@ Template:
 - Notes / Requests: ...
 -->
 
+## 2026-12-19 — Kundalik API guidance + food checker + backend defaults
+- Screens / Flows: Kundalik tab now fetches `GET /api/v1/kundalik` and renders assigned Pevzner table header, `Nima uchun?` reasons sheet, review-needed banner, meal-slot time windows with `Yeyish mumkin` / `Cheklangan` / `Cheklash / Taqiqlanadi` lists and reason tags, plus instant `check-food` checker; incomplete onboarding shows honest `ONBOARDING_INCOMPLETE` state with retry/no mock fallback; app defaults to live Render URL with real API mode and one fallback demo login (`free@nutriai.uz / NutriDemo123!`) if demo directory fetch fails.
+- API fields used: onboarding/diet-assignment/kundalik/check-food schemas added in backend; real API failure shows error/retry, never mock swap.
+- Notes / Requests: requires backend deploy for new diet endpoints. APK built and installed on connected device.
+
 ## 2026-12-19 — AI chat, backend demo logins, diet-only cleanup, simplified logo
 - Screens / Flows: added `AI maslahatchi` chat screen accessible from Home and Profile; login screen now fetches demo login accounts from backend (`GET /api/v1/auth/demo-accounts`) instead of hardcoding credentials; removed exercise/step/Apple Health UI from Home (`Apple Health` pill replaced with recommended parhez stol; bottom strip replaced with AI assistant card), removed activity-level exercise picker from onboarding and activity stat/dietitian sport wording; simplified app logo mark and Android launcher icons (`design/nutri_ai_logo.svg`, `mobile/assets/logo_mark.png`).
 - API fields used: `GET /api/v1/auth/demo-accounts`, `GET /api/v1/chat/status`, `POST /api/v1/chat/message` with `{message, history}`; chat response `{reply, provider, fallback_used}`.

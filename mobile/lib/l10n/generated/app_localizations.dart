@@ -874,6 +874,78 @@ abstract class AppLocalizations {
   /// **'Bugungi kaloriyam qanday?'**
   String get chatSuggestion3;
 
+  /// No description provided for @kundalikTableBadge.
+  ///
+  /// In uz, this message translates to:
+  /// **'Parhez stoli №{number} — {title}'**
+  String kundalikTableBadge(int number, String title);
+
+  /// No description provided for @kundalikWhy.
+  ///
+  /// In uz, this message translates to:
+  /// **'Nima uchun sizga shu stol tayinlandi?'**
+  String get kundalikWhy;
+
+  /// No description provided for @kundalikCanEat.
+  ///
+  /// In uz, this message translates to:
+  /// **'Yeyish mumkin'**
+  String get kundalikCanEat;
+
+  /// No description provided for @kundalikLimit.
+  ///
+  /// In uz, this message translates to:
+  /// **'Cheklangan'**
+  String get kundalikLimit;
+
+  /// No description provided for @kundalikAvoid.
+  ///
+  /// In uz, this message translates to:
+  /// **'Cheklash / Taqiqlanadi'**
+  String get kundalikAvoid;
+
+  /// No description provided for @kundalikFoodChecker.
+  ///
+  /// In uz, this message translates to:
+  /// **'Taomni tekshirish'**
+  String get kundalikFoodChecker;
+
+  /// No description provided for @kundalikFoodCheckerHint.
+  ///
+  /// In uz, this message translates to:
+  /// **'Taom yoki mahsulot nomi...'**
+  String get kundalikFoodCheckerHint;
+
+  /// No description provided for @kundalikCheck.
+  ///
+  /// In uz, this message translates to:
+  /// **'Tekshirish'**
+  String get kundalikCheck;
+
+  /// No description provided for @kundalikReviewPending.
+  ///
+  /// In uz, this message translates to:
+  /// **'Klinik tekshiruv kutilmoqda'**
+  String get kundalikReviewPending;
+
+  /// No description provided for @kundalikReviewNeeded.
+  ///
+  /// In uz, this message translates to:
+  /// **'Dietolog ko\'rigi tavsiya etiladi'**
+  String get kundalikReviewNeeded;
+
+  /// No description provided for @kundalikIncomplete.
+  ///
+  /// In uz, this message translates to:
+  /// **'Onboardingni yakunlang'**
+  String get kundalikIncomplete;
+
+  /// No description provided for @kundalikEmptySlot.
+  ///
+  /// In uz, this message translates to:
+  /// **'Ushbu bo\'lim bo\'yicha ma\'lumotlar tekshirilmoqda / to\'ldirilmoqda'**
+  String get kundalikEmptySlot;
+
   /// No description provided for @bozor.
   ///
   /// In uz, this message translates to:

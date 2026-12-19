@@ -415,6 +415,45 @@ class AppLocalizationsUz extends AppLocalizations {
   String get chatSuggestion3 => 'Bugungi kaloriyam qanday?';
 
   @override
+  String kundalikTableBadge(int number, String title) {
+    return 'Parhez stoli №$number — $title';
+  }
+
+  @override
+  String get kundalikWhy => 'Nima uchun sizga shu stol tayinlandi?';
+
+  @override
+  String get kundalikCanEat => 'Yeyish mumkin';
+
+  @override
+  String get kundalikLimit => 'Cheklangan';
+
+  @override
+  String get kundalikAvoid => 'Cheklash / Taqiqlanadi';
+
+  @override
+  String get kundalikFoodChecker => 'Taomni tekshirish';
+
+  @override
+  String get kundalikFoodCheckerHint => 'Taom yoki mahsulot nomi...';
+
+  @override
+  String get kundalikCheck => 'Tekshirish';
+
+  @override
+  String get kundalikReviewPending => 'Klinik tekshiruv kutilmoqda';
+
+  @override
+  String get kundalikReviewNeeded => 'Dietolog ko\'rigi tavsiya etiladi';
+
+  @override
+  String get kundalikIncomplete => 'Onboardingni yakunlang';
+
+  @override
+  String get kundalikEmptySlot =>
+      'Ushbu bo\'lim bo\'yicha ma\'lumotlar tekshirilmoqda / to\'ldirilmoqda';
+
+  @override
   String get bozor => 'Bozor';
 
   @override

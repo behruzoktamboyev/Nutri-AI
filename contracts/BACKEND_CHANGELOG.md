@@ -2,6 +2,12 @@
 
 Append-only log (**newest entry at the top**) documenting every API change for the Flutter frontend agent.
 
+## 2026-12-19 — ONBOARD-01 / PARHEZ-01 / KUNDALIK-01 added
+- Endpoint(s): `GET /api/v1/onboarding/status`, `PUT /api/v1/onboarding/step/{step_key}`, `POST /api/v1/onboarding/complete`, `GET /api/v1/diet-tables`, `GET /api/v1/diet-tables/{id}`, `GET /api/v1/diet-assignment/current`, `GET /api/v1/diet-assignment/history`, `PATCH /api/v1/profile/diet-inputs`, `GET /api/v1/kundalik`, `GET /api/v1/kundalik/check-food`
+- Key changes: resumable comprehensive onboarding profile, 15 seeded Pevzner therapeutic diet tables (`stol_1`–`stol_15`, `verified_by_dietitian=false`, `review_status=pending_medical_review`) with slot rules mapped to DB dishes/ingredients, deterministic rule engine with clinician override, priority resolution, hard allergy/dislike exclusion precedence, conflict review flags, metrics/sodium/sugar/fiber/water targets and schedule-derived meal windows, assignment history/audit, Kundalik meal-slot can_eat/limit/avoid with reason tags, apostrophe-normalized food checker, and seeded demo personas (gastritis+nut allergy → stol_1; diabetes → stol_9).
+- Auth / Errors: `Authenticated`; `409 ONBOARDING_INCOMPLETE` with missing steps/fields; `401 UNAUTHORIZED`, `422 VALIDATION_ERROR`
+- BREAKING: None
+
 ## 2026-12-19 — CHAT-01 + demo login directory added
 - Endpoint(s): `GET /api/v1/auth/demo-accounts`, `GET /api/v1/chat/status`, `POST /api/v1/chat/message`
 - Key changes: public demo-account directory returns seeded `@nutriai.uz` logins with password from `DEMO_PASSWORD` (default `NutriDemo123!`); authenticated nutrition chat uses `DeepSeekNutritionChatProvider` (DeepSeek chat completions with profile context and local Uzbek mock fallback) and avoids exercise advice; chat status exposes active provider.

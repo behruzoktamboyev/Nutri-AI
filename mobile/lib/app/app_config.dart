@@ -8,10 +8,10 @@ class AppConfig {
 
   factory AppConfig.fromEnvironment() {
     return const AppConfig(
-      useMockApi: bool.fromEnvironment('USE_MOCK_API', defaultValue: true),
+      useMockApi: bool.fromEnvironment('USE_MOCK_API', defaultValue: false),
       apiBaseUrl: String.fromEnvironment(
         'API_BASE_URL',
-        defaultValue: 'http://10.0.2.2:8000',
+        defaultValue: 'https://nutri-ai-6zar.onrender.com',
       ),
       appClientKey: String.fromEnvironment('APP_CLIENT_KEY', defaultValue: ''),
       premiumPriceUzs: 39000,
@@ -33,6 +33,7 @@ abstract final class FeatureFlags {
   static const bool plan01Ready = true;
   static const bool log01Ready = true;
   static const bool chat01Ready = true;
+  static const bool kundalik01Ready = true;
   static const bool mkt01Ready = true;
   static const bool ord01Ready = true;
   static const bool pay01Ready = true;

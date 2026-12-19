@@ -8,6 +8,7 @@ import '../features/auth/data/mock_auth_repository.dart';
 import '../features/chat/data/chat_repository.dart';
 import '../features/diary/data/api_diary_repository.dart';
 import '../features/diary/data/diary_repository.dart';
+import '../features/diet_tables/data/kundalik_repository.dart';
 import '../features/dishes/data/dish_repository.dart';
 import '../features/dishes/data/mock_dish_repository.dart';
 import '../features/marketplace/data/api_marketplace_repository.dart';
@@ -36,6 +37,7 @@ class AppDependencies {
     required this.dietitianRepository,
     required this.subscriptionRepository,
     required this.chatRepository,
+    required this.kundalikRepository,
   });
 
   static Future<AppDependencies> create() async {
@@ -89,6 +91,10 @@ class AppDependencies {
         ? ApiChatRepository(apiClient)
         : MockChatRepository();
 
+    final kundalikRepository = useRealApi && FeatureFlags.kundalik01Ready
+        ? ApiKundalikRepository(apiClient)
+        : MockKundalikRepository();
+
     return AppDependencies(
       config: config,
       tokenStorage: tokenStorage,
@@ -103,6 +109,7 @@ class AppDependencies {
       dietitianRepository: dietitianRepository,
       subscriptionRepository: subscriptionRepository,
       chatRepository: chatRepository,
+      kundalikRepository: kundalikRepository,
     );
   }
 
@@ -119,4 +126,5 @@ class AppDependencies {
   final DietitianRepository dietitianRepository;
   final SubscriptionRepository subscriptionRepository;
   final ChatRepository chatRepository;
+  final KundalikRepository kundalikRepository;
 }

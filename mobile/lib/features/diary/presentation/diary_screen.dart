@@ -5,9 +5,12 @@ import '../../../app/app_scope.dart';
 import '../../../core/l10n/l10n_ext.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/error_text.dart';
+import '../../../core/network/api_exception.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/utils/labels.dart';
 import '../../../core/widgets/nutri_widgets.dart';
+import '../../diet_tables/models/kundalik_models.dart';
+import '../../diet_tables/presentation/kundalik_guidance_panel.dart';
 import '../models/diary_models.dart';
 import 'diary_history_screen.dart';
 import 'quick_add_sheet.dart';
@@ -22,6 +25,9 @@ class DiaryScreen extends StatefulWidget {
 class _DiaryScreenState extends State<DiaryScreen> {
   int _daysAgo = 0;
   DailyDiary? _diary;
+  KundalikData? _kundalik;
+  String? _kundalikError;
+  bool _onboardingIncomplete = false;
   bool _loading = true;
   String? _error;
 
@@ -42,13 +48,29 @@ class _DiaryScreenState extends State<DiaryScreen> {
       _error = null;
     });
     try {
-      final diary = await AppScope.read(context)
-          .dependencies
-          .diaryRepository
-          .getDiary(_date);
+      final deps = AppScope.read(context).dependencies;
+      final diary = await deps.diaryRepository.getDiary(_date);
+      KundalikData? guidance;
+      String? guidanceError;
+      var incomplete = false;
+      try {
+        guidance = await deps.kundalikRepository.getKundalik(_date);
+      } on ApiException catch (error) {
+        if (error.code == 'ONBOARDING_INCOMPLETE') {
+          incomplete = true;
+          guidanceError = error.message;
+        } else {
+          guidanceError = apiErrorMessage(context, error);
+        }
+      } catch (error) {
+        guidanceError = apiErrorMessage(context, error);
+      }
       if (!mounted) return;
       setState(() {
         _diary = diary;
+        _kundalik = guidance;
+        _kundalikError = guidanceError;
+        _onboardingIncomplete = incomplete;
         _loading = false;
       });
     } catch (error) {
@@ -58,6 +80,13 @@ class _DiaryScreenState extends State<DiaryScreen> {
         _loading = false;
       });
     }
+  }
+
+  Future<FoodCheckResult> _checkFood(String query) {
+    return AppScope.read(context)
+        .dependencies
+        .kundalikRepository
+        .checkFood(query);
   }
 
   Future<void> _pickDate() async {
@@ -373,6 +402,56 @@ class _DiaryScreenState extends State<DiaryScreen> {
                         ],
                       ),
                       const SizedBox(height: 10),
+                      if (_kundalik != null) ...[
+                        KundalikGuidancePanel(
+                          data: _kundalik!,
+                          onCheckFood: _checkFood,
+                        ),
+                        const SizedBox(height: 16),
+                      ] else if (_onboardingIncomplete) ...[
+                        Card(
+                          color: context.nutri.warningContainer,
+                          child: Padding(
+                            padding: const EdgeInsets.all(14),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  l10n.kundalikIncomplete,
+                                  style: text.titleSmall,
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  _kundalikError ?? l10n.inviteRequired,
+                                  style: text.bodySmall,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 14),
+                      ] else if (_kundalikError != null) ...[
+                        Card(
+                          child: Padding(
+                            padding: const EdgeInsets.all(12),
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    _kundalikError!,
+                                    style: text.bodySmall,
+                                  ),
+                                ),
+                                TextButton(
+                                  onPressed: _load,
+                                  child: Text(l10n.retry),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 14),
+                      ],
                       _buildSummary(
                         context,
                         _diary ?? DailyDiary(date: _date, entries: const []),

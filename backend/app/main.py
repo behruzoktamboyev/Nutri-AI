@@ -10,6 +10,7 @@ from app.api.routes.admin import admin_router
 from app.api.routes.auth import auth_router
 from app.api.routes.b2b import b2b_router
 from app.api.routes.chat import chat_router
+from app.api.routes.diet import diet_router, onboarding_router
 from app.api.routes.dietitian import dietitian_router
 from app.api.routes.dishes import dishes_router
 from app.api.routes.kitchen import kitchen_router
@@ -26,6 +27,7 @@ from app.core.errors import ErrorCode, ErrorResponse, register_exception_handler
 from app.db.base import Base
 from app.db.models import seed_platform_defaults
 from app.db.seed_data import seed_uzbek_catalog_and_demo_users
+from app.db.seed_diet import seed_demo_onboarding, seed_diet_tables
 from app.db.seed_marketplace import seed_marketplace_and_subscriptions
 from app.db.seed_portals import seed_portals_and_analytics_baseline
 from app.db.session import SessionLocal, engine
@@ -39,6 +41,8 @@ def init_database(settings: Settings) -> None:
         seed_uzbek_catalog_and_demo_users(db)
         seed_marketplace_and_subscriptions(db)
         seed_portals_and_analytics_baseline(db)
+        seed_diet_tables(db)
+        seed_demo_onboarding(db)
 
 
 @asynccontextmanager
@@ -98,6 +102,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(system_router)
     app.include_router(auth_router)
     app.include_router(chat_router)
+    app.include_router(onboarding_router)
+    app.include_router(diet_router)
     app.include_router(profile_router)
     app.include_router(dishes_router)
     app.include_router(plans_router)

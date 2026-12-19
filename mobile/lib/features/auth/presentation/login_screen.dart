@@ -50,7 +50,19 @@ class _LoginScreenState extends State<LoginScreen> {
       });
     } catch (_) {
       if (!mounted) return;
-      setState(() => _demoLoading = false);
+      setState(() {
+        _demoAccounts = const [
+          DemoAccount(
+            email: 'free@nutriai.uz',
+            phoneE164: '+998900000002',
+            fullName: 'Aziza (Bepul)',
+            role: UserRole.b2c,
+            subscriptionTier: SubscriptionTier.free,
+            password: 'NutriDemo123!',
+          ),
+        ];
+        _demoLoading = false;
+      });
     }
   }
 
