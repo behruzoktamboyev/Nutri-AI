@@ -1,0 +1,232 @@
+openapi: 3.1.0
+info:
+  title: Nutri AI API
+  description: Nutri AI backend API — shaxsiy ovqatlanish, o'zbek taomlari bazasi
+    va Urganch shahri uchun standartlashtirilgan porsiyali yetkazib berish.
+  version: 0.1.0
+paths:
+  /health:
+    get:
+      tags:
+      - System
+      summary: Servis holatini tekshirish
+      description: Return service liveness metadata.
+      operationId: health_check_health_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthResponse'
+        '500':
+          description: Xatolik
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/v1/meta:
+    get:
+      tags:
+      - System
+      summary: Platforma konfiguratsiyasi va Urganch yetkazib berish zonalari
+      description: Return core platform invariants, active adapter drivers, and active
+        delivery zones.
+      operationId: get_platform_meta_api_v1_meta_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MetaResponse'
+        '500':
+          description: Xatolik
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+components:
+  schemas:
+    ActiveProvidersOut:
+      properties:
+        otp:
+          type: string
+          title: Otp
+        llm:
+          type: string
+          title: Llm
+        vlm:
+          type: string
+          title: Vlm
+        payment:
+          type: string
+          title: Payment
+      type: object
+      required:
+      - otp
+      - llm
+      - vlm
+      - payment
+      title: ActiveProvidersOut
+      description: Active external service adapter drivers.
+    DeliveryZoneOut:
+      properties:
+        id:
+          type: integer
+          title: Id
+        city:
+          type: string
+          title: City
+        name:
+          type: string
+          title: Name
+        slug:
+          type: string
+          title: Slug
+        delivery_fee_uzs:
+          type: integer
+          minimum: 0.0
+          title: Delivery Fee Uzs
+        estimated_minutes:
+          type: integer
+          minimum: 1.0
+          title: Estimated Minutes
+        is_active:
+          type: boolean
+          title: Is Active
+      type: object
+      required:
+      - id
+      - city
+      - name
+      - slug
+      - delivery_fee_uzs
+      - estimated_minutes
+      - is_active
+      title: DeliveryZoneOut
+      description: Configurable delivery zone representation.
+    ErrorCode:
+      type: string
+      enum:
+      - UNAUTHORIZED
+      - FORBIDDEN_ROLE
+      - PREMIUM_REQUIRED
+      - INVITE_REQUIRED
+      - VALIDATION_ERROR
+      - NOT_FOUND
+      - CONFLICT
+      - INTERNAL_ERROR
+      title: ErrorCode
+      description: Machine-readable error codes returned across all API error responses.
+    ErrorResponse:
+      properties:
+        error_code:
+          $ref: '#/components/schemas/ErrorCode'
+        message:
+          type: string
+          title: Message
+        details:
+          anyOf:
+          - {}
+          - type: 'null'
+          title: Details
+      type: object
+      required:
+      - error_code
+      - message
+      title: ErrorResponse
+      description: Standardized API error payload.
+    HealthResponse:
+      properties:
+        status:
+          type: string
+          title: Status
+          examples:
+          - ok
+        service:
+          type: string
+          title: Service
+        version:
+          type: string
+          title: Version
+      type: object
+      required:
+      - status
+      - service
+      - version
+      title: HealthResponse
+      description: Service liveness response.
+    MetaResponse:
+      properties:
+        app_name:
+          type: string
+          title: App Name
+        version:
+          type: string
+          title: Version
+        language:
+          type: string
+          title: Language
+          default: uz-Latn
+        currency:
+          type: string
+          title: Currency
+          default: UZS
+        metric_units:
+          items:
+            type: string
+          type: array
+          title: Metric Units
+          default:
+          - g
+          - kg
+          - ml
+          - cm
+          - kcal
+        default_city:
+          type: string
+          title: Default City
+        premium_price_uzs:
+          type: integer
+          minimum: 0.0
+          title: Premium Price Uzs
+        premium_price_formatted:
+          type: string
+          title: Premium Price Formatted
+        default_commission_bps:
+          type: integer
+          maximum: 1500.0
+          minimum: 1200.0
+          title: Default Commission Bps
+        min_commission_bps:
+          type: integer
+          title: Min Commission Bps
+        max_commission_bps:
+          type: integer
+          title: Max Commission Bps
+        pilot_invite_only:
+          type: boolean
+          title: Pilot Invite Only
+        providers:
+          $ref: '#/components/schemas/ActiveProvidersOut'
+        delivery_zones:
+          items:
+            $ref: '#/components/schemas/DeliveryZoneOut'
+          type: array
+          title: Delivery Zones
+      type: object
+      required:
+      - app_name
+      - version
+      - default_city
+      - premium_price_uzs
+      - premium_price_formatted
+      - default_commission_bps
+      - min_commission_bps
+      - max_commission_bps
+      - pilot_invite_only
+      - providers
+      - delivery_zones
+      title: MetaResponse
+      description: Platform metadata, invariants, and active Urganch delivery zones.
