@@ -1,0 +1,295 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+
+import '../core/mock/mock_store.dart';
+import '../core/network/api_exception.dart';
+import '../features/auth/data/auth_repository.dart';
+import '../features/auth/models/auth_models.dart';
+import '../features/profile/data/profile_repository.dart';
+import '../features/profile/models/profile_models.dart';
+import 'app_dependencies.dart';
+
+enum SessionStatus {
+  initializing,
+  unauthenticated,
+  needsProfile,
+  authenticated,
+  failure,
+}
+
+class SessionController extends ChangeNotifier {
+  SessionController(this._deps);
+
+  final AppDependencies _deps;
+
+  SessionStatus _status = SessionStatus.initializing;
+  AppUser? _user;
+  UserProfile? _profile;
+  ProfileProgress? _progress;
+  int? _selectedDay;
+
+  SessionStatus get status => _status;
+  AppUser? get user => _user;
+  UserProfile? get profile => _profile;
+  ProfileProgress? get progress => _progress;
+  bool get isPremium => _user?.isPremium ?? false;
+  MockStore get store => _deps.store;
+
+  Future<void> initialize() async {
+    _status = SessionStatus.initializing;
+    notifyListeners();
+    try {
+      final token = await _deps.tokenStorage.readToken();
+      if (token == null || token.isEmpty) {
+        _status = SessionStatus.unauthenticated;
+        notifyListeners();
+        return;
+      }
+      final user = await _deps.authRepository.me();
+      _user = user;
+      _deps.store.activeUserId = user.id;
+      await _loadAuthenticatedState();
+    } on ApiException catch (error) {
+      if (error.isUnauthorized) {
+        await _deps.tokenStorage.clearToken();
+        _user = null;
+        _profile = null;
+        _progress = null;
+        _status = SessionStatus.unauthenticated;
+        notifyListeners();
+      } else {
+        _status = SessionStatus.failure;
+        notifyListeners();
+      }
+    } catch (_) {
+      _status = SessionStatus.failure;
+      notifyListeners();
+    }
+  }
+
+  Future<void> loginWithPassword({
+    required String identifier,
+    required String password,
+  }) async {
+    final trimmed = identifier.trim();
+    final isEmail = trimmed.contains('@');
+    final session = isEmail
+        ? await _deps.authRepository.login(
+            email: trimmed.toLowerCase(),
+            password: password,
+          )
+        : await _deps.authRepository.login(
+            phoneE164: normalizeUzPhone(trimmed),
+            password: password,
+          );
+    await _afterAuth(session);
+  }
+
+  Future<OtpRequestResult> requestOtp({
+    String? phone,
+    String? email,
+  }) async {
+    final trimmedPhone = phone?.trim();
+    return _deps.authRepository.requestOtp(
+      phoneE164: trimmedPhone == null || trimmedPhone.isEmpty
+          ? null
+          : normalizeUzPhone(trimmedPhone),
+      email: email?.trim().isEmpty ?? true ? null : email!.trim().toLowerCase(),
+    );
+  }
+
+  Future<void> loginWithOtp({
+    String? phone,
+    String? email,
+    required String code,
+    String? fullName,
+    String? inviteCode,
+  }) async {
+    final trimmedPhone = phone?.trim();
+    final session = await _deps.authRepository.verifyOtp(
+      phoneE164: trimmedPhone == null || trimmedPhone.isEmpty
+          ? null
+          : normalizeUzPhone(trimmedPhone),
+      email: email?.trim().isEmpty ?? true ? null : email!.trim().toLowerCase(),
+      code: code.trim(),
+      fullName: fullName?.trim().isEmpty ?? true ? null : fullName!.trim(),
+      inviteCode: inviteCode?.trim().isEmpty ?? true
+          ? null
+          : inviteCode!.trim().toUpperCase(),
+    );
+    await _afterAuth(session);
+  }
+
+  Future<void> register({
+    String? phone,
+    String? email,
+    required String password,
+    String? fullName,
+    String? inviteCode,
+  }) async {
+    final trimmedPhone = phone?.trim();
+    final session = await _deps.authRepository.register(
+      phoneE164: trimmedPhone == null || trimmedPhone.isEmpty
+          ? null
+          : normalizeUzPhone(trimmedPhone),
+      email: email?.trim().isEmpty ?? true ? null : email!.trim().toLowerCase(),
+      password: password,
+      fullName: fullName?.trim().isEmpty ?? true ? null : fullName!.trim(),
+      inviteCode: inviteCode?.trim().isEmpty ?? true
+          ? null
+          : inviteCode!.trim().toUpperCase(),
+    );
+    await _afterAuth(session);
+  }
+
+  Future<PilotStatus> getPilotStatus() => _deps.authRepository.getPilotStatus();
+
+  Future<WaitlistResult> joinWaitlist({
+    required String fullName,
+    String? phone,
+    String? email,
+    String city = 'Urganch',
+  }) {
+    final trimmedPhone = phone?.trim();
+    return _deps.authRepository.joinWaitlist(
+      fullName: fullName.trim(),
+      phoneE164: trimmedPhone == null || trimmedPhone.isEmpty
+          ? null
+          : normalizeUzPhone(trimmedPhone),
+      email: email?.trim().isEmpty ?? true ? null : email!.trim().toLowerCase(),
+      city: city,
+    );
+  }
+
+  Future<void> _afterAuth(AuthTokenResponse session) async {
+    await _deps.tokenStorage.writeToken(session.accessToken);
+    _user = session.user;
+    _deps.store.activeUserId = session.user.id;
+    await _loadAuthenticatedState();
+  }
+
+  Future<void> _loadAuthenticatedState() async {
+    final profile = await _deps.profileRepository.getProfile();
+    _profile = profile;
+    if (profile == null) {
+      _progress = null;
+      _status = SessionStatus.needsProfile;
+      notifyListeners();
+      return;
+    }
+    await _refreshProgressInternal();
+    _status = SessionStatus.authenticated;
+    notifyListeners();
+  }
+
+  Future<void> _refreshProgressInternal() async {
+    try {
+      _progress = await _deps.profileRepository.getProgress();
+    } on ApiException catch (error) {
+      if (error.isNotFound) {
+        _progress = null;
+      } else {
+        rethrow;
+      }
+    }
+  }
+
+  Future<void> completeOnboarding(ProfileUpsertRequest request) async {
+    _profile = await _deps.profileRepository.upsertProfile(request);
+    await _refreshProgressInternal();
+    _status = SessionStatus.authenticated;
+    notifyListeners();
+  }
+
+  Future<void> refreshProfileAndProgress() async {
+    final profile = await _deps.profileRepository.getProfile();
+    if (profile != null) _profile = profile;
+    if (profile != null) {
+      await _refreshProgressInternal();
+      notifyListeners();
+    }
+  }
+
+  Future<void> refreshProgress() async {
+    await _refreshProgressInternal();
+    notifyListeners();
+  }
+
+  Future<void> logWater(int amountMl) async {
+    await _deps.profileRepository.logWater(amountMl: amountMl);
+    await _refreshProgressInternal();
+    notifyListeners();
+  }
+
+  Future<void> logWeight(double weightKg, {String? note}) async {
+    await _deps.profileRepository.logWeight(weightKg: weightKg, note: note);
+    final profile = await _deps.profileRepository.getProfile();
+    if (profile != null) _profile = profile;
+    await _refreshProgressInternal();
+    notifyListeners();
+  }
+
+  Future<void> updateTargets(TargetOverrideRequest request) async {
+    _profile = await _deps.profileRepository.updateTargets(request);
+    notifyListeners();
+  }
+
+  /// SUB-01 is still `todo` on the backend; until `/api/v1/subscriptions/*`
+  /// exists this simulates entitlement activation in the local mock store.
+  Future<void> activateMockPremium() async {
+    final current = _user;
+    if (current == null) return;
+    final updated = current.copyWith(
+      subscriptionTier: SubscriptionTier.premium,
+    );
+    _deps.store.users[updated.id] = updated;
+    _user = updated;
+    notifyListeners();
+  }
+
+  Future<void> cancelMockPremium() async {
+    final current = _user;
+    if (current == null) return;
+    final updated = current.copyWith(subscriptionTier: SubscriptionTier.free);
+    _deps.store.users[updated.id] = updated;
+    _user = updated;
+    notifyListeners();
+  }
+
+  Future<void> logout() async {
+    try {
+      await _deps.authRepository.logout();
+    } catch (_) {
+      // Local session must still be cleared if network logout fails.
+    }
+    await _deps.tokenStorage.clearToken();
+    _user = null;
+    _profile = null;
+    _progress = null;
+    _selectedDay = null;
+    _status = SessionStatus.unauthenticated;
+    notifyListeners();
+  }
+
+  int? get selectedDay => _selectedDay;
+  void setSelectedDay(int? value) {
+    _selectedDay = value;
+    notifyListeners();
+  }
+
+  static String normalizeUzPhone(String raw) {
+    final digits = raw.replaceAll(RegExp(r'[^0-9]'), '');
+    if (digits.startsWith('998') && digits.length == 12) {
+      return '+$digits';
+    }
+    if (digits.length == 9) return '+998$digits';
+    if (raw.trim().startsWith('+998')) return raw.trim();
+    return raw.trim();
+  }
+
+  static bool isValidUzPhone(String raw) {
+    final normalized = normalizeUzPhone(raw);
+    return RegExp(r'^\+998\d{9}$').hasMatch(normalized);
+  }
+}
