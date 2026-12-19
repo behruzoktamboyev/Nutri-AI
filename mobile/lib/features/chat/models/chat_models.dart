@@ -40,3 +40,51 @@ class ChatStatus {
   final String provider;
   final bool available;
 }
+
+class AiMemoryItem {
+  const AiMemoryItem({
+    required this.id,
+    required this.content,
+    required this.createdAt,
+    required this.updatedAt,
+  });
+
+  factory AiMemoryItem.fromJson(Map<String, dynamic> json) {
+    final created = DateTime.tryParse(json['created_at'] as String? ?? '') ??
+        DateTime.now();
+    return AiMemoryItem(
+      id: (json['id'] as num).toInt(),
+      content: json['content'] as String? ?? '',
+      createdAt: created,
+      updatedAt:
+          DateTime.tryParse(json['updated_at'] as String? ?? '') ?? created,
+    );
+  }
+
+  final int id;
+  final String content;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+}
+
+class AiMemoryPayload {
+  const AiMemoryPayload({
+    required this.summaryLines,
+    required this.memories,
+  });
+
+  factory AiMemoryPayload.fromJson(Map<String, dynamic> json) {
+    return AiMemoryPayload(
+      summaryLines: (json['summary_lines'] as List? ?? const [])
+          .map((e) => e.toString())
+          .toList(),
+      memories: (json['memories'] as List? ?? const [])
+          .whereType<Map<String, dynamic>>()
+          .map(AiMemoryItem.fromJson)
+          .toList(),
+    );
+  }
+
+  final List<String> summaryLines;
+  final List<AiMemoryItem> memories;
+}

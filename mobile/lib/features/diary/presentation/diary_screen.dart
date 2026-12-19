@@ -7,10 +7,10 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/error_text.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/utils/formatters.dart';
-import '../../../core/utils/labels.dart';
 import '../../../core/widgets/nutri_widgets.dart';
 import '../../diet_tables/models/kundalik_models.dart';
 import '../../diet_tables/presentation/kundalik_guidance_panel.dart';
+import '../../marketplace/models/marketplace_models.dart';
 import '../models/diary_models.dart';
 import 'diary_history_screen.dart';
 import 'quick_add_sheet.dart';
@@ -26,6 +26,7 @@ class _DiaryScreenState extends State<DiaryScreen> {
   int _daysAgo = 0;
   DailyDiary? _diary;
   KundalikData? _kundalik;
+  List<FoodOrder> _ordersForDate = const [];
   String? _kundalikError;
   bool _onboardingIncomplete = false;
   bool _loading = true;
@@ -65,10 +66,24 @@ class _DiaryScreenState extends State<DiaryScreen> {
       } catch (error) {
         guidanceError = apiErrorMessage(context, error);
       }
+      List<FoodOrder> sameDayOrders = const [];
+      try {
+        final orders = await deps.marketplaceRepository.getOrders();
+        final targetDay = isoDate(_date);
+        sameDayOrders = orders
+            .where((o) =>
+                isoDate(o.createdAt) == targetDay &&
+                o.status != OrderStatus.cancelled &&
+                o.status != OrderStatus.rejected)
+            .toList();
+      } catch (_) {
+        // Order lookup is supplemental for slot-locking.
+      }
       if (!mounted) return;
       setState(() {
         _diary = diary;
         _kundalik = guidance;
+        _ordersForDate = sameDayOrders;
         _kundalikError = guidanceError;
         _onboardingIncomplete = incomplete;
         _loading = false;
@@ -82,22 +97,31 @@ class _DiaryScreenState extends State<DiaryScreen> {
     }
   }
 
-  Future<void> _pickDate() async {
-    final today = dateOnly(DateTime.now());
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: _date,
-      firstDate: today.subtract(const Duration(days: 365)),
-      lastDate: today,
-      helpText: l10nDatePickerHelp(),
-    );
-    if (picked == null || !mounted) return;
-    final offset = today.difference(dateOnly(picked)).inDays;
-    setState(() => _daysAgo = offset < 0 ? 0 : offset);
-    await _load();
+  Future<void> _logSuggested(MealSlot slot, KundalikItem item) async {
+    final l10n = context.l10n;
+    try {
+      await AppScope.read(context).dependencies.diaryRepository.addEntry(
+            nameUz: item.foodNameUz,
+            slot: slot,
+            weightG: (item.portionG != null && item.portionG! > 0)
+                ? item.portionG!
+                : 150,
+            kcal: item.kcal ?? 0,
+            proteinG: item.proteinG ?? 0,
+            fatG: item.fatG ?? 0,
+            carbsG: item.carbsG ?? 0,
+            source: FoodSource.manual,
+            dishId: item.dishId,
+            date: _date,
+          );
+      if (!mounted) return;
+      showAppSnackBar(context, l10n.entrySaved);
+      await _load();
+    } catch (error) {
+      if (!mounted) return;
+      showAppSnackBar(context, apiErrorMessage(context, error));
+    }
   }
-
-  String l10nDatePickerHelp() => context.l10n.historyTitle;
 
   Future<void> _openHistory() async {
     final result = await Navigator.of(context).push<int>(
@@ -336,8 +360,10 @@ class _DiaryScreenState extends State<DiaryScreen> {
     final targetFat = (profile?.effectiveFatG ?? 70).toDouble();
     final targetCarbs = (profile?.effectiveCarbsG ?? 250).toDouble();
     final text = Theme.of(context).textTheme;
+    final diary = _diary ?? DailyDiary(date: _date, entries: const []);
     return Scaffold(
       appBar: AppBar(
+        centerTitle: true,
         title: Text(l10n.diaryTitle),
         actions: [
           IconButton(
@@ -356,57 +382,30 @@ class _DiaryScreenState extends State<DiaryScreen> {
                   child: ListView(
                     padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
                     children: [
-                      Row(
-                        children: [
-                          IconButton(
-                            tooltip: l10n.back,
-                            onPressed: _daysAgo < 1
-                                ? null
-                                : () {
-                                    setState(() => _daysAgo--);
-                                    _load();
-                                  },
-                            icon: const Icon(Icons.chevron_left_rounded),
-                          ),
-                          Expanded(
-                            child: OutlinedButton.icon(
-                              onPressed: _pickDate,
-                              icon: const Icon(
-                                Icons.calendar_today_outlined,
-                                size: 16,
-                              ),
-                              label: Text(
-                                _daysAgo == 0
-                                    ? '${l10n.todayButton}, ${formatDayDate(_date)}'
-                                    : formatShortDate(_date),
-                              ),
-                            ),
-                          ),
-                          IconButton(
-                            tooltip: l10n.continueLabel,
-                            onPressed: _daysAgo == 0
-                                ? null
-                                : () {
-                                    setState(() => _daysAgo--);
-                                    _load();
-                                  },
-                            icon: const Icon(Icons.chevron_right_rounded),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 8),
-                      _buildSummary(
+                      _buildGoalCard(
                         context,
-                        _diary ?? DailyDiary(date: _date, entries: const []),
+                        diary,
                         targetKcal,
+                      ),
+                      const SizedBox(height: 10),
+                      _buildMacrosCard(
+                        context,
+                        diary,
                         targetProtein,
                         targetFat,
                         targetCarbs,
                       ),
-                      const SizedBox(height: 12),
+                      const SizedBox(height: 16),
                       if (_kundalik != null) ...[
-                        KundalikGuidancePanel(data: _kundalik!),
-                        const SizedBox(height: 12),
+                        KundalikGuidancePanel(
+                          data: _kundalik!,
+                          diary: diary,
+                          activeOrders: _ordersForDate,
+                          onLogSuggested: _logSuggested,
+                          onEditEntry: _editEntry,
+                          onDeleteEntry: _deleteEntry,
+                          onAddToSlot: _quickAdd,
+                        ),
                       ] else if (_onboardingIncomplete) ...[
                         Card(
                           color: context.nutri.warningContainer,
@@ -451,22 +450,6 @@ class _DiaryScreenState extends State<DiaryScreen> {
                         ),
                         const SizedBox(height: 12),
                       ],
-                      ...MealSlot.values.map(
-                        (slot) => _buildSlot(
-                          context,
-                          slot,
-                          _diary?.entriesFor(slot) ?? const [],
-                        ),
-                      ),
-                      if ((_diary?.entries.isEmpty ?? true))
-                        Padding(
-                          padding: const EdgeInsets.only(top: 8),
-                          child: Text(
-                            l10n.noDiaryForDay,
-                            textAlign: TextAlign.center,
-                            style: text.bodySmall,
-                          ),
-                        ),
                     ],
                   ),
                 ),
@@ -483,205 +466,73 @@ class _DiaryScreenState extends State<DiaryScreen> {
     );
   }
 
-  Widget _buildSummary(
+  Widget _buildGoalCard(
     BuildContext context,
     DailyDiary diary,
     double targetKcal,
-    double targetProtein,
-    double targetFat,
-    double targetCarbs,
   ) {
     final l10n = context.l10n;
-    final text = Theme.of(context).textTheme;
     final consumed = diary.consumedKcal;
     final remaining = targetKcal - consumed;
     final kcalProgress =
         targetKcal <= 0 ? 0.0 : (consumed / targetKcal).clamp(0.0, 1.0);
     return Card(
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(12, 14, 12, 12),
-        child: Column(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
+        child: Center(
+          child: _RingStat(
+            progress: kcalProgress,
+            size: 138,
+            strokeWidth: 10,
+            color: remaining >= 0
+                ? context.colors.primary
+                : context.nutri.warning,
+            centerTop: formatInt(consumed),
+            centerBottom: '/ ${formatInt(targetKcal)} kcal',
+            label: remaining >= 0
+                ? l10n.remainingShort(formatInt(remaining))
+                : l10n.overKcal(formatInt(remaining.abs())),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildMacrosCard(
+    BuildContext context,
+    DailyDiary diary,
+    double targetProtein,
+    double targetFat,
+    double targetCarbs,
+  ) {
+    final l10n = context.l10n;
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 14, 12, 14),
+        child: Row(
           children: [
-            _RingStat(
-              progress: kcalProgress,
-              size: 138,
-              strokeWidth: 10,
-              color: remaining >= 0
-                  ? context.colors.primary
-                  : context.nutri.warning,
-              centerTop: formatInt(consumed),
-              centerBottom: '/ ${formatInt(targetKcal)} kcal',
-              label: remaining >= 0
-                  ? l10n.remainingShort(formatInt(remaining))
-                  : l10n.overKcal(formatInt(remaining.abs())),
+            _MacroRingStat(
+              label: l10n.protein,
+              value: diary.consumedProtein,
+              target: targetProtein,
+              color: context.colors.secondary,
             ),
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                _MacroRingStat(
-                  label: l10n.protein,
-                  value: diary.consumedProtein,
-                  target: targetProtein,
-                  color: context.colors.secondary,
-                ),
-                _MacroRingStat(
-                  label: l10n.fat,
-                  value: diary.consumedFat,
-                  target: targetFat,
-                  color: context.nutri.fat,
-                ),
-                _MacroRingStat(
-                  label: l10n.carbs,
-                  value: diary.consumedCarbs,
-                  target: targetCarbs,
-                  color: AppPalette.accent,
-                ),
-              ],
+            _MacroRingStat(
+              label: l10n.fat,
+              value: diary.consumedFat,
+              target: targetFat,
+              color: context.nutri.fat,
+            ),
+            _MacroRingStat(
+              label: l10n.carbs,
+              value: diary.consumedCarbs,
+              target: targetCarbs,
+              color: AppPalette.accent,
             ),
           ],
         ),
       ),
     );
-  }
-
-  Widget _buildSlot(
-    BuildContext context,
-    MealSlot slot,
-    List<FoodLogEntry> entries,
-  ) {
-    final l10n = context.l10n;
-    final text = Theme.of(context).textTheme;
-    final total = entries.fold<double>(0, (sum, item) => sum + item.kcal);
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 14),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(_slotIcon(slot), size: 18, color: context.colors.primary),
-              const SizedBox(width: 6),
-              Expanded(
-                child: Text(mealSlotLabel(l10n, slot), style: text.titleSmall),
-              ),
-              Text(
-                formatKcal(total),
-                style: text.labelMedium,
-              ),
-              IconButton(
-                tooltip: l10n.addToSlot,
-                onPressed: () => _quickAdd(slot),
-                icon: const Icon(Icons.add_circle_outline_rounded),
-              ),
-            ],
-          ),
-          if (entries.isEmpty)
-            Padding(
-              padding: const EdgeInsets.only(left: 24, bottom: 4),
-              child: Text(l10n.noEntries, style: text.bodySmall),
-            )
-          else
-            ...entries.map((entry) => _buildEntryTile(context, entry, slot)),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildEntryTile(
-    BuildContext context,
-    FoodLogEntry entry,
-    MealSlot slot,
-  ) {
-    final l10n = context.l10n;
-    final text = Theme.of(context).textTheme;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: Card(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(12, 8, 4, 8),
-          child: Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Flexible(
-                          child: Text(
-                            entry.nameUz,
-                            style: text.bodyLarge?.copyWith(
-                              fontWeight: FontWeight.w600,
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                        const SizedBox(width: 6),
-                        AppPill(
-                          label: foodSourceLabel(l10n, entry.source),
-                          background: context.colors.surfaceContainerHighest,
-                          foreground: context.nutri.muted,
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      '${formatGrams(entry.weightG)} · ${formatKcal(entry.kcal)} · '
-                      'O ${formatGrams(entry.proteinG)} · '
-                      'Y ${formatGrams(entry.fatG)} · '
-                      'U ${formatGrams(entry.carbsG)}',
-                      style: text.bodySmall,
-                    ),
-                  ],
-                ),
-              ),
-              PopupMenuButton<String>(
-                tooltip: l10n.edit,
-                onSelected: (value) {
-                  if (value == 'edit') {
-                    _editEntry(entry);
-                  } else if (value == 'delete') {
-                    _deleteEntry(entry);
-                  }
-                },
-                itemBuilder: (_) => [
-                  PopupMenuItem(
-                    value: 'edit',
-                    child: Row(
-                      children: [
-                        const Icon(Icons.edit_outlined, size: 18),
-                        const SizedBox(width: 8),
-                        Text(l10n.edit),
-                      ],
-                    ),
-                  ),
-                  PopupMenuItem(
-                    value: 'delete',
-                    child: Row(
-                      children: [
-                        const Icon(Icons.delete_outline_rounded, size: 18),
-                        const SizedBox(width: 8),
-                        Text(l10n.delete),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  IconData _slotIcon(MealSlot slot) {
-    return switch (slot) {
-      MealSlot.breakfast => Icons.free_breakfast_outlined,
-      MealSlot.lunch => Icons.lunch_dining_outlined,
-      MealSlot.dinner => Icons.dinner_dining_outlined,
-      MealSlot.snack => Icons.cookie_outlined,
-    };
   }
 }
 

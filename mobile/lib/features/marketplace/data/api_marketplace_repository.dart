@@ -244,6 +244,7 @@ class ApiMarketplaceRepository implements MarketplaceRepository {
       paymentMethod: _fromBackendPaymentMethod(payWire),
       createdAt: DateTime.tryParse(json['created_at'] as String? ?? '') ??
           DateTime.now(),
+      mealSlot: json['meal_slot'] as String?,
       comment: json['notes'] as String?,
     );
   }

@@ -24,25 +24,31 @@ class ProfileUpsertRequest {
 
   factory ProfileUpsertRequest.fromProfile(
     UserProfile profile, {
+    int? age,
+    double? heightCm,
+    double? currentWeightKg,
+    double? targetWeightKg,
+    NutritionGoal? goal,
+    int? householdSize,
     List<String>? healthConditions,
     String? medications,
     String? healthNotes,
   }) {
     return ProfileUpsertRequest(
-      age: profile.age,
+      age: age ?? profile.age,
       gender: profile.gender,
-      heightCm: profile.heightCm,
-      currentWeightKg: profile.currentWeightKg,
-      targetWeightKg: profile.targetWeightKg,
+      heightCm: heightCm ?? profile.heightCm,
+      currentWeightKg: currentWeightKg ?? profile.currentWeightKg,
+      targetWeightKg: targetWeightKg ?? profile.targetWeightKg,
       activityLevel: profile.activityLevel,
-      goal: profile.goal,
+      goal: goal ?? profile.goal,
       mealsPerDay: profile.mealsPerDay,
       dietaryRestrictions: profile.dietaryRestrictions,
       allergies: profile.allergies,
       dislikedFoods: profile.dislikedFoods,
       homeCookingHabit: profile.homeCookingHabit,
       budgetLevel: profile.budgetLevel,
-      householdSize: profile.householdSize,
+      householdSize: householdSize ?? profile.householdSize,
       deliveryZoneId: profile.deliveryZoneId,
       healthConditions: healthConditions ?? profile.healthConditions,
       medications: medications ?? profile.medications,
@@ -489,4 +495,53 @@ class NutritionEstimate {
   final int fatG;
   final int carbsG;
   final int waterMl;
+}
+
+class BodyMetricSnapshot {
+  const BodyMetricSnapshot({
+    required this.id,
+    required this.loggedAt,
+    this.weightKg,
+    this.heightCm,
+    this.age,
+    this.goal,
+    this.targetWeightKg,
+    this.householdSize,
+    this.calculatedTargetKcal,
+    this.changedFields = const [],
+    this.previous = const {},
+  });
+
+  factory BodyMetricSnapshot.fromJson(Map<String, dynamic> json) {
+    return BodyMetricSnapshot(
+      id: (json['id'] as num).toInt(),
+      loggedAt: DateTime.tryParse(json['logged_at'] as String? ?? '') ??
+          DateTime.now(),
+      weightKg: (json['weight_kg'] as num?)?.toDouble(),
+      heightCm: (json['height_cm'] as num?)?.toDouble(),
+      age: (json['age'] as num?)?.toInt(),
+      goal: json['goal'] as String?,
+      targetWeightKg: (json['target_weight_kg'] as num?)?.toDouble(),
+      householdSize: (json['household_size'] as num?)?.toInt(),
+      calculatedTargetKcal: (json['calculated_target_kcal'] as num?)?.toInt(),
+      changedFields: (json['changed_fields'] as List? ?? const [])
+          .map((e) => e.toString())
+          .toList(),
+      previous: json['previous'] is Map<String, dynamic>
+          ? Map<String, dynamic>.from(json['previous'] as Map<String, dynamic>)
+          : const {},
+    );
+  }
+
+  final int id;
+  final DateTime loggedAt;
+  final double? weightKg;
+  final double? heightCm;
+  final int? age;
+  final String? goal;
+  final double? targetWeightKg;
+  final int? householdSize;
+  final int? calculatedTargetKcal;
+  final List<String> changedFields;
+  final Map<String, dynamic> previous;
 }

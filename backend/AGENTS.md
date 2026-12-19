@@ -2,14 +2,9 @@
 
 Read `docs/backend.md`, `docs/Nutr-AI.md`, and `contracts/` before starting any backend or API integration task.
 
-## Single-Repo Branch & UI Boundary Workflow
+## Single-Repo Branch Workflow
 - Work on feature branches branched off `main` (never commit directly to `main`).
-- You own `backend/`, `contracts/`, and backend/API integration glue (`mobile/lib/core/network/`, `mobile/lib/app/`, `mobile/lib/features/*/data/`).
-- **STRICT DESIGN LOCK — NEVER touch UI files in:**
-  - `mobile/lib/**/presentation/`
-  - `mobile/lib/core/theme/`
-  - `mobile/lib/core/widgets/`
-  - `mobile/lib/l10n/`
+- Backend owns `backend/` and `contracts/`; frontend owns `mobile/`. Coordinate API changes via `contracts/`.
 
 ## Contract Sync Rules
 1. Whenever any backend route, schema, enum, auth guard, or error response is added or changed:

@@ -12,6 +12,7 @@ abstract class ProfileRepository {
     String? note,
   });
   Future<List<WeightLog>> listWeights({int limit = 60});
+  Future<List<BodyMetricSnapshot>> listMetricHistory({int limit = 50});
   Future<WaterSummary> logWater({
     required int amountMl,
     DateTime? loggedDate,
@@ -80,6 +81,18 @@ class ApiProfileRepository implements ProfileRepository {
     return (json as List)
         .whereType<Map<String, dynamic>>()
         .map(WeightLog.fromJson)
+        .toList();
+  }
+
+  @override
+  Future<List<BodyMetricSnapshot>> listMetricHistory({int limit = 50}) async {
+    final json = await _client.get(
+      '/api/v1/profile/metric-history',
+      query: {'limit': limit},
+    );
+    return (json as List)
+        .whereType<Map<String, dynamic>>()
+        .map(BodyMetricSnapshot.fromJson)
         .toList();
   }
 

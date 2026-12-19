@@ -20,8 +20,10 @@ class MockProfileRepository implements ProfileRepository {
   @override
   Future<UserProfile> upsertProfile(ProfileUpsertRequest request) async {
     await Future<void>.delayed(const Duration(milliseconds: 300));
+    final previous = _store.profiles[_userId];
     final profile = _store.buildProfileForRequest(_userId, request);
     _store.profiles[_userId] = profile;
+    _store.recordMetricSnapshot(_userId, previous, profile);
     return profile;
   }
 
@@ -46,6 +48,13 @@ class MockProfileRepository implements ProfileRepository {
     final logs = [...?_store.weights[_userId]]
       ..sort((a, b) => b.loggedDate.compareTo(a.loggedDate));
     return logs.take(limit).toList();
+  }
+
+  @override
+  Future<List<BodyMetricSnapshot>> listMetricHistory({int limit = 50}) async {
+    final items = [...?_store.metricSnapshots[_userId]]
+      ..sort((a, b) => b.loggedAt.compareTo(a.loggedAt));
+    return items.take(limit).toList();
   }
 
   @override

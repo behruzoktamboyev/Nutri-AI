@@ -7,6 +7,10 @@ abstract class ChatRepository {
     required String message,
     required List<ChatTurn> history,
   });
+  Future<AiMemoryPayload> getMemory();
+  Future<AiMemoryItem> addMemory(String content);
+  Future<AiMemoryItem> updateMemory(int id, String content);
+  Future<void> deleteMemory(int id);
 }
 
 class ApiChatRepository implements ChatRepository {
@@ -34,9 +38,54 @@ class ApiChatRepository implements ChatRepository {
     );
     return ChatReply.fromJson(json as Map<String, dynamic>);
   }
+
+  @override
+  Future<AiMemoryPayload> getMemory() async {
+    final json = await _client.get('/api/v1/chat/memory');
+    return AiMemoryPayload.fromJson(json as Map<String, dynamic>);
+  }
+
+  @override
+  Future<AiMemoryItem> addMemory(String content) async {
+    final json = await _client.post(
+      '/api/v1/chat/memory',
+      body: {'content': content.trim()},
+    );
+    return AiMemoryItem.fromJson(json as Map<String, dynamic>);
+  }
+
+  @override
+  Future<AiMemoryItem> updateMemory(int id, String content) async {
+    final json = await _client.patch(
+      '/api/v1/chat/memory/$id',
+      body: {'content': content.trim()},
+    );
+    return AiMemoryItem.fromJson(json as Map<String, dynamic>);
+  }
+
+  @override
+  Future<void> deleteMemory(int id) async {
+    await _client.delete('/api/v1/chat/memory/$id');
+  }
 }
 
 class MockChatRepository implements ChatRepository {
+  int _nextMemoryId = 3;
+  final List<AiMemoryItem> _memories = [
+    AiMemoryItem(
+      id: 1,
+      content: 'Kechqurun 20:00 dan keyin uglevodni kam iste\'mol qilaman.',
+      createdAt: DateTime.now().subtract(const Duration(days: 3)),
+      updatedAt: DateTime.now().subtract(const Duration(days: 3)),
+    ),
+    AiMemoryItem(
+      id: 2,
+      content: 'Ertalab qaynatilgan tuxum va suli bo\'tqasini yaxshi ko\'raman.',
+      createdAt: DateTime.now().subtract(const Duration(days: 1)),
+      updatedAt: DateTime.now().subtract(const Duration(days: 1)),
+    ),
+  ];
+
   @override
   Future<ChatStatus> getStatus() async {
     return const ChatStatus(provider: 'mock', available: true);
@@ -65,8 +114,63 @@ class MockChatRepository implements ChatRepository {
     } else {
       reply =
           "Men Nutri AI maslahatchisiman. Parhez, kaloriya, oqsil yoki taom tanlash "
-          "bo'yicha savol bering — profilingizga mos maslahat beraman.";
+          "bo'yicha savol bering — profilingiz va xotirangizga mos maslahat beraman.";
     }
     return ChatReply(reply: reply, provider: 'mock');
+  }
+
+  @override
+  Future<AiMemoryPayload> getMemory() async {
+    await Future<void>.delayed(const Duration(milliseconds: 120));
+    return AiMemoryPayload(
+      summaryLines: const [
+        "Maqsad: profil ma'lumotlariga asosan",
+        "Allergiya va cheklovlar: AI javoblarida doim inobatga olinadi",
+        "Parhez stoli: Kundalik bo'limidagi faol stolga mos",
+      ],
+      memories: List.unmodifiable(_memories),
+    );
+  }
+
+  @override
+  Future<AiMemoryItem> addMemory(String content) async {
+    await Future<void>.delayed(const Duration(milliseconds: 120));
+    final now = DateTime.now();
+    final item = AiMemoryItem(
+      id: _nextMemoryId++,
+      content: content.trim(),
+      createdAt: now,
+      updatedAt: now,
+    );
+    _memories.insert(0, item);
+    return item;
+  }
+
+  @override
+  Future<AiMemoryItem> updateMemory(int id, String content) async {
+    await Future<void>.delayed(const Duration(milliseconds: 120));
+    final index = _memories.indexWhere((m) => m.id == id);
+    if (index == -1) {
+      throw const ApiException(
+        code: 'NOT_FOUND',
+        message: 'Xotira qaydi topilmadi.',
+        statusCode: 404,
+      );
+    }
+    final old = _memories[index];
+    final updated = AiMemoryItem(
+      id: old.id,
+      content: content.trim(),
+      createdAt: old.createdAt,
+      updatedAt: DateTime.now(),
+    );
+    _memories[index] = updated;
+    return updated;
+  }
+
+  @override
+  Future<void> deleteMemory(int id) async {
+    await Future<void>.delayed(const Duration(milliseconds: 120));
+    _memories.removeWhere((m) => m.id == id);
   }
 }

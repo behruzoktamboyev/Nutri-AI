@@ -10,7 +10,6 @@ import '../../../core/utils/error_text.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/utils/labels.dart';
 import '../../../core/widgets/nutri_widgets.dart';
-import '../../chat/presentation/chat_screen.dart';
 import '../../diet_tables/domain/diet_table_catalog.dart';
 import '../../diary/models/diary_models.dart';
 import '../../diary/presentation/quick_add_sheet.dart';
@@ -36,12 +35,16 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
+  int _daysAgo = 0;
   DailyDiary? _diary;
   MealPlan? _plan;
   bool _loading = true;
   String? _error;
   bool _busy = false;
   int? _pendingItemId;
+
+  DateTime get _selectedDate =>
+      dateOnly(DateTime.now().subtract(Duration(days: _daysAgo)));
 
   @override
   void initState() {
@@ -59,9 +62,9 @@ class _HomeScreenState extends State<HomeScreen> {
     }
     try {
       final deps = AppScope.read(context).dependencies;
-      final today = dateOnly(DateTime.now());
+      final selected = _selectedDate;
       final results = await Future.wait<Object?>([
-        deps.diaryRepository.getDiary(today),
+        deps.diaryRepository.getDiary(selected),
         deps.planRepository.getActivePlan(),
       ]);
       if (!mounted) return;
@@ -80,10 +83,34 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
+  void _shiftDay(int deltaDaysAgo) {
+    final next = (_daysAgo + deltaDaysAgo).clamp(0, 365);
+    if (next == _daysAgo) return;
+    setState(() => _daysAgo = next);
+    _load(showLoading: false);
+  }
+
+  Future<void> _pickDate() async {
+    final today = dateOnly(DateTime.now());
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _selectedDate,
+      firstDate: today.subtract(const Duration(days: 365)),
+      lastDate: today,
+      helpText: context.l10n.historyTitle,
+    );
+    if (picked == null || !mounted) return;
+    final offset = today.difference(dateOnly(picked)).inDays.clamp(0, 365);
+    if (offset == _daysAgo) return;
+    setState(() => _daysAgo = offset);
+    await _load(showLoading: false);
+  }
+
   Future<void> _quickAdd() async {
     final entry = await showQuickAddSheet(
       context,
       initialSlot: defaultSlotForNow(),
+      date: _selectedDate,
     );
     if (entry != null && mounted) {
       showAppSnackBar(context, context.l10n.entrySaved);
@@ -96,12 +123,6 @@ class _HomeScreenState extends State<HomeScreen> {
       MaterialPageRoute<void>(builder: (_) => const MarketplaceScreen()),
     );
     if (mounted) await _load(showLoading: false);
-  }
-
-  Future<void> _openChat() async {
-    await Navigator.of(context).push<void>(
-      MaterialPageRoute<void>(builder: (_) => const ChatScreen()),
-    );
   }
 
   Future<void> _logPlanItem(PlannedMealItem item) async {
@@ -145,7 +166,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final session = AppScope.of(context).session;
     final profile = session.profile;
     final progress = session.progress;
-    final now = DateTime.now();
+    final selectedDate = _selectedDate;
     final targetKcal = profile?.effectiveTargetKcal ?? 2000;
     final consumedKcal = _diary?.consumedKcal ?? 0;
     final remainingKcal =
@@ -173,35 +194,40 @@ class _HomeScreenState extends State<HomeScreen> {
                 : RefreshIndicator(
                     onRefresh: () => _load(showLoading: false),
                     child: ListView(
-                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 36),
                       children: [
                         _Header(
-                          now: now,
+                          now: selectedDate,
+                          isToday: _daysAgo == 0,
                           displayName: session.user?.displayName ?? '',
                           onOpenProfile: widget.onOpenProfile,
                         ),
-                        const SizedBox(height: 10),
-                        SizedBox(
-                          height: 264,
-                          child: Stack(
-                            children: [
-                              Positioned(
-                                left: 0,
-                                right: 0,
-                                top: 0,
-                                height: 200,
-                                child: _HeroCard(
-                                  remainingKcal: remainingKcal.toDouble(),
-                                  targetKcal: targetKcal.toDouble(),
-                                  dietTableLabel:
-                                      '${recommendedTable.code} · ${recommendedTable.title}',
-                                  onViewStatistics: widget.onOpenDiary,
-                                ),
+                        const SizedBox(height: 12),
+                        Container(
+                          decoration: BoxDecoration(
+                            color: AppPalette.surface,
+                            borderRadius: BorderRadius.circular(24),
+                            border: Border.all(color: _cardBorder),
+                            boxShadow: const [
+                              BoxShadow(
+                                color: Color(0x0D0F3D2E),
+                                blurRadius: 16,
+                                offset: Offset(0, 6),
                               ),
-                              Positioned(
-                                left: 0,
-                                right: 0,
-                                bottom: 0,
+                            ],
+                          ),
+                          clipBehavior: Clip.antiAlias,
+                          child: Column(
+                            children: [
+                              _HeroCard(
+                                consumedKcal: consumedKcal.toDouble(),
+                                remainingKcal: remainingKcal.toDouble(),
+                                targetKcal: targetKcal.toDouble(),
+                                dietTableLabel: recommendedTable.code,
+                                onViewStatistics: widget.onOpenDiary,
+                              ),
+                              const Divider(height: 1, color: _cardBorder),
+                              SizedBox(
                                 height: 74,
                                 child: _MacroBreakdownCard(
                                   consumedProtein:
@@ -221,8 +247,14 @@ class _HomeScreenState extends State<HomeScreen> {
                             ],
                           ),
                         ),
-                        const SizedBox(height: 16),
-                        _DateNavigator(now: now),
+                        const SizedBox(height: 14),
+                        _DateNavigator(
+                          date: selectedDate,
+                          isToday: _daysAgo == 0,
+                          onPrevious: () => _shiftDay(1),
+                          onNext: _daysAgo == 0 ? null : () => _shiftDay(-1),
+                          onTapDate: _pickDate,
+                        ),
                         const SizedBox(height: 14),
                         Row(
                           children: [
@@ -279,8 +311,6 @@ class _HomeScreenState extends State<HomeScreen> {
                           onOpenPlan: widget.onOpenPlan,
                         ),
                         const SizedBox(height: 14),
-                        _AiChatCard(onTap: _openChat),
-                        const SizedBox(height: 12),
                         _QuickStatsRow(
                           waterMl: progress?.todayWaterMl ??
                               progress?.targetWaterMl ??
@@ -317,11 +347,13 @@ String _weekdayUz(int weekday) {
 class _Header extends StatelessWidget {
   const _Header({
     required this.now,
+    required this.isToday,
     required this.displayName,
     required this.onOpenProfile,
   });
 
   final DateTime now;
+  final bool isToday;
   final String displayName;
   final VoidCallback onOpenProfile;
 
@@ -339,7 +371,7 @@ class _Header extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                l10n.todayButton,
+                isToday ? l10n.todayButton : formatDayDate(now),
                 style: const TextStyle(
                   fontSize: 24,
                   fontWeight: FontWeight.w700,
@@ -351,7 +383,7 @@ class _Header extends StatelessWidget {
               Text(
                 '${formatDayDate(now)}, ${_weekdayUz(now.weekday)}',
                 style: const TextStyle(
-                  fontSize: 11,
+                  fontSize: 11.5,
                   color: AppPalette.onSurfaceMuted,
                   height: 1.2,
                 ),
@@ -402,12 +434,14 @@ class _Header extends StatelessWidget {
 
 class _HeroCard extends StatelessWidget {
   const _HeroCard({
+    required this.consumedKcal,
     required this.remainingKcal,
     required this.targetKcal,
     required this.dietTableLabel,
     required this.onViewStatistics,
   });
 
+  final double consumedKcal;
   final double remainingKcal;
   final double targetKcal;
   final String dietTableLabel;
@@ -419,93 +453,94 @@ class _HeroCard extends StatelessWidget {
     final progress = targetKcal <= 0
         ? 0.0
         : (remainingKcal / targetKcal).clamp(0.0, 1.0).toDouble();
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(24),
-      child: Container(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [AppPalette.primary, AppPalette.secondary],
-          ),
+    return Container(
+      height: 206,
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFF0C3225), AppPalette.primary, AppPalette.secondary],
+          stops: [0.0, 0.45, 1.0],
         ),
-        child: Stack(
-          children: [
-            Positioned(
-              right: -18,
-              top: -34,
-              child: Container(
-                width: 116,
-                height: 116,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: AppPalette.secondary.withValues(alpha: 0.62),
-                ),
+      ),
+      child: Stack(
+        children: [
+          Positioned(
+            right: -28,
+            top: -42,
+            child: Container(
+              width: 140,
+              height: 140,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: Colors.white.withValues(alpha: 0.06),
               ),
             ),
-            Positioned(
-              right: -62,
-              bottom: -78,
-              child: Container(
-                width: 148,
-                height: 148,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: AppPalette.secondary.withValues(alpha: 0.42),
-                ),
+          ),
+          Positioned(
+            left: -46,
+            bottom: -64,
+            child: Container(
+              width: 140,
+              height: 140,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: AppPalette.accent.withValues(alpha: 0.14),
               ),
             ),
-            Positioned(
-              left: 14,
-              top: 14,
-              child: Container(
-                width: 176,
-                height: 25,
-                padding: const EdgeInsets.symmetric(horizontal: 8),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(12.5),
-                  color: Colors.white.withValues(alpha: 0.11),
+          ),
+          Positioned(
+            left: 14,
+            top: 14,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(999),
+                color: Colors.white.withValues(alpha: 0.13),
+                border: Border.all(
+                  color: Colors.white.withValues(alpha: 0.16),
                 ),
-                child: Row(
-                  children: [
-                    const Icon(
-                      Icons.restaurant_menu_rounded,
-                      size: 14,
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(
+                    Icons.restaurant_menu_rounded,
+                    size: 13,
+                    color: AppPalette.primaryContainer,
+                  ),
+                  const SizedBox(width: 5),
+                  Text(
+                    dietTableLabel,
+                    maxLines: 1,
+                    style: const TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
                       color: AppPalette.primaryContainer,
                     ),
-                    const SizedBox(width: 6),
-                    Expanded(
-                      child: Text(
-                        dietTableLabel,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 10,
-                          fontWeight: FontWeight.w600,
-                          color: AppPalette.primaryContainer,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
-            Positioned(
-              left: 0,
-              right: 0,
-              top: 40,
-              child: Center(
-                child: SizedBox(
-                  width: 120,
-                  height: 120,
-                  child: Stack(
-                    alignment: Alignment.center,
-                    children: [
-                      CustomPaint(
-                        size: const Size(120, 120),
-                        painter: _CalorieRingPainter(progress: progress),
-                      ),
-                      Column(
+          ),
+          Positioned(
+            left: 0,
+            right: 0,
+            top: 26,
+            child: Center(
+              child: SizedBox(
+                width: 142,
+                height: 142,
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    CustomPaint(
+                      size: const Size(142, 142),
+                      painter: _CalorieRingPainter(progress: progress),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           FittedBox(
@@ -513,8 +548,9 @@ class _HeroCard extends StatelessWidget {
                             child: Text(
                               formatInt(remainingKcal),
                               style: const TextStyle(
-                                fontSize: 36,
-                                fontWeight: FontWeight.w700,
+                                fontSize: 33,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: -0.8,
                                 color: Colors.white,
                                 height: 1.05,
                                 fontFeatures: [FontFeature.tabularFigures()],
@@ -524,57 +560,71 @@ class _HeroCard extends StatelessWidget {
                           const SizedBox(height: 2),
                           Text(
                             l10n.homeKcalLeft,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 11,
-                              color: AppPalette.primaryContainer,
+                              fontWeight: FontWeight.w500,
+                              color: Colors.white.withValues(alpha: 0.85),
                               height: 1.1,
                             ),
                           ),
+                          const SizedBox(height: 3),
+                          Text(
+                            '${formatInt(consumedKcal)} / ${formatInt(targetKcal)}',
+                            style: TextStyle(
+                              fontSize: 9.5,
+                              fontWeight: FontWeight.w600,
+                              color: AppPalette.primaryContainer
+                                  .withValues(alpha: 0.82),
+                              fontFeatures: const [
+                                FontFeature.tabularFigures()
+                              ],
+                            ),
+                          ),
                         ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 10,
+            child: Center(
+              child: InkWell(
+                onTap: onViewStatistics,
+                borderRadius: BorderRadius.circular(8),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 4,
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        l10n.homeViewStatistics,
+                        style: const TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w600,
+                          color: AppPalette.primaryContainer,
+                        ),
+                      ),
+                      const SizedBox(width: 4),
+                      const Icon(
+                        Icons.keyboard_arrow_down_rounded,
+                        size: 15,
+                        color: AppPalette.primaryContainer,
                       ),
                     ],
                   ),
                 ),
               ),
             ),
-            Positioned(
-              left: 0,
-              right: 0,
-              bottom: 15,
-              child: Center(
-                child: InkWell(
-                  onTap: onViewStatistics,
-                  borderRadius: BorderRadius.circular(8),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 4,
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          l10n.homeViewStatistics,
-                          style: const TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w600,
-                            color: AppPalette.primaryContainer,
-                          ),
-                        ),
-                        const SizedBox(width: 4),
-                        const Icon(
-                          Icons.keyboard_arrow_down_rounded,
-                          size: 14,
-                          color: AppPalette.primaryContainer,
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -588,24 +638,94 @@ class _CalorieRingPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final center = Offset(size.width / 2, size.height / 2);
-    final radius = (size.shortestSide - 9) / 2;
-    final background = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 9
-      ..color = AppPalette.secondary;
-    canvas.drawCircle(center, radius, background);
-    if (progress > 0) {
-      final foreground = Paint()
+    final stroke = 9.5;
+    final radius = (size.shortestSide - stroke - 10) / 2;
+    final rect = Rect.fromCircle(center: center, radius: radius);
+
+    // Subtle outer halo
+    canvas.drawCircle(
+      center,
+      radius + 7,
+      Paint()
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 9
-        ..strokeCap = StrokeCap.round
-        ..color = AppPalette.accent;
+        ..strokeWidth = 1
+        ..color = Colors.white.withValues(alpha: 0.08),
+    );
+
+    // Delicate inner frosted disc
+    canvas.drawCircle(
+      center,
+      radius - 9,
+      Paint()
+        ..style = PaintingStyle.fill
+        ..color = Colors.white.withValues(alpha: 0.05),
+    );
+
+    // Track ticks for precision dial look
+    final tickPaint = Paint()
+      ..strokeWidth = 1.2
+      ..strokeCap = StrokeCap.round;
+    const tickCount = 36;
+    for (var i = 0; i < tickCount; i++) {
+      final angle = -math.pi / 2 + (2 * math.pi * i / tickCount);
+      final isMajor = i % 9 == 0;
+      tickPaint.color = Colors.white.withValues(alpha: isMajor ? 0.28 : 0.10);
+      final outer = radius + 6.5;
+      final inner = radius + (isMajor ? 2.5 : 4.5);
+      canvas.drawLine(
+        Offset(center.dx + outer * math.cos(angle),
+            center.dy + outer * math.sin(angle)),
+        Offset(center.dx + inner * math.cos(angle),
+            center.dy + inner * math.sin(angle)),
+        tickPaint,
+      );
+    }
+
+    // Background track
+    canvas.drawCircle(
+      center,
+      radius,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = stroke
+        ..color = Colors.white.withValues(alpha: 0.14),
+    );
+
+    final clamped = progress.clamp(0.0, 1.0);
+    if (clamped > 0) {
+      final sweep = 2 * math.pi * clamped;
+      final gradient = SweepGradient(
+        startAngle: 0,
+        endAngle: sweep.clamp(0.2, 2 * math.pi),
+        colors: const [
+          Color(0xFF42A87C),
+          AppPalette.accent,
+          Color(0xFFA8F0CB),
+        ],
+        transform: const GradientRotation(-math.pi / 2),
+      );
       canvas.drawArc(
-        Rect.fromCircle(center: center, radius: radius),
+        rect,
         -math.pi / 2,
-        2 * math.pi * progress,
+        sweep,
         false,
-        foreground,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = stroke
+          ..strokeCap = StrokeCap.round
+          ..shader = gradient.createShader(rect),
+      );
+
+      // End cap indicator dot
+      final endAngle = -math.pi / 2 + sweep;
+      final dotCenter = Offset(
+        center.dx + radius * math.cos(endAngle),
+        center.dy + radius * math.sin(endAngle),
+      );
+      canvas.drawCircle(
+        dotCenter,
+        stroke * 0.34,
+        Paint()..color = Colors.white,
       );
     }
   }
@@ -636,12 +756,8 @@ class _MacroBreakdownCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    return Container(
-      decoration: BoxDecoration(
-        color: AppPalette.surface,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: _cardBorder),
-      ),
+    return ColoredBox(
+      color: AppPalette.surface,
       child: Row(
         children: [
           Expanded(
@@ -726,55 +842,101 @@ class _MacroBar extends StatelessWidget {
 }
 
 class _DateNavigator extends StatelessWidget {
-  const _DateNavigator({required this.now});
+  const _DateNavigator({
+    required this.date,
+    required this.isToday,
+    required this.onPrevious,
+    required this.onNext,
+    required this.onTapDate,
+  });
 
-  final DateTime now;
+  final DateTime date;
+  final bool isToday;
+  final VoidCallback onPrevious;
+  final VoidCallback? onNext;
+  final VoidCallback onTapDate;
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    return Container(
-      height: 36,
-      decoration: BoxDecoration(
-        color: AppPalette.surface,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: _cardBorder),
-      ),
-      padding: const EdgeInsets.symmetric(horizontal: 10),
-      child: Row(
-        children: [
-          const Icon(
-            Icons.chevron_left_rounded,
-            size: 20,
-            color: AppPalette.onSurfaceMuted,
-          ),
-          Expanded(
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const Icon(
-                  Icons.calendar_today_outlined,
-                  size: 16,
-                  color: AppPalette.primary,
-                ),
-                const SizedBox(width: 7),
-                Text(
-                  l10n.todayLabel(formatDayDate(now)),
-                  style: const TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: AppPalette.onSurface,
+    final label = isToday
+        ? l10n.todayLabel(formatDayDate(date))
+        : '${formatDayDate(date)}, ${_weekdayUz(date.weekday)}';
+    return GestureDetector(
+      onHorizontalDragEnd: (details) {
+        final v = details.primaryVelocity ?? 0;
+        if (v > 180) {
+          onPrevious();
+        } else if (v < -180 && onNext != null) {
+          onNext!();
+        }
+      },
+      child: Container(
+        height: 40,
+        decoration: BoxDecoration(
+          color: AppPalette.surface,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: _cardBorder),
+        ),
+        padding: const EdgeInsets.symmetric(horizontal: 4),
+        child: Row(
+          children: [
+            IconButton(
+              onPressed: onPrevious,
+              visualDensity: VisualDensity.compact,
+              tooltip: l10n.back,
+              icon: const Icon(
+                Icons.chevron_left_rounded,
+                size: 22,
+                color: AppPalette.onSurfaceMuted,
+              ),
+            ),
+            Expanded(
+              child: InkWell(
+                onTap: onTapDate,
+                borderRadius: BorderRadius.circular(8),
+                child: SizedBox(
+                  height: 32,
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const Icon(
+                        Icons.calendar_today_outlined,
+                        size: 16,
+                        color: AppPalette.primary,
+                      ),
+                      const SizedBox(width: 7),
+                      Flexible(
+                        child: Text(
+                          label,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w600,
+                            color: AppPalette.onSurface,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-              ],
+              ),
             ),
-          ),
-          const Icon(
-            Icons.chevron_right_rounded,
-            size: 20,
-            color: AppPalette.onSurfaceMuted,
-          ),
-        ],
+            IconButton(
+              onPressed: onNext,
+              visualDensity: VisualDensity.compact,
+              tooltip: l10n.continueLabel,
+              icon: Icon(
+                Icons.chevron_right_rounded,
+                size: 22,
+                color: onNext == null
+                    ? AppPalette.outline
+                    : AppPalette.onSurfaceMuted,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -1036,85 +1198,6 @@ class _PlanRow extends StatelessWidget {
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _AiChatCard extends StatelessWidget {
-  const _AiChatCard({required this.onTap});
-
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = context.l10n;
-    return Material(
-      color: AppPalette.primaryContainer,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: const BorderSide(color: _cardBorder),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: SizedBox(
-          height: 60,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            child: Row(
-              children: [
-                Container(
-                  width: 32,
-                  height: 32,
-                  decoration: const BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: AppPalette.primary,
-                  ),
-                  child: const Icon(
-                    Icons.auto_awesome_rounded,
-                    size: 17,
-                    color: AppPalette.onPrimary,
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        l10n.homeAiCardTitle,
-                        style: const TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600,
-                          color: AppPalette.onSurface,
-                          height: 1.15,
-                        ),
-                      ),
-                      const SizedBox(height: 3),
-                      Text(
-                        l10n.homeAiCardSubtitle,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 11,
-                          color: AppPalette.onSurfaceMuted,
-                          height: 1.15,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const Icon(
-                  Icons.chevron_right_rounded,
-                  size: 20,
-                  color: AppPalette.primary,
-                ),
-              ],
-            ),
-          ),
-        ),
       ),
     );
   }

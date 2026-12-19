@@ -20,6 +20,7 @@ class MockStore {
   final Map<int, AppUser> users = {};
   final Map<int, UserProfile> profiles = {};
   final Map<int, List<WeightLog>> weights = {};
+  final Map<int, List<BodyMetricSnapshot>> metricSnapshots = {};
   final Map<int, Map<String, List<WaterLogEntry>>> waterLogs = {};
   final Map<int, Map<String, List<FoodLogEntry>>> diaries = {};
   final Map<int, List<RecentFood>> recentFoods = {};
@@ -1147,9 +1148,69 @@ class MockStore {
     weights.putIfAbsent(userId, () => []).add(entry);
     final profile = profiles[userId];
     if (profile != null) {
-      profiles[userId] = _profileWithWeight(profile, weightKg);
+      final updated = _profileWithWeight(profile, weightKg);
+      profiles[userId] = updated;
+      recordMetricSnapshot(userId, profile, updated);
     }
     return entry;
+  }
+
+  void recordMetricSnapshot(
+    int userId,
+    UserProfile? previous,
+    UserProfile next,
+  ) {
+    final changed = <String>[];
+    final prevMap = <String, dynamic>{};
+    if (previous != null) {
+      if ((previous.currentWeightKg - next.currentWeightKg).abs() > 0.01) {
+        changed.add('weight_kg');
+        prevMap['weight_kg'] = previous.currentWeightKg;
+      }
+      if ((previous.heightCm - next.heightCm).abs() > 0.01) {
+        changed.add('height_cm');
+        prevMap['height_cm'] = previous.heightCm;
+      }
+      if (previous.age != next.age) {
+        changed.add('age');
+        prevMap['age'] = previous.age;
+      }
+      if (previous.goal != next.goal) {
+        changed.add('goal');
+        prevMap['goal'] = previous.goal.wire;
+      }
+      if ((previous.targetWeightKg - next.targetWeightKg).abs() > 0.01) {
+        changed.add('target_weight_kg');
+        prevMap['target_weight_kg'] = previous.targetWeightKg;
+      }
+      if (previous.householdSize != next.householdSize) {
+        changed.add('household_size');
+        prevMap['household_size'] = previous.householdSize;
+      }
+      if (previous.calculatedTargetKcal != next.calculatedTargetKcal) {
+        changed.add('calculated_target_kcal');
+        prevMap['calculated_target_kcal'] = previous.calculatedTargetKcal;
+      }
+      if (changed.isEmpty) return;
+    } else {
+      changed.add('initial');
+    }
+    metricSnapshots.putIfAbsent(userId, () => []).insert(
+          0,
+          BodyMetricSnapshot(
+            id: _nextId,
+            loggedAt: DateTime.now(),
+            weightKg: next.currentWeightKg,
+            heightCm: next.heightCm,
+            age: next.age,
+            goal: next.goal.wire,
+            targetWeightKg: next.targetWeightKg,
+            householdSize: next.householdSize,
+            calculatedTargetKcal: next.calculatedTargetKcal,
+            changedFields: changed,
+            previous: prevMap,
+          ),
+        );
   }
 
   UserProfile _profileWithWeight(UserProfile p, double weightKg) {
@@ -1526,6 +1587,9 @@ class MockStore {
       deliveryWindow: window,
       paymentMethod: payment,
       createdAt: DateTime.now(),
+      mealSlot: lines.isNotEmpty && lines.first.item.mealSlots.isNotEmpty
+          ? lines.first.item.mealSlots.first
+          : 'tushlik',
       comment: comment,
     );
     orders.putIfAbsent(userId, () => []).insert(0, order);

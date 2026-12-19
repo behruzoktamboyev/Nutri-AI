@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../core/l10n/l10n_ext.dart';
 import '../core/theme/app_colors.dart';
+import '../features/chat/presentation/chat_screen.dart';
 import '../features/diary/presentation/diary_screen.dart';
 import '../features/home/presentation/home_screen.dart';
 import '../features/plan/presentation/plan_screen.dart';
@@ -19,6 +20,12 @@ class _B2cShellState extends State<B2cShell> {
 
   void _select(int index) {
     setState(() => _index = index);
+  }
+
+  void _openAiChat() {
+    Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(builder: (_) => const ChatScreen()),
+    );
   }
 
   Widget _body() {
@@ -47,25 +54,34 @@ class _B2cShellState extends State<B2cShell> {
                 selectedIndex: _index,
                 onDestinationSelected: _select,
                 labelType: NavigationRailLabelType.all,
+                leading: Padding(
+                  padding: const EdgeInsets.only(top: 8, bottom: 12),
+                  child: _AiCenterButton(
+                    size: 48,
+                    tooltip: l10n.chatTitle,
+                    onTap: _openAiChat,
+                  ),
+                ),
                 destinations: [
                   NavigationRailDestination(
-                    icon: const Icon(Icons.home_outlined),
-                    selectedIcon: const Icon(Icons.home_rounded),
+                    icon: const Icon(Icons.home_outlined, size: 25),
+                    selectedIcon: const Icon(Icons.home_rounded, size: 25),
                     label: Text(l10n.navHome),
                   ),
                   NavigationRailDestination(
-                    icon: const Icon(Icons.restaurant_menu_outlined),
-                    selectedIcon: const Icon(Icons.restaurant_menu_rounded),
+                    icon: const Icon(Icons.menu_book_outlined, size: 25),
+                    selectedIcon: const Icon(Icons.menu_book_rounded, size: 25),
                     label: Text(l10n.diaryTitle),
                   ),
                   NavigationRailDestination(
-                    icon: const Icon(Icons.auto_awesome_outlined),
-                    selectedIcon: const Icon(Icons.auto_awesome_rounded),
+                    icon: const Icon(Icons.event_note_outlined, size: 25),
+                    selectedIcon:
+                        const Icon(Icons.event_note_rounded, size: 25),
                     label: Text(l10n.planTitle),
                   ),
                   NavigationRailDestination(
-                    icon: const Icon(Icons.person_outline_rounded),
-                    selectedIcon: const Icon(Icons.person_rounded),
+                    icon: const Icon(Icons.person_outline_rounded, size: 25),
+                    selectedIcon: const Icon(Icons.person_rounded, size: 25),
                     label: Text(l10n.profileTitle),
                   ),
                 ],
@@ -82,58 +98,161 @@ class _B2cShellState extends State<B2cShell> {
       bottomNavigationBar: _B2cBottomBar(
         index: _index,
         onSelected: _select,
+        onOpenAi: _openAiChat,
       ),
     );
   }
 }
 
 class _B2cBottomBar extends StatelessWidget {
-  const _B2cBottomBar({required this.index, required this.onSelected});
+  const _B2cBottomBar({
+    required this.index,
+    required this.onSelected,
+    required this.onOpenAi,
+  });
 
   final int index;
   final ValueChanged<int> onSelected;
+  final VoidCallback onOpenAi;
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    return Material(
-      color: AppPalette.surface,
-      child: SafeArea(
-        top: false,
-        child: Container(
-          height: 64,
-          decoration: const BoxDecoration(
-            border: Border(
-              top: BorderSide(color: Color(0xFFE3EBE5)),
+    final bottomInset = MediaQuery.paddingOf(context).bottom;
+    return SizedBox(
+      height: 82 + bottomInset,
+      child: Stack(
+        clipBehavior: Clip.none,
+        alignment: Alignment.bottomCenter,
+        children: [
+          Container(
+            height: 70 + bottomInset,
+            padding: EdgeInsets.only(bottom: bottomInset),
+            decoration: const BoxDecoration(
+              color: AppPalette.surface,
+              border: Border(
+                top: BorderSide(color: Color(0xFFD9E5DD), width: 1),
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: Color(0x140F3D2E),
+                  blurRadius: 14,
+                  offset: Offset(0, -3),
+                ),
+              ],
+            ),
+            child: Row(
+              children: [
+                _BarItem(
+                  icon: Icons.home_outlined,
+                  selectedIcon: Icons.home_rounded,
+                  label: l10n.navHome,
+                  selected: index == 0,
+                  onTap: () => onSelected(0),
+                ),
+                _BarItem(
+                  icon: Icons.menu_book_outlined,
+                  selectedIcon: Icons.menu_book_rounded,
+                  label: l10n.diaryTitle,
+                  selected: index == 1,
+                  onTap: () => onSelected(1),
+                ),
+                const SizedBox(width: 72),
+                _BarItem(
+                  icon: Icons.event_note_outlined,
+                  selectedIcon: Icons.event_note_rounded,
+                  label: l10n.planTitle,
+                  selected: index == 2,
+                  onTap: () => onSelected(2),
+                ),
+                _BarItem(
+                  icon: Icons.person_outline_rounded,
+                  selectedIcon: Icons.person_rounded,
+                  label: l10n.profileTitle,
+                  selected: index == 3,
+                  onTap: () => onSelected(3),
+                ),
+              ],
             ),
           ),
-          child: Row(
-            children: [
-              _BarItem(
-                icon: Icons.home_outlined,
-                label: l10n.navHome,
-                selected: index == 0,
-                onTap: () => onSelected(0),
-              ),
-              _BarItem(
-                icon: Icons.list_alt_rounded,
-                label: l10n.diaryTitle,
-                selected: index == 1,
-                onTap: () => onSelected(1),
-              ),
-              _BarItem(
-                icon: Icons.auto_awesome_outlined,
-                label: l10n.planTitle,
-                selected: index == 2,
-                onTap: () => onSelected(2),
-              ),
-              _BarItem(
-                icon: Icons.person_outline_rounded,
-                label: l10n.profileTitle,
-                selected: index == 3,
-                onTap: () => onSelected(3),
+          Positioned(
+            bottom: 24 + bottomInset,
+            child: _AiCenterButton(
+              size: 58,
+              tooltip: l10n.chatTitle,
+              onTap: onOpenAi,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _AiCenterButton extends StatelessWidget {
+  const _AiCenterButton({
+    required this.size,
+    required this.tooltip,
+    required this.onTap,
+  });
+
+  final double size;
+  final String tooltip;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: tooltip,
+      child: Tooltip(
+        message: tooltip,
+        child: Container(
+          width: size,
+          height: size,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            gradient: const LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [AppPalette.secondary, AppPalette.primary],
+            ),
+            border: Border.all(color: AppPalette.surface, width: 3.5),
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x330F3D2E),
+                blurRadius: 14,
+                offset: Offset(0, 6),
               ),
             ],
+          ),
+          child: Material(
+            color: Colors.transparent,
+            shape: const CircleBorder(),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: onTap,
+              child: const Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(
+                    Icons.auto_awesome_rounded,
+                    size: 22,
+                    color: AppPalette.onPrimary,
+                  ),
+                  Text(
+                    'AI',
+                    style: TextStyle(
+                      fontSize: 9.5,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 0.6,
+                      color: AppPalette.onPrimary,
+                      height: 1.0,
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ),
         ),
       ),
@@ -144,12 +263,14 @@ class _B2cBottomBar extends StatelessWidget {
 class _BarItem extends StatelessWidget {
   const _BarItem({
     required this.icon,
+    required this.selectedIcon,
     required this.label,
     required this.selected,
     required this.onTap,
   });
 
   final IconData icon;
+  final IconData selectedIcon;
   final String label;
   final bool selected;
   final VoidCallback onTap;
@@ -165,32 +286,37 @@ class _BarItem extends StatelessWidget {
         child: InkWell(
           onTap: onTap,
           child: SizedBox(
-            height: 64,
+            height: 70,
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Container(
-                  width: 40,
-                  height: 28,
+                AnimatedContainer(
+                  duration: const Duration(milliseconds: 180),
+                  width: 48,
+                  height: 32,
                   alignment: Alignment.center,
                   decoration: selected
                       ? BoxDecoration(
                           color: AppPalette.primaryContainer,
-                          borderRadius: BorderRadius.circular(14),
+                          borderRadius: BorderRadius.circular(16),
                         )
                       : null,
-                  child: Icon(icon, size: 20, color: color),
+                  child: Icon(
+                    selected ? selectedIcon : icon,
+                    size: 25,
+                    color: color,
+                  ),
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: 3),
                 Text(
                   label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontSize: 10,
-                    fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+                    fontSize: 12,
+                    fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
                     color: color,
-                    height: 1.1,
+                    height: 1.15,
                   ),
                 ),
               ],

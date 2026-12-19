@@ -236,6 +236,7 @@ class FoodOrder {
     required this.deliveryWindow,
     required this.paymentMethod,
     required this.createdAt,
+    this.mealSlot,
     this.comment,
   });
 
@@ -252,6 +253,7 @@ class FoodOrder {
   final DeliveryWindow deliveryWindow;
   final PaymentMethod paymentMethod;
   final DateTime createdAt;
+  final String? mealSlot;
   final String? comment;
 
   FoodOrder copyWith({OrderStatus? status}) {
@@ -269,6 +271,7 @@ class FoodOrder {
       deliveryWindow: deliveryWindow,
       paymentMethod: paymentMethod,
       createdAt: createdAt,
+      mealSlot: mealSlot,
       comment: comment,
     );
   }

@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import '../../../app/app_scope.dart';
 import '../../../core/l10n/l10n_ext.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/utils/error_text.dart';
+import '../../../core/utils/formatters.dart';
 import '../../../core/widgets/nutri_widgets.dart';
 
 /// Opens the premium paywall. SUB-01 has no backend endpoints yet, so in mock
@@ -47,6 +49,39 @@ class _PaywallSheetState extends State<_PaywallSheet> {
     if (!mounted) return;
     Navigator.of(context).pop(true);
     showAppSnackBar(context, l10n.premiumMockSuccess);
+  }
+
+  Future<void> _cancel() async {
+    final l10n = context.l10n;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(l10n.cancelSubscription),
+        content: Text(l10n.cancelSubscriptionConfirm),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(l10n.no),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text(l10n.confirm),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    setState(() => _loading = true);
+    try {
+      await AppScope.read(context).session.cancelMockPremium();
+      if (!mounted) return;
+      Navigator.of(context).pop(false);
+      showAppSnackBar(context, l10n.subscriptionCancelled);
+    } catch (error) {
+      if (!mounted) return;
+      setState(() => _loading = false);
+      showAppSnackBar(context, apiErrorMessage(context, error));
+    }
   }
 
   @override
@@ -129,17 +164,63 @@ class _PaywallSheetState extends State<_PaywallSheet> {
               ),
             ),
             const SizedBox(height: 12),
-            if (session.isPremium)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 12),
-                child: AppPill(
-                  label: l10n.premiumActive,
-                  background: context.nutri.accentContainer,
-                  foreground: colors.secondary,
-                  icon: Icons.verified_rounded,
+            if (session.isPremium) ...[
+              Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: context.nutri.accentContainer,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(
+                    color: AppPalette.accent.withValues(alpha: 0.45),
+                  ),
                 ),
-              )
-            else ...[
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Icon(
+                          Icons.verified_rounded,
+                          color: colors.secondary,
+                          size: 20,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            l10n.premiumActive,
+                            style: text.titleSmall?.copyWith(
+                              color: colors.secondary,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      '${l10n.renewsOn(formatShortDate(DateTime.now().add(const Duration(days: 30))))} · ${l10n.premiumPrice}',
+                      style: text.bodySmall,
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 10),
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton(
+                  onPressed: _loading ? null : _cancel,
+                  style: TextButton.styleFrom(
+                    foregroundColor: context.nutri.muted,
+                  ),
+                  child: Text(
+                    l10n.cancelSubscription,
+                    style: text.labelSmall?.copyWith(
+                      color: context.nutri.muted,
+                      decoration: TextDecoration.underline,
+                    ),
+                  ),
+                ),
+              ),
+            ] else ...[
               Text(l10n.paymentMethod, style: text.labelLarge),
               const SizedBox(height: 6),
               Column(
