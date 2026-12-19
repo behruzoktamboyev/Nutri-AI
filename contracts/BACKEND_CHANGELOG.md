@@ -2,6 +2,24 @@
 
 Append-only log (**newest entry at the top**) documenting every API change for the Flutter frontend agent.
 
+## 2026-12-19 — PHOTO-01 ready
+- Endpoint(s): `POST /api/v1/photo-analyses/analyze`, `POST /api/v1/photo-analyses/{analysis_id}/confirm`, `GET /api/v1/photo-analyses`, `GET /api/v1/photo-analyses/{analysis_id}`
+- Key changes: Multipart meal photo upload (JPEG/PNG/WEBP, size validated), DB-first Uzbek dish matching via `DeepSeekVLMPhotoProvider` (`deepseek-flash`, base64 `image_url`, `reasoning_effort="none"`) with automatic local mock fallback (`fallback_used`), failure-safe `draft` state before mandatory user confirm/edit step with dish/gram adjustment and add-ons (`extra_yog`, `non`, `salat`, `qatiq`), storing both raw AI prediction JSON and final corrected values (`was_corrected`) + creating `food_logs` entry on confirm.
+- Auth / Errors: `B2C Premium` / `Admin`; `401 UNAUTHORIZED`, `403 PREMIUM_REQUIRED`, `404 NOT_FOUND`, `409 CONFLICT`, `422 VALIDATION_ERROR`
+- BREAKING: None
+
+## 2026-12-19 — LOG-01 ready
+- Endpoint(s): `GET /api/v1/logs/daily`, `POST /api/v1/logs/from-plan/{item_id}`, `POST /api/v1/logs/manual`, `PATCH/DELETE /api/v1/logs/{log_id}`, `POST /api/v1/logs/{log_id}/favorite`, `GET /api/v1/logs/recents-favorites`, `GET /api/v1/logs/calendar`, `GET /api/v1/logs/adherence`
+- Key changes: Daily dashboard (consumed/remaining kcal, P/F/C, water, grouped `nonushta`/`tushlik`/`kechki_ovqat`/`tamaddi` slots), one-tap `from-plan` logging, quick manual logging (catalog dish + `weight_g` / `portion_multiplier` presets, custom recipe, or direct macros), favorites/recents, monthly calendar (`under`/`on_target`/`over`), weekly/monthly adherence stats, and idempotent `auto_log_delivered_order` helper ready for Phase 1C.
+- Auth / Errors: `Authenticated`; `401 UNAUTHORIZED`, `404 NOT_FOUND`, `409 CONFLICT`, `422 VALIDATION_ERROR`
+- BREAKING: None
+
+## 2026-12-19 — PLAN-01 ready
+- Endpoint(s): `POST /api/v1/meal-plans/generate`, `GET /api/v1/meal-plans/active`, `GET /api/v1/meal-plans/{plan_id}`, `POST /api/v1/meal-plans/{plan_id}/items/{item_id}/swap`, `POST /api/v1/meal-plans/{plan_id}/days/{day_index}/regenerate`, `PATCH /api/v1/meal-plans/{plan_id}/items/{item_id}/mode`, `GET/PATCH /api/v1/meal-plans/{plan_id}/grocery-list*`, `PATCH /api/v1/meal-plans/{plan_id}/family-mode`
+- Key changes: 1-day (Free/Premium) and 7-day (Premium) Uzbek meal plans bound to real DB `dish_id`s and auto-scaled within ±5% daily kcal via `DeepSeekLLMPlannerProvider` (`deepseek-flash`, JSON mode, `reasoning_effort="none"`) with automatic local mock fallback; single-meal swap & day regenerate; `home_cook`/`partner_order` mode toggle; deduplicated grocery list with persistent `is_checked` & Family Mode (`household_multiplier`) scaling.
+- Auth / Errors: `Free` (1-day, 1 swap) / `Premium` (7-day, unlimited swaps, grocery list, family mode); `401 UNAUTHORIZED`, `403 PREMIUM_REQUIRED`, `404 NOT_FOUND`, `422 VALIDATION_ERROR`
+- BREAKING: None
+
 ## 2026-12-19 — DISH-01 ready
 - Endpoint(s): `GET /api/v1/dishes`, `GET /api/v1/dishes/{dish_id}`, `GET /api/v1/ingredients`, `POST /api/v1/recipes/preview-nutrition`, `POST/GET /api/v1/recipes`, `DELETE /api/v1/recipes/{recipe_id}`, `POST /api/v1/admin/dishes`, `PATCH /api/v1/admin/dishes/{dish_id}`, `POST /api/v1/admin/dishes/import`, `GET /api/v1/admin/dishes/export`
 - Key changes: Seeded 48 authentic Uzbek dishes (with Xorazm specialties) and 35 canonical ingredients in Uzbek Latin; home/restaurant `DishVariant`s with computed per-portion nutrition; apostrophe-normalized + synonym search (`q`, `category`, `meal_slot`, `exclude_allergen`, `verified_only`, `max_kcal_per_100g`, `limit`, `offset`); live nutrition preview & soft-archived personal recipes; admin bulk import & CSV/JSON export.
