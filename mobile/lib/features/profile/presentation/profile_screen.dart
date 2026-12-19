@@ -12,6 +12,7 @@ import '../../diet_tables/domain/diet_table_catalog.dart';
 import '../../diet_tables/presentation/diet_tables_screen.dart';
 import '../../dishes/presentation/dish_search_screen.dart';
 import '../../dishes/presentation/my_recipes_screen.dart';
+import '../../marketplace/presentation/orders_screen.dart';
 import '../models/profile_models.dart';
 import 'dietitians_screen.dart';
 import 'health_profile_screen.dart';
@@ -214,6 +215,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       icon: Icons.menu_book_outlined,
                       title: l10n.dishesTitle,
                       onTap: () => _open(const DishSearchScreen()),
+                    ),
+                    const Divider(height: 1),
+                    _MenuTile(
+                      icon: Icons.receipt_long_outlined,
+                      title: l10n.ordersLabel,
+                      onTap: () => _open(const OrdersScreen()),
                     ),
                   ],
                 ),

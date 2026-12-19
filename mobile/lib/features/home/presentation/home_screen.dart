@@ -12,6 +12,7 @@ import '../../diet_tables/presentation/diet_table_home_section.dart';
 import '../../diet_tables/presentation/diet_tables_screen.dart';
 import '../../diary/models/diary_models.dart';
 import '../../diary/presentation/quick_add_sheet.dart';
+import '../../marketplace/presentation/marketplace_screen.dart';
 import '../../plan/models/plan_models.dart';
 import '../../profile/models/profile_models.dart';
 import '../../profile/presentation/weight_sheet.dart';
@@ -126,6 +127,13 @@ class _HomeScreenState extends State<HomeScreen> {
     await Navigator.of(context).push<void>(
       MaterialPageRoute<void>(builder: (_) => const DietTablesScreen()),
     );
+  }
+
+  Future<void> _openDelivery() async {
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(builder: (_) => const MarketplaceScreen()),
+    );
+    if (mounted) await _load(showLoading: false);
   }
 
   Future<void> _relog(RecentFood food) async {
@@ -275,6 +283,15 @@ class _HomeScreenState extends State<HomeScreen> {
                               ),
                             ),
                           ],
+                        ),
+                        const SizedBox(height: 8),
+                        SizedBox(
+                          width: double.infinity,
+                          child: OutlinedButton.icon(
+                            onPressed: _openDelivery,
+                            icon: const Icon(Icons.delivery_dining_rounded),
+                            label: Text(l10n.deliveryPageTitle),
+                          ),
                         ),
                         const SizedBox(height: 12),
                         Row(

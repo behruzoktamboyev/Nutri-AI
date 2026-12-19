@@ -6,6 +6,7 @@ import '../core/theme/app_theme.dart';
 import '../core/widgets/nutri_widgets.dart';
 import '../features/auth/models/auth_models.dart';
 import '../features/auth/presentation/login_screen.dart';
+import '../features/marketplace/presentation/cart_controller.dart';
 import '../features/profile/presentation/onboarding_screen.dart';
 import '../l10n/generated/app_localizations.dart';
 import 'app_dependencies.dart';
@@ -24,6 +25,7 @@ class NutriAiApp extends StatefulWidget {
 
 class _NutriAiAppState extends State<NutriAiApp> {
   late final SessionController _session;
+  final CartController _cart = CartController();
 
   @override
   void initState() {
@@ -34,6 +36,7 @@ class _NutriAiAppState extends State<NutriAiApp> {
 
   @override
   void dispose() {
+    _cart.dispose();
     _session.dispose();
     super.dispose();
   }
@@ -43,6 +46,7 @@ class _NutriAiAppState extends State<NutriAiApp> {
     return AppScope(
       dependencies: widget.dependencies,
       session: _session,
+      cart: _cart,
       child: MaterialApp(
         title: 'Nutri AI',
         debugShowCheckedModeBanner: false,

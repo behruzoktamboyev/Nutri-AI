@@ -1,19 +1,21 @@
 import 'package:flutter/widgets.dart';
 
+import '../features/marketplace/presentation/cart_controller.dart';
 import 'app_dependencies.dart';
 import 'session_controller.dart';
 
-class AppScope extends InheritedNotifier<SessionController> {
-  const AppScope({
+class AppScope extends InheritedNotifier<Listenable> {
+  AppScope({
     super.key,
     required this.dependencies,
-    required SessionController session,
+    required this.session,
+    required this.cart,
     required super.child,
-  }) : super(notifier: session);
+  }) : super(notifier: Listenable.merge([session, cart]));
 
   final AppDependencies dependencies;
-
-  SessionController get session => notifier!;
+  final SessionController session;
+  final CartController cart;
 
   static AppScope of(BuildContext context) {
     final scope = context.dependOnInheritedWidgetOfExactType<AppScope>();

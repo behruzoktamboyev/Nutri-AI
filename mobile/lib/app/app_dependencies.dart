@@ -8,6 +8,7 @@ import '../features/auth/data/mock_auth_repository.dart';
 import '../features/diary/data/diary_repository.dart';
 import '../features/dishes/data/dish_repository.dart';
 import '../features/dishes/data/mock_dish_repository.dart';
+import '../features/marketplace/data/marketplace_repository.dart';
 import '../features/photo/data/photo_repository.dart';
 import '../features/plan/data/plan_repository.dart';
 import '../features/profile/data/dietitian_repository.dart';
@@ -27,6 +28,7 @@ class AppDependencies {
     required this.diaryRepository,
     required this.planRepository,
     required this.photoRepository,
+    required this.marketplaceRepository,
     required this.dietitianRepository,
   });
 
@@ -67,6 +69,7 @@ class AppDependencies {
       diaryRepository: MockDiaryRepository(store),
       planRepository: MockPlanRepository(store),
       photoRepository: MockPhotoRepository(),
+      marketplaceRepository: MockMarketplaceRepository(store),
       // DIET-01 consultations/consents are backend mock for now.
       dietitianRepository: MockDietitianRepository(store),
     );
@@ -82,5 +85,6 @@ class AppDependencies {
   final DiaryRepository diaryRepository;
   final PlanRepository planRepository;
   final PhotoRepository photoRepository;
+  final MarketplaceRepository marketplaceRepository;
   final DietitianRepository dietitianRepository;
 }

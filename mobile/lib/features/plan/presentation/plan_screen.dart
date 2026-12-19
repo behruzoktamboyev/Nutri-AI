@@ -8,6 +8,7 @@ import '../../../core/utils/formatters.dart';
 import '../../../core/utils/labels.dart';
 import '../../../core/widgets/nutri_widgets.dart';
 import '../../diary/models/diary_models.dart';
+import '../../marketplace/presentation/marketplace_screen.dart';
 import '../../profile/presentation/paywall_sheet.dart';
 import '../models/plan_models.dart';
 import 'grocery_list_screen.dart';
@@ -141,6 +142,26 @@ class _PlanScreenState extends State<PlanScreen> {
     }
   }
 
+  Future<void> _toggleSource(PlannedMealItem item) async {
+    final plan = _plan;
+    if (plan == null || _busy) return;
+    setState(() => _busy = true);
+    try {
+      final updated = await AppScope.read(context)
+          .dependencies
+          .planRepository
+          .toggleSource(plan: plan, itemId: item.id);
+      if (!mounted) return;
+      setState(() => _plan = updated);
+      showAppSnackBar(context, context.l10n.planSourceToggled);
+    } catch (error) {
+      if (!mounted) return;
+      showAppSnackBar(context, apiErrorMessage(context, error));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   Future<void> _openGroceries() async {
     final plan = _plan;
     if (plan == null) return;
@@ -153,6 +174,14 @@ class _PlanScreenState extends State<PlanScreen> {
       ),
     );
     if (mounted) await _load();
+  }
+
+  Future<void> _openOrderBridge(PlannedMealItem item) async {
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => MarketplaceScreen(initialQuery: item.nameUz),
+      ),
+    );
   }
 
   @override
@@ -329,6 +358,8 @@ class _PlanScreenState extends State<PlanScreen> {
                 item: item,
                 busy: _busy,
                 onSwap: () => _swapItem(item),
+                onToggleSource: () => _toggleSource(item),
+                onOrder: () => _openOrderBridge(item),
               ),
             ),
             const SizedBox(height: 8),
@@ -372,6 +403,7 @@ class _DaySummaryCard extends StatelessWidget {
     final within = targetKcal > 0 &&
         actual >= targetKcal * 0.95 &&
         actual <= targetKcal * 1.05;
+    final orderTotal = day.estimatedOrderTotalUzs;
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(14),
@@ -402,6 +434,13 @@ class _DaySummaryCard extends StatelessWidget {
               'U ${formatGrams(day.totalCarbs)}',
               style: text.bodySmall,
             ),
+            if (orderTotal > 0) ...[
+              const SizedBox(height: 4),
+              Text(
+                '${l10n.priceApprox}: ${formatUzs(orderTotal)}',
+                style: text.bodySmall?.copyWith(color: context.colors.primary),
+              ),
+            ],
           ],
         ),
       ),
@@ -414,11 +453,15 @@ class _PlanItemCard extends StatelessWidget {
     required this.item,
     required this.busy,
     required this.onSwap,
+    required this.onToggleSource,
+    required this.onOrder,
   });
 
   final PlannedMealItem item;
   final bool busy;
   final VoidCallback onSwap;
+  final VoidCallback onToggleSource;
+  final VoidCallback onOrder;
 
   @override
   Widget build(BuildContext context) {
@@ -447,10 +490,18 @@ class _PlanItemCard extends StatelessWidget {
                     ),
                   ),
                   AppPill(
-                    label: l10n.homeLabel,
-                    background: context.colors.surfaceContainerHighest,
-                    foreground: context.nutri.muted,
-                    icon: Icons.home_outlined,
+                    label: item.source == PlanMealSource.home
+                        ? l10n.homeLabel
+                        : l10n.orderLabel,
+                    background: item.source == PlanMealSource.home
+                        ? context.colors.surfaceContainerHighest
+                        : context.nutri.accentContainer,
+                    foreground: item.source == PlanMealSource.home
+                        ? context.nutri.muted
+                        : context.colors.secondary,
+                    icon: item.source == PlanMealSource.home
+                        ? Icons.home_outlined
+                        : Icons.storefront_outlined,
                   ),
                   IconButton(
                     tooltip: l10n.swap,
@@ -481,6 +532,58 @@ class _PlanItemCard extends StatelessWidget {
                       .join(' · '),
                   style: text.bodySmall?.copyWith(
                     color: context.nutri.muted,
+                  ),
+                ),
+              ],
+              if (item.source == PlanMealSource.order &&
+                  item.estimatedPriceUzs > 0) ...[
+                const SizedBox(height: 4),
+                Text(
+                  '${l10n.priceApprox}: ${formatUzs(item.estimatedPriceUzs)}',
+                  style: text.bodySmall?.copyWith(
+                    color: context.colors.primary,
+                  ),
+                ),
+              ],
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  Expanded(
+                    child: SegmentedButton<PlanMealSource>(
+                      showSelectedIcon: false,
+                      style: const ButtonStyle(
+                        visualDensity: VisualDensity.compact,
+                      ),
+                      segments: [
+                        ButtonSegment(
+                          value: PlanMealSource.home,
+                          icon: const Icon(Icons.home_outlined, size: 16),
+                          label: Text(l10n.homeLabel),
+                        ),
+                        ButtonSegment(
+                          value: PlanMealSource.order,
+                          icon: const Icon(Icons.storefront_outlined, size: 16),
+                          label: Text(l10n.orderLabel),
+                        ),
+                      ],
+                      selected: {item.source},
+                      onSelectionChanged: busy
+                          ? null
+                          : (value) {
+                              if (value.first != item.source) onToggleSource();
+                            },
+                    ),
+                  ),
+                ],
+              ),
+              if (item.source == PlanMealSource.order) ...[
+                const SizedBox(height: 8),
+                SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton.icon(
+                    onPressed: onOrder,
+                    icon: const Icon(Icons.storefront_outlined),
+                    label: Text(l10n.orderButton),
                   ),
                 ),
               ],

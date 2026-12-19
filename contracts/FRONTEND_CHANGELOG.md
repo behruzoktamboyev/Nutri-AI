@@ -10,6 +10,11 @@ Template:
 - Notes / Requests: ...
 -->
 
+## 2026-12-19 — Delivery / marketplace UI restored
+- Screens / Flows: restored B2C `Yetkazib berish` flow — partner kitchens, menu items, filters/sort, cart, checkout (Urganch delivery zones/windows/payment method), order detail timeline and `Buyurtmalar` history; wired a `Yetkazib berish` quick action on Home, plan-to-delivery bridge on Plan, and `Buyurtmalar` tile in Profile; restored shared `CartController`/`AppScope` cart state and mock kitchens/menu/orders seed. Kitchen portal and admin/b2b portals remain removed.
+- API fields used: mock marketplace/order models currently (MKT-01/ORD-01/PAY-01 backend routes exist but FE still runs mock driver); included `delivery_zone_id`, fees, delivery window, payment method, order snapshots and statuses in mock.
+- Notes / Requests: no backend changes requested. No Flutter/Dart compilation or codegen was run.
+
 ## 2026-12-19 — Health intake, 15 Pevzner diet tables, marketplace removal
 - Screens / Flows: added extendable frontend health profile intake (conditions, medications, notes) in onboarding step 6 and Profile → `Salomatlik ma'lumotlari`; added 15 standard Pevzner `parhez stol` blocks with rule-based recommendation (`diet_tables/` catalog, grid cards, detail screen, home section, onboarding result and profile entry); added root `main.dart`/`app.dart` (`AuthGate`, role routing); removed marketplace/kitchen/portal UI, cart/order/checkout flows, Home `Bozor` action, Plan order bridge and Profile orders tile.
 - API fields used: all existing PROF-01 profile fields plus frontend-only `health_conditions`, `medications`, `health_notes` (tolerated as optional/missing when reading real API payloads; backend contract still lacks these fields); mock repositories retained for non-ready or deferred API areas.
