@@ -1,21 +1,19 @@
 import 'package:flutter/widgets.dart';
 
-import '../features/marketplace/presentation/cart_controller.dart';
 import 'app_dependencies.dart';
 import 'session_controller.dart';
 
-class AppScope extends InheritedWidget {
+class AppScope extends InheritedNotifier<SessionController> {
   const AppScope({
     super.key,
     required this.dependencies,
-    required this.session,
-    required this.cart,
+    required SessionController session,
     required super.child,
-  });
+  }) : super(notifier: session);
 
   final AppDependencies dependencies;
-  final SessionController session;
-  final CartController cart;
+
+  SessionController get session => notifier!;
 
   static AppScope of(BuildContext context) {
     final scope = context.dependOnInheritedWidgetOfExactType<AppScope>();
@@ -28,12 +26,5 @@ class AppScope extends InheritedWidget {
         context.getElementForInheritedWidgetOfExactType<AppScope>();
     assert(element != null, 'AppScope not found in widget tree');
     return element!.widget as AppScope;
-  }
-
-  @override
-  bool updateShouldNotify(AppScope oldWidget) {
-    return dependencies != oldWidget.dependencies ||
-        session != oldWidget.session ||
-        cart != oldWidget.cart;
   }
 }

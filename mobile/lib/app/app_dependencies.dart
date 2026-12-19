@@ -1,7 +1,6 @@
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/mock/mock_store.dart';
-import '../core/mock/portal_mock_backend.dart';
 import '../core/network/api_exception.dart';
 import '../core/storage/token_storage.dart';
 import '../features/auth/data/auth_repository.dart';
@@ -9,7 +8,6 @@ import '../features/auth/data/mock_auth_repository.dart';
 import '../features/diary/data/diary_repository.dart';
 import '../features/dishes/data/dish_repository.dart';
 import '../features/dishes/data/mock_dish_repository.dart';
-import '../features/marketplace/data/marketplace_repository.dart';
 import '../features/photo/data/photo_repository.dart';
 import '../features/plan/data/plan_repository.dart';
 import '../features/profile/data/dietitian_repository.dart';
@@ -29,9 +27,7 @@ class AppDependencies {
     required this.diaryRepository,
     required this.planRepository,
     required this.photoRepository,
-    required this.marketplaceRepository,
     required this.dietitianRepository,
-    required this.portalBackend,
   });
 
   static Future<AppDependencies> create() async {
@@ -39,7 +35,6 @@ class AppDependencies {
     final prefs = await SharedPreferences.getInstance();
     final tokenStorage = SharedPrefsTokenStorage(prefs);
     final store = MockStore();
-    final portalBackend = PortalMockBackend(store);
     final apiClient = ApiClient(
       baseUrl: config.apiBaseUrl,
       tokenProvider: tokenStorage.readToken,
@@ -72,10 +67,8 @@ class AppDependencies {
       diaryRepository: MockDiaryRepository(store),
       planRepository: MockPlanRepository(store),
       photoRepository: MockPhotoRepository(),
-      marketplaceRepository: MockMarketplaceRepository(store),
-      // DIET-01 consultations/consents are backend `todo`; mock in memory.
+      // DIET-01 consultations/consents are backend mock for now.
       dietitianRepository: MockDietitianRepository(store),
-      portalBackend: portalBackend,
     );
   }
 
@@ -89,7 +82,5 @@ class AppDependencies {
   final DiaryRepository diaryRepository;
   final PlanRepository planRepository;
   final PhotoRepository photoRepository;
-  final MarketplaceRepository marketplaceRepository;
   final DietitianRepository dietitianRepository;
-  final PortalMockBackend portalBackend;
 }

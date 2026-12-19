@@ -1,6 +1,5 @@
 import '../../features/auth/models/auth_models.dart';
 import '../../features/diary/models/diary_models.dart';
-import '../../features/marketplace/models/marketplace_models.dart';
 import '../../features/plan/models/plan_models.dart';
 import '../../features/profile/domain/nutrition_calculator.dart';
 import '../../features/profile/models/profile_models.dart';
@@ -24,10 +23,6 @@ class MockStore {
   final Map<int, Map<String, List<FoodLogEntry>>> diaries = {};
   final Map<int, List<RecentFood>> recentFoods = {};
   final Map<int, MealPlan> plans = {};
-  final Map<int, List<FoodOrder>> orders = {};
-  final List<PartnerKitchen> kitchens = [];
-  final List<MenuItem> menuItems = [];
-  final List<DeliveryZone> deliveryZones = [];
 
   final Map<String, int> _userByPhone = {};
   final Map<String, int> _userByEmail = {};
@@ -35,7 +30,6 @@ class MockStore {
   int activeUserId = 2;
   int _nextUserId = 100;
   int _nextEntityId = 1000;
-  int _nextOrderId = 1002;
   int _otpCounter = 0;
   String? _lastOtpIdentifier;
 
@@ -85,7 +79,8 @@ class MockStore {
       homeCookingHabit: 'balanced',
       budgetLevel: 'standard',
       householdSize: 2,
-      deliveryZoneId: 1,
+      deliveryZoneId: null,
+      healthConditions: ['gastritis'],
     );
     final profile = _buildProfile(
       userId: demo.id,
@@ -225,7 +220,6 @@ class MockStore {
       daysCount: 7,
     );
     _seedPremiumProfile(premium.id, today);
-    _seedMarketplace(demo.id, today);
   }
 
   void _seedStaffUsers() {
@@ -297,7 +291,8 @@ class MockStore {
       homeCookingHabit: 'mostly_order',
       budgetLevel: 'standard',
       householdSize: 1,
-      deliveryZoneId: 1,
+      deliveryZoneId: null,
+      healthConditions: ['hypertension'],
     );
     final profile = _buildProfile(
       userId: userId,
@@ -382,287 +377,6 @@ class MockStore {
       targetKcal: profile.effectiveTargetKcal,
       daysCount: 7,
     );
-  }
-
-  void _seedMarketplace(int userId, DateTime today) {
-    kitchens.addAll(const [
-      PartnerKitchen(
-        id: 1,
-        nameUz: 'Urganch Osh Markazi',
-        descriptionUz: 'An\'anaviy Xorazm taomlari, standart porsiyada.',
-        addressUz: 'Urganch, Al-Xorazmiy ko\'chasi 24',
-        rating: 4.8,
-        ratingCount: 312,
-        prepMinutes: 25,
-        deliveryMinutesMin: 25,
-        deliveryMinutesMax: 40,
-        isApproved: true,
-      ),
-      PartnerKitchen(
-        id: 2,
-        nameUz: 'Sog\'lom Taomlar',
-        descriptionUz: 'Kam yog\'li, oqsilga boy tayyor taomlar.',
-        addressUz: 'Urganch, Mustaqillik ko\'chasi 8',
-        rating: 4.7,
-        ratingCount: 188,
-        prepMinutes: 20,
-        deliveryMinutesMin: 20,
-        deliveryMinutesMax: 35,
-        isApproved: true,
-      ),
-      PartnerKitchen(
-        id: 3,
-        nameUz: 'Xorazm Milliy Taomlari',
-        descriptionUz: 'Milliy taomlar va mavsumiy salatlar.',
-        addressUz: 'Urganch, Beruniy ko\'chasi 41',
-        rating: 4.6,
-        ratingCount: 97,
-        prepMinutes: 30,
-        deliveryMinutesMin: 30,
-        deliveryMinutesMax: 45,
-        isApproved: true,
-      ),
-    ]);
-
-    deliveryZones.addAll(const [
-      DeliveryZone(
-        id: 1,
-        city: 'Urganch',
-        name: 'Markaz',
-        slug: 'markaz',
-        deliveryFeeUzs: 10000,
-        estimatedMinutes: 30,
-        isActive: true,
-      ),
-      DeliveryZone(
-        id: 2,
-        city: 'Urganch',
-        name: 'Al-Xorazmiy tumani',
-        slug: 'al-xorazmiy',
-        deliveryFeeUzs: 12000,
-        estimatedMinutes: 40,
-        isActive: true,
-      ),
-      DeliveryZone(
-        id: 3,
-        city: 'Urganch',
-        name: 'Chekka mahallalar',
-        slug: 'chekka',
-        deliveryFeeUzs: 15000,
-        estimatedMinutes: 50,
-        isActive: true,
-      ),
-    ]);
-
-    menuItems.addAll(const [
-      MenuItem(
-        id: 101,
-        kitchenId: 1,
-        kitchenName: 'Urganch Osh Markazi',
-        nameUz: 'Osh (Palov)',
-        descriptionUz: 'Devzira guruch, mol go\'shti va sabzi bilan.',
-        weightG: 280,
-        kcal: 700,
-        proteinG: 32,
-        fatG: 28,
-        carbsG: 78,
-        ingredientsUz: ['Devzira guruch', 'Mol go\'shti', 'Sabzi', 'Piyoz', 'Paxta yog\'i'],
-        allergens: ['Yo\'ng\'oq izlari'],
-        priceUzs: 28000,
-        dailyStockQty: 40,
-        remainingStock: 24,
-        prepMinutes: 25,
-        mealSlots: ['tushlik'],
-        tags: ['an\'anaviy', 'to\'ydiruvchi'],
-        isActive: true,
-      ),
-      MenuItem(
-        id: 102,
-        kitchenId: 1,
-        kitchenName: 'Urganch Osh Markazi',
-        nameUz: 'Sho\'rva',
-        descriptionUz: 'Mol go\'shtili an\'anaviy sho\'rva.',
-        weightG: 300,
-        kcal: 180,
-        proteinG: 12,
-        fatG: 7,
-        carbsG: 18,
-        ingredientsUz: ['Mol go\'shti', 'Kartoshka', 'Sabzi', 'Piyoz', 'Ko\'kat'],
-        allergens: [],
-        priceUzs: 18000,
-        dailyStockQty: 30,
-        remainingStock: 12,
-        prepMinutes: 20,
-        mealSlots: ['tushlik', 'kechki_ovqat'],
-        tags: ['yengil'],
-        isActive: true,
-      ),
-      MenuItem(
-        id: 103,
-        kitchenId: 3,
-        kitchenName: 'Xorazm Milliy Taomlari',
-        nameUz: 'Achichuk',
-        descriptionUz: 'Pomidor, piyoz va ko\'katdan salat.',
-        weightG: 150,
-        kcal: 60,
-        proteinG: 2,
-        fatG: 0.5,
-        carbsG: 12,
-        ingredientsUz: ['Pomidor', 'Piyoz', 'Ko\'kat'],
-        allergens: [],
-        priceUzs: 9000,
-        dailyStockQty: 50,
-        remainingStock: 35,
-        prepMinutes: 10,
-        mealSlots: ['tushlik', 'kechki_ovqat'],
-        tags: ['salat', 'vegetarian'],
-        isActive: true,
-      ),
-      MenuItem(
-        id: 104,
-        kitchenId: 2,
-        kitchenName: 'Sog\'lom Taomlar',
-        nameUz: 'Tovuq gril',
-        descriptionUz: 'Ziravorlangan tovuq filesi, grilda pishirilgan.',
-        weightG: 250,
-        kcal: 480,
-        proteinG: 52,
-        fatG: 24,
-        carbsG: 6,
-        ingredientsUz: ['Tovuq filesi', 'Zaytun moyi', 'Ziravorlar'],
-        allergens: [],
-        priceUzs: 32000,
-        dailyStockQty: 25,
-        remainingStock: 9,
-        prepMinutes: 20,
-        mealSlots: ['tushlik', 'kechki_ovqat'],
-        tags: ['oqsilga boy', 'kam uglevod'],
-        isActive: true,
-      ),
-      MenuItem(
-        id: 105,
-        kitchenId: 2,
-        kitchenName: 'Sog\'lom Taomlar',
-        nameUz: 'Bug\'doyli salat',
-        descriptionUz: 'Bulgur, bodring, pomidor va limon sos.',
-        weightG: 220,
-        kcal: 210,
-        proteinG: 8,
-        fatG: 7,
-        carbsG: 30,
-        ingredientsUz: ['Bulgur', 'Bodring', 'Pomidor', 'Limon', 'Zaytun moyi'],
-        allergens: ['Gluten'],
-        priceUzs: 16000,
-        dailyStockQty: 30,
-        remainingStock: 18,
-        prepMinutes: 15,
-        mealSlots: ['tushlik', 'kechki_ovqat'],
-        tags: ['salat', 'tolali'],
-        isActive: true,
-      ),
-      MenuItem(
-        id: 106,
-        kitchenId: 3,
-        kitchenName: 'Xorazm Milliy Taomlari',
-        nameUz: 'Manti',
-        descriptionUz: 'Qo\'lda tugilgan, mol go\'shtili manti (6 dona).',
-        weightG: 300,
-        kcal: 520,
-        proteinG: 26,
-        fatG: 20,
-        carbsG: 58,
-        ingredientsUz: ['Xamir', 'Mol go\'shti', 'Piyoz', 'Qalampir'],
-        allergens: ['Gluten'],
-        priceUzs: 26000,
-        dailyStockQty: 30,
-        remainingStock: 15,
-        prepMinutes: 30,
-        mealSlots: ['tushlik', 'kechki_ovqat'],
-        tags: ['an\'anaviy'],
-        isActive: true,
-      ),
-      MenuItem(
-        id: 107,
-        kitchenId: 1,
-        kitchenName: 'Urganch Osh Markazi',
-        nameUz: 'Somsa',
-        descriptionUz: 'Tandirda pishirilgan go\'shtli somsa (1 dona).',
-        weightG: 150,
-        kcal: 390,
-        proteinG: 15,
-        fatG: 20,
-        carbsG: 38,
-        ingredientsUz: ['Xamir', 'Mol go\'shti', 'Piyoz', 'Zira'],
-        allergens: ['Gluten'],
-        priceUzs: 12000,
-        dailyStockQty: 60,
-        remainingStock: 42,
-        prepMinutes: 15,
-        mealSlots: ['nonushta', 'tamaddi'],
-        tags: ['tez'],
-        isActive: true,
-      ),
-      MenuItem(
-        id: 108,
-        kitchenId: 2,
-        kitchenName: 'Sog\'lom Taomlar',
-        nameUz: 'Qatiq',
-        descriptionUz: 'Uy qatig\'i, 200 g.',
-        weightG: 200,
-        kcal: 120,
-        proteinG: 8,
-        fatG: 6,
-        carbsG: 9,
-        ingredientsUz: ['Sut', 'Qatiq tuzmasi'],
-        allergens: ['Sut'],
-        priceUzs: 8000,
-        dailyStockQty: 40,
-        remainingStock: 26,
-        prepMinutes: 5,
-        mealSlots: ['nonushta', 'tamaddi'],
-        tags: ['sut mahsuloti'],
-        isActive: true,
-      ),
-    ]);
-
-    orders[userId] = [
-      FoodOrder(
-        id: 'ORD-$_nextOrderId',
-        kitchenId: 1,
-        kitchenName: 'Urganch Osh Markazi',
-        status: OrderStatus.preparing,
-        items: const [
-          OrderItemSnapshot(
-            nameUz: 'Osh (Palov)',
-            weightG: 280,
-            kcal: 700,
-            proteinG: 32,
-            fatG: 28,
-            carbsG: 78,
-            priceUzs: 28000,
-            quantity: 1,
-          ),
-          OrderItemSnapshot(
-            nameUz: 'Achichuk',
-            weightG: 150,
-            kcal: 60,
-            proteinG: 2,
-            fatG: 0.5,
-            carbsG: 12,
-            priceUzs: 9000,
-            quantity: 1,
-          ),
-        ],
-        subtotalUzs: 37000,
-        deliveryFeeUzs: 10000,
-        totalUzs: 47000,
-        address: 'Urganch, Amir Temur ko\'chasi 12, 3-xonadon',
-        zoneName: 'Markaz',
-        deliveryWindow: DeliveryWindow.lunch,
-        paymentMethod: PaymentMethod.cash,
-        createdAt: today.add(const Duration(hours: 10)),
-      ),
-    ];
   }
 
   FoodLogEntry _entry({
@@ -953,6 +667,9 @@ class MockStore {
       budgetLevel: request.budgetLevel,
       householdSize: request.householdSize,
       deliveryZoneId: request.deliveryZoneId,
+      healthConditions: request.healthConditions,
+      medications: request.medications,
+      healthNotes: request.healthNotes,
       bmrKcal: calc.bmrKcal,
       tdeeKcal: calc.tdeeKcal,
       calculatedTargetKcal: calc.targetKcal,
@@ -1005,6 +722,9 @@ class MockStore {
       budgetLevel: request.budgetLevel,
       householdSize: request.householdSize,
       deliveryZoneId: request.deliveryZoneId,
+      healthConditions: request.healthConditions,
+      medications: request.medications,
+      healthNotes: request.healthNotes,
       bmrKcal: calc.bmrKcal,
       tdeeKcal: calc.tdeeKcal,
       calculatedTargetKcal: calc.targetKcal,
@@ -1047,6 +767,9 @@ class MockStore {
       budgetLevel: current.budgetLevel,
       householdSize: current.householdSize,
       deliveryZoneId: current.deliveryZoneId,
+      healthConditions: current.healthConditions,
+      medications: current.medications,
+      healthNotes: current.healthNotes,
       bmrKcal: current.bmrKcal,
       tdeeKcal: current.tdeeKcal,
       calculatedTargetKcal: current.calculatedTargetKcal,
@@ -1160,6 +883,9 @@ class MockStore {
       budgetLevel: p.budgetLevel,
       householdSize: p.householdSize,
       deliveryZoneId: p.deliveryZoneId,
+      healthConditions: p.healthConditions,
+      medications: p.medications,
+      healthNotes: p.healthNotes,
       bmrKcal: p.bmrKcal,
       tdeeKcal: p.tdeeKcal,
       calculatedTargetKcal: p.calculatedTargetKcal,
@@ -1326,8 +1052,8 @@ class MockStore {
           protein: 32,
           fat: 28,
           carbs: 78,
-          source: d % 2 == 0 ? PlanMealSource.order : PlanMealSource.home,
-          priceUzs: 28000,
+          source: PlanMealSource.home,
+          priceUzs: 0,
           ingredients: const [
             PlanIngredient(nameUz: 'Guruch', amountG: 120),
             PlanIngredient(nameUz: 'Go\'sht', amountG: 90),
@@ -1346,8 +1072,8 @@ class MockStore {
           protein: 50,
           fat: 22,
           carbs: 10,
-          source: d % 3 == 0 ? PlanMealSource.order : PlanMealSource.home,
-          priceUzs: 32000,
+          source: PlanMealSource.home,
+          priceUzs: 0,
           ingredients: const [
             PlanIngredient(nameUz: 'Tovuq filesi', amountG: 220),
             PlanIngredient(nameUz: 'Ziravorlar', amountG: 5),
@@ -1471,50 +1197,5 @@ class MockStore {
     final plan = _buildPlan(targetKcal: target, daysCount: daysCount);
     plans[userId] = plan;
     return plan;
-  }
-
-  FoodOrder placeOrder({
-    required int userId,
-    required int kitchenId,
-    required String kitchenName,
-    required List<CartLine> lines,
-    required DeliveryZone zone,
-    required String address,
-    required DeliveryWindow window,
-    required PaymentMethod payment,
-    String? comment,
-  }) {
-    final subtotal = lines.fold<int>(0, (sum, line) => sum + line.lineTotalUzs);
-    final order = FoodOrder(
-      id: 'ORD-${_nextOrderId++}',
-      kitchenId: kitchenId,
-      kitchenName: kitchenName,
-      status: OrderStatus.pending,
-      items: lines
-          .map(
-            (line) => OrderItemSnapshot(
-              nameUz: line.item.nameUz,
-              weightG: line.item.weightG,
-              kcal: line.item.kcal,
-              proteinG: line.item.proteinG,
-              fatG: line.item.fatG,
-              carbsG: line.item.carbsG,
-              priceUzs: line.item.priceUzs,
-              quantity: line.quantity,
-            ),
-          )
-          .toList(),
-      subtotalUzs: subtotal,
-      deliveryFeeUzs: zone.deliveryFeeUzs,
-      totalUzs: subtotal + zone.deliveryFeeUzs,
-      address: address,
-      zoneName: zone.name,
-      deliveryWindow: window,
-      paymentMethod: payment,
-      createdAt: DateTime.now(),
-      comment: comment,
-    );
-    orders.putIfAbsent(userId, () => []).insert(0, order);
-    return order;
   }
 }

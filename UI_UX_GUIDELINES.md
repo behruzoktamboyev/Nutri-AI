@@ -8,12 +8,14 @@
 
 ## 1. Product in one line
 
-**Nutri AI** — *"Sog'lom hayot — aqlli tanlov bilan!"* — personal nutrition, canonical Uzbek dish database, AI meal plans, photo analysis, and standardized-portion meal delivery starting in **Urganch**, Uzbekistan.
+**Nutri AI** — *"Sog'lom hayot — aqlli tanlov bilan!"* — personal nutrition, canonical Uzbek dish database, AI meal plans, and standardized-portion meal delivery starting in **Urganch**, Uzbekistan.
+
+> **Current scope (19 Dec 2026):** Photo-based calorie tracking is **deferred**. Do not show camera entry points, camera FABs, or `Foto AI` actions in navigation, Home, Diary, onboarding, or paywall copy in the current build. Meal logging uses search, manual entry, plan check-off, and recent/favorite re-log.
 
 **Users:**
 | Role | Primary job in the app |
 |---|---|
-| B2C user | Track weight/water/food, get AI meal plans, analyze food photos, order standardized meals |
+| B2C user | Track weight/water/food, get AI meal plans, order standardized meals |
 | Partner kitchen (`Oshxona`) | Manage kitchen profile, standardized menu CRUD, incoming orders + packing labels, payouts |
 | Dietitian (`Dietolog`) | See consented clients, share personal plans, consultations |
 | B2B organization (`Korporativ / Fitnes`) | Employees/seats, budgets, bulk/recurring orders, monthly CSV invoice |
@@ -29,7 +31,7 @@
 4. **Local by default.** Uzbek dish names, Urganch zones, so'm, metric units. Uzbek Latin only in UI and mock/seed text. **Never Russian.**
 5. **Never lose the user.** Loading skeletons, empty states with one action, actionable errors.
 6. **Material, not generic.** Use Material 3 components: `NavigationBar`, `TopAppBar`, `FilledButton`, `OutlinedButton`, `TextButton`, `FilledTextField`, `Card`, `SegmentedButton`, `FilterChip`, `ModalBottomSheet`, `SnackBar`, `AlertDialog`, `TabBar`, `NavigationRail` (tablet). No iOS/Cupertino styling.
-7. **Photo-first, correction-friendly.** Logging a meal must never take more than one primary tap to the camera and one confirm. AI output is always shown as an editable estimate, never as a silent fact.
+7. **Frictionless logging.** Logging a meal should take only a quick search, manual entry, or one-tap plan check-off; recent/favorite meals support one-tap re-logging. Photo-based calorie tracking is deferred and must not appear in primary navigation.
 8. **Earn trust with clarity.** Show portion weights, confidence, sources/verified badges, and billing terms before payment. Never hide recurring charges or lose a logged meal on failure.
 
 ---
@@ -102,14 +104,14 @@ Use Flutter default Material font (`Roboto`). If a custom font is added later, i
 - Use **Material Symbols Rounded** (outlined default, filled for active nav). Consistent 24dp size, 20dp in dense list trailing.
 - Core icon mapping:
   - Home/Dashboard: `home`, Diary: `restaurant_menu`, Plan: `auto_awesome`, Search/DB: `search`, Marketplace: `storefront`, Profile: `person`
-  - Water: `water_drop`, Weight: `monitor_weight`, Streak: `local_fire_department`, Photo AI: `photo_camera`, Grocery: `shopping_cart`, Premium: `workspace_premium`
+  - Water: `water_drop`, Weight: `monitor_weight`, Streak: `local_fire_department`, Grocery: `shopping_cart`, Premium: `workspace_premium`
+  - Photo AI (`photo_camera`) is **deferred** — do not use it in navigation or Home actions.
   - Orders: `receipt_long`, Kitchen: `kitchen`, Delivery: `delivery_dining`, Dietitian: `medical_services`, B2B: `business`, Admin: `admin_panel_settings`
   - Error: `error_outline`, Empty: contextual (`inbox`, `search_off`, `restaurant`), Locked: `lock`
 
 ### 3.5 Imagery
 
 - Dish photos: 16:9 or 1:1 rounded 16, `BoxFit.cover`, neutral `surfaceVariant` placeholder with food icon when missing/broken.
-- Camera/upload CTA uses dashed or outlined card with `photo_camera` icon — not a loud gradient.
 - Never rely on color alone for status; pair with icon + Uzbek label.
 
 ---
@@ -128,13 +130,14 @@ After login, route by role and render only that role's shell:
 
 | Role | Bottom/Rail destinations |
 |---|---|
-| `user` (B2C) | **Bosh sahifa** · **Kundalik** · **Foto AI** (center primary) · **Reja** · **Profil**. `Bozor` is a pinned Home quick-action card + pushed route (keeps 4 tabs + center camera, the lowest-friction logging pattern found in competitor research). |
+| `user` (B2C) | **Bosh sahifa** · **Kundalik** · **Reja** · **Profil**. `Bozor` is a pinned Home quick-action + pushed route. Use a standard 4-destination `NavigationBar`; no raised center FAB and no camera icon. |
 | `kitchen` | **Buyurtmalar** · **Menyu** · **Hisobot** · **Profil** |
 | `dietitian` | **Mijozlar** · **Konsultatsiyalar** · **Profil** |
 | `b2b` | **Xodimlar** · **Ommaviy buyurtma** · **Tarix** · **Profil** |
 | `admin` | **Tahlil** · **Taomlar** · **Hamkorlar** · **Sozlamalar** |
 
-- B2C secondary destinations (Dishes DB, AI photo, Grocery list, Premium, Orders, Dietitians) are pushed routes or in-tab segments, reachable from Home/Profile — not extra bottom tabs.
+- B2C secondary destinations (Dishes DB, Grocery list, Premium, Orders, Dietitians) are pushed routes or in-tab segments, reachable from Home/Profile — not extra bottom tabs.
+- AI photo analysis is deferred and must not be exposed as a navigation destination or Home action in the current build.
 - Admin/desktop-heavy tables: horizontal scroll + CSV export button; on phone use summary cards + drill-down, never cramped multi-column tables.
 
 ### 4.3 Standard screen anatomy
@@ -296,11 +299,11 @@ Map backend errors centrally in the repository/controller layer:
 │ Oxirgi qo'shilganlar         Barchasi│
 │ • Osh 250g · 620 kcal  [Qayta +]     │
 ├─────────────────────────────────────┤
-│ 🏠      🍽       📷      ✨      👤  │
-│ Bosh   Kundalik  Foto   Reja   Profil│
+│  🏠         🍽         ✨         👤   │
+│ Bosh     Kundalik     Reja      Profil │
 └─────────────────────────────────────┘
 ```
-- Camera is the raised center action in `NavigationBar` (`Foto AI`); tapping opens capture directly, not a menu.
+- Bottom navigation has four top-level tabs and **no raised center camera/FAB**. Meal logging starts from the Home/Diary `+` actions and quick-add sheets.
 - Water: +250 ml quick button, long-press/custom amount sheet.
 - Weight: shows latest weight and trend chip; tap opens quick add sheet.
 - Streak card: flame icon + days; 0 days = neutral copy `Bugun seriyani boshlang`. Missing a day never shows a punitive red state; offer `Bugun davom eting`.
@@ -327,7 +330,7 @@ Map backend errors centrally in the repository/controller layer:
 │ ...                                  │
 │ Tamaddi                   220 kcal +│
 ├─────────────────────────────────────┤
-│ [ + Tez qo'shish ]   [ 📷 Foto AI ]  │
+│ [          + Tez qo'shish          ] │
 └─────────────────────────────────────┘
 ```
 - Meal sections by slot, `+` adds to that slot.
@@ -389,7 +392,10 @@ Map backend errors centrally in the repository/controller layer:
 - **Xarid ro'yxati**: grouped/unique ingredient list with quantities in `g`/`kg`/`ml`/`dona` (e.g., `Go'sht 1,2 kg`), checkboxes persisted, progress `8/14 olindi`, family size stepper `Oila uchun (×2, ×3...)` rescaling quantities.
 - Day/plan shows home vs order badge on each item; total approximate price in so'm for order items.
 
-### 6.8 AI foto tahlili (Photo analysis)
+### 6.8 AI foto tahlili (Photo analysis) — DEFERRED
+
+> **Not in current scope (19 Dec 2026).** Do not add camera entry points, `Foto AI` navigation items, onboarding prompts, Home quick actions, or paywall claims for photo calorie tracking in the current build. Keep the spec below as a future reference only; meal logging uses search, manual entry, plan check-off, and recents/favorites.
+
 1. **Capture/upload:** outlined camera card + `Galereyadan tanlash`; show MIME/size validation error in Uzbek; optional note.
 2. **Analyzing:** skeleton with progress text `Rasm tahlil qilinmoqda...` (never fake instant success; mock driver still returns prediction).
 3. **Mandatory review screen (editable before save):**
@@ -480,7 +486,7 @@ Map backend errors centrally in the repository/controller layer:
 - **Tarix:** monthly order history grouped by month; `CSV hisob-faktura yuklab olish` action (share/save file) with clear loading/success.
 
 ### 6.16 Admin panel (role `admin`)
-- **Tahlil:** KPI grid (registered users, MAU, active Premium, MRR with breakdown: obunalar / komissiya / B2B / konsultatsiyalar, completed orders, GMV, average order value), retention cohorts table D7/D30/M1–M3, plan adherence %, AI photo correction rate %, portion accuracy by partner. Charts simple and clean (line/bar, brand palette, grid light).
+- **Tahlil:** KPI grid (registered users, MAU, active Premium, MRR with breakdown: obunalar / komissiya / B2B / konsultatsiyalar, completed orders, GMV, average order value), retention cohorts table D7/D30/M1–M3, plan adherence %, portion accuracy by partner. (AI photo correction rate is hidden while photo analysis is deferred.) Charts simple and clean (line/bar, brand palette, grid light).
 - **Taomlar:** canonical Uzbek dish console. List with search/status filter; `+ Taom`; editor fields: name_uz, aliases, category, prep minutes, per-100g kcal/protein/fat/carbs/fiber, allergens, tags (local/seasonal), price so'm, image, serving units (name + grams), ingredients+grams, instructions steps, variants (home/restaurant fat/meat), `verified_by_dietitian` toggle, approve/archive. CSV/JSON import/export buttons with result summary; moderation queue for user/kitchen submissions.
 - **Hamkorlar:** kitchens list with status; approve/suspend actions (confirm for suspend); commission rate editor in percent with bps preview (default range 12–15%, warn outside); audit menu items with suspicious macros (flagged list, quick inspect). Delivery zones CRUD for Urganch (name, delivery fee so'm, active).
 - **Sozlamalar:** premium price so'm (integer, default `39 000`), default commission bps, pilot invite gate toggle (`Yopiq beta` on/off), invite codes list/create (code, max uses, used count, city, active), subscriptions/consultations/B2B overview.
@@ -573,15 +579,15 @@ Map backend errors centrally in the repository/controller layer:
 
 | Priority | Change | Why / where |
 |---|---|---|
-| **P0** | Camera as center bottom-nav action; Home quick `Foto AI`; recent/favorite one-tap re-log | Matches category-winning logging loop; reduces logging to ≤2 taps |
-| **P0** | Mandatory editable review with gram slider, presets, confidence, top-3 local fallback; never discard capture on error | Addresses top Cal AI/Eda complaints; implemented in §6.8 |
+| **P0** | Quick search, plan check-off, and recent/favorite one-tap re-log; 4-tab navigation with no camera FAB | Low-friction logging without photo capture; current scope uses search/manual/plan/recents |
+| **Out of scope** | Photo calorie tracking and camera/FAB entry points | Deferred by product decision (19 Dec 2026); keep §6.8 only as future reference |
 | **P0** | Uzbek Latin–only UI, apostrophe-tolerant search, local dish aliases, verified-dietitian badge | Differentiates from Eda (no Uzbek per listing) and matches YaYo’s local proof |
 | **P0** | Transparent paywall & subscription terms in so'm: price, billing period, renewal date, cancel instructions; 402 handling | Directly counters Eda/Cal AI billing complaints |
 | **P0** | Calendar/history, streak with neutral recovery copy, undo on delete, failure-safe drafts | Review themes show retention and trust hinges on continuity |
 | **P1** | Optional daily quality/health score (0–100) with one-tap explanation of inputs | YaYo/Cal AI validate score feedback; keep remaining kcal as hero |
 | **P1** | Standardized-portion confidence: exact grams/kcal/O/Y/U on every kitchen item and order snapshot | Core differentiation vs AI-only competitors |
 | **P1** | Plan-to-order bridge, grocery list with family scaling, local payment methods (Click, Payme, Uzcard, Humo) | YaYo uses local payments; Nutri AI adds fulfillment |
-| **P2** | Barcode/label scanner with neutral ingredient explanations and halal/diet flags | YaYo pattern; add only after photo logging is solid |
+| **P2** | Barcode/label scanner with neutral ingredient explanations and halal/diet flags | YaYo pattern; add only after core search/manual logging is solid |
 | **P2** | AI chat assistant, receipt analyzer, wearable/sleep sync, richer achievements | High-cost, lower-frequency features; avoid before core accuracy/retention metrics are proven |
 
 ### 11.5 Changes applied to this guideline
@@ -590,6 +596,7 @@ Map backend errors centrally in the repository/controller layer:
 - Updated B2C navigation: `Bosh sahifa · Kundalik · Foto AI (center) · Reja · Profil`, with `Bozor` pinned on Home and reachable as a pushed route.
 - Updated Home wireframe: center camera action, Bozor quick action, recent re-log strip, optional daily score, non-punitive streak copy.
 - Updated AI photo review rules: failure safety, portion-first correction, confidence + AI disclaimer, top-3 local fallback.
+- **19 Dec 2026 scope update:** removed the center camera FAB and `Foto AI` from primary navigation; B2C nav is now `Bosh sahifa · Kundalik · Reja · Profil`. Photo-based calorie tracking is deferred and excluded from Home, Diary, onboarding, and paywall entry points.
 
 ### 11.6 Sources (accessed 19 Dec 2026)
 

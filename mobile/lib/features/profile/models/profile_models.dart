@@ -17,7 +17,38 @@ class ProfileUpsertRequest {
     this.budgetLevel = 'standard',
     this.householdSize = 1,
     this.deliveryZoneId,
+    this.healthConditions = const [],
+    this.medications = '',
+    this.healthNotes = '',
   });
+
+  factory ProfileUpsertRequest.fromProfile(
+    UserProfile profile, {
+    List<String>? healthConditions,
+    String? medications,
+    String? healthNotes,
+  }) {
+    return ProfileUpsertRequest(
+      age: profile.age,
+      gender: profile.gender,
+      heightCm: profile.heightCm,
+      currentWeightKg: profile.currentWeightKg,
+      targetWeightKg: profile.targetWeightKg,
+      activityLevel: profile.activityLevel,
+      goal: profile.goal,
+      mealsPerDay: profile.mealsPerDay,
+      dietaryRestrictions: profile.dietaryRestrictions,
+      allergies: profile.allergies,
+      dislikedFoods: profile.dislikedFoods,
+      homeCookingHabit: profile.homeCookingHabit,
+      budgetLevel: profile.budgetLevel,
+      householdSize: profile.householdSize,
+      deliveryZoneId: profile.deliveryZoneId,
+      healthConditions: healthConditions ?? profile.healthConditions,
+      medications: medications ?? profile.medications,
+      healthNotes: healthNotes ?? profile.healthNotes,
+    );
+  }
 
   final int age;
   final Gender gender;
@@ -34,6 +65,9 @@ class ProfileUpsertRequest {
   final String budgetLevel;
   final int householdSize;
   final int? deliveryZoneId;
+  final List<String> healthConditions;
+  final String medications;
+  final String healthNotes;
 
   Map<String, dynamic> toJson() => {
         'age': age,
@@ -51,6 +85,9 @@ class ProfileUpsertRequest {
         'budget_level': budgetLevel,
         'household_size': householdSize,
         'delivery_zone_id': deliveryZoneId,
+        'health_conditions': healthConditions,
+        'medications': medications,
+        'health_notes': healthNotes,
       };
 }
 
@@ -236,6 +273,9 @@ class UserProfile {
     required this.budgetLevel,
     required this.householdSize,
     this.deliveryZoneId,
+    this.healthConditions = const [],
+    this.medications = '',
+    this.healthNotes = '',
     required this.bmrKcal,
     required this.tdeeKcal,
     required this.calculatedTargetKcal,
@@ -279,6 +319,11 @@ class UserProfile {
       budgetLevel: json['budget_level'] as String? ?? 'standard',
       householdSize: (json['household_size'] as num?)?.toInt() ?? 1,
       deliveryZoneId: (json['delivery_zone_id'] as num?)?.toInt(),
+      healthConditions: (json['health_conditions'] as List? ?? [])
+          .map((e) => e.toString())
+          .toList(),
+      medications: json['medications'] as String? ?? '',
+      healthNotes: json['health_notes'] as String? ?? '',
       bmrKcal: (json['bmr_kcal'] as num).toInt(),
       tdeeKcal: (json['tdee_kcal'] as num).toInt(),
       calculatedTargetKcal: (json['calculated_target_kcal'] as num).toInt(),
@@ -316,6 +361,9 @@ class UserProfile {
   final String budgetLevel;
   final int householdSize;
   final int? deliveryZoneId;
+  final List<String> healthConditions;
+  final String medications;
+  final String healthNotes;
   final int bmrKcal;
   final int tdeeKcal;
   final int calculatedTargetKcal;
@@ -359,6 +407,9 @@ class UserProfile {
         'budget_level': budgetLevel,
         'household_size': householdSize,
         'delivery_zone_id': deliveryZoneId,
+        'health_conditions': healthConditions,
+        'medications': medications,
+        'health_notes': healthNotes,
         'bmr_kcal': bmrKcal,
         'tdee_kcal': tdeeKcal,
         'calculated_target_kcal': calculatedTargetKcal,

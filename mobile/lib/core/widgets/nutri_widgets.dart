@@ -3,7 +3,6 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 
 import '../../features/diary/models/diary_models.dart';
-import '../../features/marketplace/models/marketplace_models.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../l10n/l10n_ext.dart';
 import '../theme/app_colors.dart';
@@ -259,73 +258,6 @@ class AppPill extends StatelessWidget {
         ],
       ),
     );
-  }
-}
-
-class NutritionStatusPill extends StatelessWidget {
-  const NutritionStatusPill({
-    super.key,
-    required this.status,
-  });
-
-  final OrderStatus status;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = context.l10n;
-    final scheme = context.colors;
-    final nutri = context.nutri;
-    final (label, bg, fg, icon) = switch (status) {
-      OrderStatus.pending => (
-          l10n.statusPending,
-          nutri.warningContainer,
-          nutri.warning,
-          Icons.schedule_rounded,
-        ),
-      OrderStatus.confirmed => (
-          l10n.statusConfirmed,
-          nutri.infoContainer,
-          nutri.info,
-          Icons.check_circle_outline_rounded,
-        ),
-      OrderStatus.preparing => (
-          l10n.statusPreparing,
-          scheme.primaryContainer,
-          scheme.onPrimaryContainer,
-          Icons.soup_kitchen_outlined,
-        ),
-      OrderStatus.ready => (
-          l10n.statusReady,
-          nutri.accentContainer,
-          scheme.secondary,
-          Icons.inventory_2_outlined,
-        ),
-      OrderStatus.outForDelivery => (
-          l10n.statusOutForDelivery,
-          nutri.warningContainer,
-          nutri.delivery,
-          Icons.delivery_dining_outlined,
-        ),
-      OrderStatus.delivered => (
-          l10n.statusDelivered,
-          nutri.accentContainer,
-          scheme.secondary,
-          Icons.task_alt_rounded,
-        ),
-      OrderStatus.cancelled => (
-          l10n.statusCancelled,
-          nutri.cancelledSurface,
-          nutri.muted,
-          Icons.block_rounded,
-        ),
-      OrderStatus.rejected => (
-          l10n.statusRejected,
-          scheme.errorContainer,
-          scheme.error,
-          Icons.cancel_outlined,
-        ),
-    };
-    return AppPill(label: label, background: bg, foreground: fg, icon: icon);
   }
 }
 

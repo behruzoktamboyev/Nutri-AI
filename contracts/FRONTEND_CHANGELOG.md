@@ -10,6 +10,11 @@ Template:
 - Notes / Requests: ...
 -->
 
+## 2026-12-19 — Health intake, 15 Pevzner diet tables, marketplace removal
+- Screens / Flows: added extendable frontend health profile intake (conditions, medications, notes) in onboarding step 6 and Profile → `Salomatlik ma'lumotlari`; added 15 standard Pevzner `parhez stol` blocks with rule-based recommendation (`diet_tables/` catalog, grid cards, detail screen, home section, onboarding result and profile entry); added root `main.dart`/`app.dart` (`AuthGate`, role routing); removed marketplace/kitchen/portal UI, cart/order/checkout flows, Home `Bozor` action, Plan order bridge and Profile orders tile.
+- API fields used: all existing PROF-01 profile fields plus frontend-only `health_conditions`, `medications`, `health_notes` (tolerated as optional/missing when reading real API payloads; backend contract still lacks these fields); mock repositories retained for non-ready or deferred API areas.
+- Notes / Requests: no backend changes requested here. Backend may later add optional health fields to `ProfileUpsertIn`/`ProfileOut` if these should persist server-side. No Flutter/Dart compilation or codegen was run.
+
 ## 2026-12-19 — UX blueprint update (docs only)
 - Screens / Flows: `UI_UX_GUIDELINES.md` — added competitor research (Cal AI, Eda AI, YaYo) and priorities; B2C nav set to `Bosh sahifa · Kundalik · Foto AI (center) · Reja · Profil`, `Bozor` pinned on Home; AI photo review now requires failure-safe drafts, portion-first correction, confidence + local fallback.
 - API fields used: none yet (no `mobile/` code implemented).

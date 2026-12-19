@@ -202,6 +202,12 @@ class SessionController extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> updateProfile(ProfileUpsertRequest request) async {
+    _profile = await _deps.profileRepository.upsertProfile(request);
+    await _refreshProgressInternal();
+    notifyListeners();
+  }
+
   Future<void> refreshProfileAndProgress() async {
     final profile = await _deps.profileRepository.getProfile();
     if (profile != null) _profile = profile;

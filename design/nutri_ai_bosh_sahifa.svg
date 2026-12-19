@@ -1,0 +1,209 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 540 960" width="1080" height="1920">
+  <defs>
+    <filter id="phoneShadow" x="-30%" y="-20%" width="160%" height="150%">
+      <feDropShadow dx="0" dy="18" stdDeviation="18" flood-color="#0B241B" flood-opacity="0.16"/>
+    </filter>
+    <clipPath id="screenClip">
+      <rect x="0" y="0" width="384" height="840" rx="46"/>
+    </clipPath>
+    <clipPath id="heroClip">
+      <rect x="16" y="94" width="352" height="216" rx="24"/>
+    </clipPath>
+    <style>
+      text { font-family: 'Noto Sans', 'DejaVu Sans', sans-serif; }
+      .num { font-feature-settings: 'tnum'; }
+    </style>
+  </defs>
+
+  <!-- presentation background -->
+  <rect width="540" height="960" fill="#E9F1EC"/>
+  <circle cx="40" cy="86" r="170" fill="#D8F3DC" opacity="0.72"/>
+  <circle cx="520" cy="872" r="205" fill="#D8F3DC" opacity="0.6"/>
+  <circle cx="500" cy="58" r="38" fill="#FFFFFF" opacity="0.5"/>
+
+  <!-- phone frame -->
+  <rect x="67" y="43" width="406" height="862" rx="58" fill="#0F231A" filter="url(#phoneShadow)"/>
+  <rect x="63" y="206" width="5" height="48" rx="2.5" fill="#0F231A"/>
+  <rect x="63" y="272" width="5" height="74" rx="2.5" fill="#0F231A"/>
+  <rect x="472" y="250" width="5" height="84" rx="2.5" fill="#0F231A"/>
+
+  <!-- screen -->
+  <g transform="translate(78,54)" clip-path="url(#screenClip)">
+    <rect width="384" height="840" fill="#F7FAF7"/>
+
+    <!-- status bar -->
+    <text x="22" y="25" font-size="11.5" font-weight="700" fill="#12201A" class="num">9:41</text>
+    <g fill="#12201A">
+      <rect x="322" y="18" width="2.5" height="5" rx="1"/>
+      <rect x="326.5" y="16" width="2.5" height="7" rx="1"/>
+      <rect x="331" y="14" width="2.5" height="9" rx="1"/>
+      <rect x="335.5" y="12" width="2.5" height="11" rx="1"/>
+      <path d="M343 16.5c2.8-2.5 6.7-2.5 9.5 0l-1.4 1.5c-1.9-1.6-4.8-1.6-6.7 0z"/>
+      <path d="M345.2 19.2c1.5-1.3 3.6-1.3 5.1 0l-1.4 1.5c-0.7-0.6-1.6-0.6-2.3 0z"/>
+      <circle cx="347.8" cy="22.4" r="1.1"/>
+      <rect x="355.5" y="13.5" width="17" height="10" rx="3" fill="none" stroke="#12201A" stroke-width="1.2"/>
+      <rect x="357.5" y="15.5" width="11" height="6" rx="1.5"/>
+      <rect x="373.5" y="16.5" width="1.5" height="4" rx="0.7"/>
+    </g>
+
+    <!-- header -->
+    <text x="16" y="61" font-size="24" font-weight="700" fill="#12201A">Bugun</text>
+    <text x="16" y="78" font-size="11" fill="#5B6B62">19 dekabr, juma</text>
+
+    <circle cx="318" cy="61" r="17" fill="#FFFFFF" stroke="#E3EBE5" stroke-width="1"/>
+    <g fill="none" stroke="#1B4332" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M311.5 66.5h13l-1.6-2.2v-4.1a4.9 4.9 0 0 0-9.8 0v4.1z"/>
+      <path d="M316 68.5a2.2 2.2 0 0 0 4 0"/>
+    </g>
+    <circle cx="358" cy="61" r="17" fill="#D8F3DC"/>
+    <text x="358" y="66" font-size="13" font-weight="700" fill="#1B4332" text-anchor="middle">D</text>
+
+    <!-- hero card: one focal number only -->
+    <rect x="16" y="94" width="352" height="216" rx="24" fill="#1B4332"/>
+    <g clip-path="url(#heroClip)">
+      <circle cx="342" cy="118" r="58" fill="#2D6A4F" opacity="0.62"/>
+      <circle cx="354" cy="306" r="74" fill="#2D6A4F" opacity="0.42"/>
+    </g>
+
+    <!-- wearable source pill -->
+    <rect x="30" y="108" width="142" height="25" rx="12.5" fill="#FFFFFF" opacity="0.11"/>
+    <g fill="none" stroke="#D8F3DC" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="38.5" y="115.5" width="10" height="10" rx="2.5"/>
+      <path d="M41 115.5v-1.7h5v1.7M41 125.5v1.7h5v-1.7M36.8 118.5h1.7M36.8 122.5h1.7M48.5 118.5h1.7M48.5 122.5h1.7"/>
+      <path d="M42.2 120.5l1 1 2-2.2"/>
+    </g>
+    <text x="55" y="124.2" font-size="10" font-weight="600" fill="#D8F3DC">Apple Health</text>
+    <circle cx="160" cy="120.5" r="3" fill="#52B788"/>
+
+    <!-- calorie ring -->
+    <circle cx="192" cy="196" r="60" fill="none" stroke="#2D6A4F" stroke-width="9"/>
+    <circle cx="192" cy="196" r="60" fill="none" stroke="#52B788" stroke-width="9" stroke-linecap="round"
+            stroke-dasharray="231 377" transform="rotate(-90 192 196)"/>
+    <text x="192" y="199" font-size="36" font-weight="700" fill="#FFFFFF" text-anchor="middle" class="num">1 350</text>
+    <text x="192" y="218" font-size="11" fill="#D8F3DC" text-anchor="middle">kcal qoldi</text>
+
+    <text x="184" y="283" font-size="11" font-weight="600" fill="#D8F3DC" text-anchor="middle">Statistikani ko'rish</text>
+    <path d="M204 278l3 3 3-3" fill="none" stroke="#D8F3DC" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+
+    <!-- macro breakdown: labels + bars only, no numbers -->
+    <rect x="16" y="296" width="352" height="82" rx="18" fill="#FFFFFF" stroke="#E3EBE5" stroke-width="1"/>
+    <g text-anchor="middle">
+      <text x="76" y="320" font-size="12" font-weight="600" fill="#12201A">Oqsil</text>
+      <rect x="30" y="334" width="92" height="7" rx="3.5" fill="#EDF2EE"/>
+      <rect x="30" y="334" width="59.8" height="7" rx="3.5" fill="#2D6A4F"/>
+
+      <text x="192" y="320" font-size="12" font-weight="600" fill="#12201A">Yog'</text>
+      <rect x="146" y="334" width="92" height="7" rx="3.5" fill="#EDF2EE"/>
+      <rect x="146" y="334" width="52.9" height="7" rx="3.5" fill="#6F622B"/>
+
+      <text x="308" y="320" font-size="12" font-weight="600" fill="#12201A">Uglevod</text>
+      <rect x="262" y="334" width="92" height="7" rx="3.5" fill="#EDF2EE"/>
+      <rect x="262" y="334" width="49.5" height="7" rx="3.5" fill="#52B788"/>
+    </g>
+
+    <!-- date navigator -->
+    <rect x="16" y="394" width="352" height="36" rx="12" fill="#FFFFFF" stroke="#E3EBE5" stroke-width="1"/>
+    <path d="M33 407l-5 5 5 5" fill="none" stroke="#5B6B62" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M357 407l5 5-5 5" fill="none" stroke="#5B6B62" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+    <g fill="none" stroke="#1B4332" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="126" y="405" width="13" height="13" rx="2.5"/>
+      <path d="M126 409.5h13M129.5 403v3M135.5 403v3"/>
+    </g>
+    <text x="146" y="417" font-size="12" font-weight="600" fill="#12201A">Bugun, 19 dekabr</text>
+
+    <!-- quick actions -->
+    <rect x="16" y="444" width="210" height="48" rx="14" fill="#1B4332"/>
+    <path d="M34 468h14M41 461v14" fill="none" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round"/>
+    <text x="56" y="473" font-size="13.5" font-weight="600" fill="#FFFFFF">Ovqat qo'shish</text>
+
+    <rect x="236" y="444" width="132" height="48" rx="14" fill="#FFFFFF" stroke="#C7D2CA" stroke-width="1"/>
+    <g fill="none" stroke="#1B4332" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M271 464h3l2.5 8.5h8l2.2-6h-11"/>
+      <circle cx="278" cy="477" r="1.6" fill="#1B4332" stroke="none"/>
+      <circle cx="286" cy="477" r="1.6" fill="#1B4332" stroke="none"/>
+    </g>
+    <text x="294" y="473" font-size="13.5" font-weight="600" fill="#1B4332">Bozor</text>
+
+    <!-- today's plan: meal names only -->
+    <text x="16" y="528" font-size="16" font-weight="700" fill="#12201A">Bugungi reja</text>
+    <text x="368" y="528" font-size="11.5" font-weight="600" fill="#2D6A4F" text-anchor="end">Barchasi</text>
+
+    <rect x="16" y="540" width="352" height="126" rx="16" fill="#FFFFFF" stroke="#E3EBE5" stroke-width="1"/>
+    <!-- row 1 -->
+    <circle cx="42" cy="572" r="16" fill="#E3F8EC"/>
+    <g fill="none" stroke="#1B4332" stroke-width="1.5" stroke-linecap="round">
+      <circle cx="42" cy="572" r="4"/>
+      <path d="M42 563v2.5M42 578.5v2.5M33 572h2.5M48.5 572h2.5M35.6 565.6l1.8 1.8M46.6 576.6l1.8 1.8M48.4 565.6l-1.8 1.8M37.4 576.6l-1.8 1.8"/>
+    </g>
+    <text x="68" y="568" font-size="10.5" fill="#5B6B62">Nonushta</text>
+    <text x="68" y="585" font-size="13.5" font-weight="600" fill="#12201A">Sutli bo'tqa</text>
+    <rect x="282" y="558" width="74" height="28" rx="14" fill="#E3F8EC"/>
+    <path d="M294 572.5l3 3 5-6" fill="none" stroke="#1B4332" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="307" y="576.5" font-size="10.5" font-weight="600" fill="#1B4332">Yedim</text>
+
+    <rect x="30" y="603" width="324" height="1" fill="#EDF2EE"/>
+
+    <!-- row 2 -->
+    <circle cx="42" cy="635" r="16" fill="#E8F0FE"/>
+    <g fill="none" stroke="#1F5FA8" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M36 630h12a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2H36a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2z"/>
+      <path d="M38.5 630c0-2 1.6-3.2 3.5-3.2s3.5 1.2 3.5 3.2"/>
+    </g>
+    <text x="68" y="631" font-size="10.5" fill="#5B6B62">Tushlik</text>
+    <text x="68" y="648" font-size="13.5" font-weight="600" fill="#12201A">Osh</text>
+    <rect x="282" y="621" width="74" height="28" rx="14" fill="#E3F8EC"/>
+    <path d="M294 635.5l3 3 5-6" fill="none" stroke="#1B4332" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="307" y="639.5" font-size="10.5" font-weight="600" fill="#1B4332">Yedim</text>
+
+    <!-- single wearable sync strip: one activity number only -->
+    <rect x="16" y="680" width="352" height="64" rx="16" fill="#FFFFFF" stroke="#E3EBE5" stroke-width="1"/>
+    <circle cx="46" cy="712" r="16" fill="#E3F8EC"/>
+    <g fill="none" stroke="#1B4332" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="40" y="704" width="12" height="12" rx="3"/>
+      <path d="M43 704v-1.8h6v1.8M43 716v1.8h6V716M38.2 707.5h1.8M38.2 712.5h1.8M52 707.5h1.8M52 712.5h1.8"/>
+      <path d="M43.5 710.5l1.3 1.3 2.6-2.8"/>
+    </g>
+    <text x="72" y="708" font-size="13" font-weight="600" fill="#12201A">Apple Health</text>
+    <text x="72" y="725" font-size="11" fill="#5B6B62" class="num">7 842 qadam</text>
+    <path d="M350 707l5 5-5 5" fill="none" stroke="#5B6B62" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+
+  <!-- bottom navigation -->
+  <g transform="translate(78,54)" clip-path="url(#screenClip)">
+    <rect x="0" y="776" width="384" height="64" fill="#FFFFFF"/>
+    <rect x="0" y="776" width="384" height="1" fill="#E3EBE5"/>
+
+    <!-- Bosh (active) -->
+    <rect x="40" y="786" width="40" height="28" rx="14" fill="#D8F3DC"/>
+    <g fill="none" stroke="#1B4332" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M52 801.5l8-6.5 8 6.5v6a1.5 1.5 0 0 1-1.5 1.5h-13a1.5 1.5 0 0 1-1.5-1.5z"/>
+      <path d="M57.5 809v-5h5v5" fill="#1B4332" stroke="none"/>
+    </g>
+    <text x="60" y="827" font-size="10" font-weight="600" fill="#1B4332" text-anchor="middle">Bosh</text>
+
+    <!-- Kundalik -->
+    <g fill="none" stroke="#5B6B62" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="140" y="789" width="16" height="18" rx="3"/>
+      <path d="M144 795h8M144 799h8M144 803h5"/>
+    </g>
+    <text x="148" y="827" font-size="10" fill="#5B6B62" text-anchor="middle">Kundalik</text>
+
+    <!-- Reja -->
+    <g fill="none" stroke="#5B6B62" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M228 793l4 5 4-5 4 5"/>
+      <path d="M232 801.5v4.5h8v-4.5"/>
+      <path d="M228 790l4 5 4-5 4 5" opacity="0.55"/>
+    </g>
+    <text x="236" y="827" font-size="10" fill="#5B6B62" text-anchor="middle">Reja</text>
+
+    <!-- Profil -->
+    <g fill="none" stroke="#5B6B62" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="324" cy="794" r="4"/>
+      <path d="M316.5 808c0-4 3.2-6.3 7.5-6.3s7.5 2.3 7.5 6.3"/>
+    </g>
+    <text x="324" y="827" font-size="10" fill="#5B6B62" text-anchor="middle">Profil</text>
+
+    <!-- gesture bar -->
+    <rect x="142" y="835" width="100" height="4" rx="2" fill="#12201A" opacity="0.25"/>
+  </g>
+</svg>

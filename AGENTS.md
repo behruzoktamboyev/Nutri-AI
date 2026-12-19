@@ -1,1 +1,1 @@
-Read `backend/AGENTS.md` and `contracts/` first. Do not edit files inside `mobile/`.
+Read `contracts/` first. Frontend tasks may edit files inside `mobile/`; do not modify `backend/` for frontend work.

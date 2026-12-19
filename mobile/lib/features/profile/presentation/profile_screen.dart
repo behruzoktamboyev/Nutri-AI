@@ -8,11 +8,13 @@ import '../../../core/utils/formatters.dart';
 import '../../../core/widgets/nutri_widgets.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../auth/models/auth_models.dart';
+import '../../diet_tables/domain/diet_table_catalog.dart';
+import '../../diet_tables/presentation/diet_tables_screen.dart';
 import '../../dishes/presentation/dish_search_screen.dart';
 import '../../dishes/presentation/my_recipes_screen.dart';
-import '../../marketplace/presentation/orders_screen.dart';
 import '../models/profile_models.dart';
 import 'dietitians_screen.dart';
+import 'health_profile_screen.dart';
 import 'paywall_sheet.dart';
 import 'targets_edit_screen.dart';
 import 'weight_history_screen.dart';
@@ -53,6 +55,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final activated = await showPaywallSheet(context);
     if (activated && mounted) {
       showAppSnackBar(context, context.l10n.subscriptionSuccess);
+    }
+  }
+
+  Future<void> _openHealth() async {
+    final saved = await Navigator.of(context).push<bool>(
+      MaterialPageRoute<bool>(builder: (_) => const HealthProfileScreen()),
+    );
+    if (saved == true && mounted) {
+      showAppSnackBar(context, context.l10n.healthSaved);
     }
   }
 
@@ -122,6 +133,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final user = session.user;
     final profile = session.profile;
     final progress = session.progress;
+    final recommendedTableNumber = recommendedDietTableForProfile(profile);
+    final recommendedTable = buildDietTableCatalog(l10n).firstWhere(
+      (table) => table.number == recommendedTableNumber,
+      orElse: () => buildDietTableCatalog(l10n).last,
+    );
+    final healthSubtitle = profile == null
+        ? null
+        : profile.healthConditions.isEmpty
+            ? l10n.noChronicConditions
+            : profile.healthConditions
+                .map((id) => healthConditionLabel(l10n, id))
+                .join(', ');
     return Scaffold(
       appBar: AppBar(title: Text(l10n.profileTitle)),
       body: RefreshIndicator(
@@ -152,6 +175,21 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 child: Column(
                   children: [
                     _MenuTile(
+                      icon: Icons.favorite_border_rounded,
+                      title: l10n.healthInfoLabel,
+                      subtitle: healthSubtitle,
+                      onTap: _openHealth,
+                    ),
+                    const Divider(height: 1),
+                    _MenuTile(
+                      icon: Icons.grid_view_rounded,
+                      title: l10n.dietTableTitle,
+                      subtitle: '${recommendedTable.code} · '
+                          '${recommendedTable.title}',
+                      onTap: () => _open(const DietTablesScreen()),
+                    ),
+                    const Divider(height: 1),
+                    _MenuTile(
                       icon: Icons.monitor_weight_outlined,
                       title: l10n.weightHistory,
                       subtitle: progress == null
@@ -176,12 +214,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       icon: Icons.menu_book_outlined,
                       title: l10n.dishesTitle,
                       onTap: () => _open(const DishSearchScreen()),
-                    ),
-                    const Divider(height: 1),
-                    _MenuTile(
-                      icon: Icons.receipt_long_outlined,
-                      title: l10n.ordersLabel,
-                      onTap: () => _open(const OrdersScreen()),
                     ),
                   ],
                 ),

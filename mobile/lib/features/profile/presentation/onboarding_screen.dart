@@ -7,6 +7,9 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/error_text.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/widgets/nutri_widgets.dart';
+import '../../diet_tables/domain/diet_table_catalog.dart';
+import '../../diet_tables/presentation/diet_table_detail_screen.dart';
+import '../../diet_tables/presentation/diet_table_widgets.dart';
 import '../domain/nutrition_calculator.dart';
 import '../models/profile_models.dart';
 
@@ -18,7 +21,7 @@ class OnboardingScreen extends StatefulWidget {
 }
 
 class _OnboardingScreenState extends State<OnboardingScreen> {
-  static const int _totalSteps = 6;
+  static const int _totalSteps = 7;
 
   final _formKey = GlobalKey<FormState>();
   final _ageController = TextEditingController();
@@ -26,6 +29,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   final _weightController = TextEditingController();
   final _targetWeightController = TextEditingController();
   final _dislikedController = TextEditingController();
+  final _medicationsController = TextEditingController();
+  final _healthNotesController = TextEditingController();
 
   int _step = 0;
   Gender _gender = Gender.female;
@@ -37,6 +42,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   String _budget = 'standard';
   final Set<String> _restrictions = {};
   final Set<String> _allergies = {};
+  final Set<String> _healthConditions = {};
   final List<String> _disliked = [];
   NutritionEstimate? _estimate;
   bool _manualEdited = false;
@@ -55,6 +61,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     _weightController.dispose();
     _targetWeightController.dispose();
     _dislikedController.dispose();
+    _medicationsController.dispose();
+    _healthNotesController.dispose();
     super.dispose();
   }
 
@@ -78,6 +86,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       2 => l10n.step3Title,
       3 => l10n.step4Title,
       4 => l10n.step5Title,
+      5 => l10n.healthStepTitle,
       _ => l10n.resultTitle,
     };
   }
@@ -98,12 +107,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
   void _next() {
     FocusScope.of(context).unfocus();
-    if (_step < 4) {
+    if (_step < 5) {
       if (!(_formKey.currentState?.validate() ?? false)) {
-        if (_step == 1) {
-          // Target weight field is the only validator on step 2.
-          return;
-        }
         return;
       }
       if (_step == 2 && _mealsPerDay < 2) {
@@ -115,7 +120,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       });
       return;
     }
-    if (_step == 4) {
+    if (_step == 5) {
       final estimate = _calculateEstimate();
       setState(() {
         _estimate = estimate;
@@ -125,7 +130,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         _manualCarbs = estimate.carbsG;
         _manualWater = estimate.waterMl;
         _manualEdited = false;
-        _step = 5;
+        _step = 6;
         _error = null;
       });
     }
@@ -339,6 +344,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           homeCookingHabit: _homeHabit,
           budgetLevel: _budget,
           householdSize: _householdSize.clamp(1, 20),
+          healthConditions: _healthConditions.toList(),
+          medications: _medicationsController.text.trim(),
+          healthNotes: _healthNotesController.text.trim(),
         ),
       );
       if (_manualEdited) {
@@ -423,7 +431,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 child: ListView(
                   padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
                   children: [
-                    if (_step < 5)
+                    if (_step < 6)
                       Text(
                         l10n.onboardingSubtitle,
                         style: text.bodyMedium?.copyWith(
@@ -447,7 +455,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    if (_step == 5)
+                    if (_step == 6)
                       FilledButton(
                         onPressed: _saving ? null : _finish,
                         child: _saving
@@ -464,7 +472,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                         onPressed: _saving ? null : _next,
                         child: Text(l10n.continueLabel),
                       ),
-                    if (_step > 0 && _step < 5)
+                    if (_step > 0 && _step < 6)
                       Align(
                         child: TextButton(
                           onPressed: _saving ? null : _back,
@@ -489,6 +497,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       2 => _nutritionStep(context),
       3 => _habitsStep(context),
       4 => _householdStep(context),
+      5 => _healthStep(context),
       _ => _resultStep(context),
     };
   }
@@ -889,6 +898,62 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     ];
   }
 
+  List<Widget> _healthStep(BuildContext context) {
+    final l10n = context.l10n;
+    final text = Theme.of(context).textTheme;
+    return [
+      Text(
+        l10n.healthStepSubtitle,
+        style: text.bodySmall?.copyWith(color: context.nutri.muted),
+      ),
+      const SizedBox(height: 16),
+      Text(l10n.healthConditionsLabel, style: text.labelLarge),
+      const SizedBox(height: 4),
+      Text(l10n.healthConditionsHint, style: text.bodySmall),
+      const SizedBox(height: 8),
+      Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: healthConditionIds.map((id) {
+          return FilterChip(
+            label: Text(healthConditionLabel(l10n, id)),
+            selected: _healthConditions.contains(id),
+            onSelected: (selected) {
+              setState(() {
+                if (selected) {
+                  _healthConditions.add(id);
+                } else {
+                  _healthConditions.remove(id);
+                }
+              });
+            },
+          );
+        }).toList(),
+      ),
+      const SizedBox(height: 16),
+      TextField(
+        controller: _medicationsController,
+        maxLines: 2,
+        decoration: InputDecoration(
+          labelText: l10n.medicationsLabel,
+          hintText: l10n.medicationsHint,
+          prefixIcon: const Icon(Icons.medication_outlined),
+        ),
+      ),
+      const SizedBox(height: 12),
+      TextField(
+        controller: _healthNotesController,
+        maxLines: 3,
+        decoration: InputDecoration(
+          labelText: l10n.healthNotesLabel,
+          hintText: l10n.healthNotesHint,
+          alignLabelWithHint: true,
+          prefixIcon: const Icon(Icons.notes_rounded),
+        ),
+      ),
+    ];
+  }
+
   List<Widget> _resultStep(BuildContext context) {
     final l10n = context.l10n;
     final text = Theme.of(context).textTheme;
@@ -910,6 +975,24 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       targetWeightKg: targetWeight,
       targetKcal: targetKcal,
       tdeeKcal: estimate.tdeeKcal,
+    );
+    final heightCm =
+        double.tryParse(_heightController.text.trim().replaceAll(',', '.')) ??
+            165;
+    final ageValue = int.tryParse(_ageController.text.trim()) ?? 30;
+    final recommendedNumber = classifyDietTable(
+      healthConditions: _healthConditions.toList(),
+      age: ageValue,
+      gender: _gender,
+      heightCm: heightCm,
+      currentWeightKg: currentWeight,
+      targetWeightKg: targetWeight,
+      goal: _goal,
+    );
+    final catalog = buildDietTableCatalog(l10n);
+    final recommendedTable = catalog.firstWhere(
+      (table) => table.number == recommendedNumber,
+      orElse: () => catalog.last,
     );
     return [
       Card(
@@ -1018,6 +1101,21 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             ),
           ),
         ],
+      ),
+      const SizedBox(height: 16),
+      Text(l10n.dietTableSectionTitle, style: text.titleSmall),
+      const SizedBox(height: 8),
+      DietTableBlockCard(
+        table: recommendedTable,
+        recommended: true,
+        onTap: () => Navigator.of(context).push<void>(
+          MaterialPageRoute<void>(
+            builder: (_) => DietTableDetailScreen(
+              table: recommendedTable,
+              recommended: true,
+            ),
+          ),
+        ),
       ),
       const SizedBox(height: 8),
       Text(

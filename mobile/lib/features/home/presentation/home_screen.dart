@@ -8,9 +8,10 @@ import '../../../core/utils/error_text.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/utils/labels.dart';
 import '../../../core/widgets/nutri_widgets.dart';
+import '../../diet_tables/presentation/diet_table_home_section.dart';
+import '../../diet_tables/presentation/diet_tables_screen.dart';
 import '../../diary/models/diary_models.dart';
 import '../../diary/presentation/quick_add_sheet.dart';
-import '../../marketplace/presentation/marketplace_screen.dart';
 import '../../plan/models/plan_models.dart';
 import '../../profile/models/profile_models.dart';
 import '../../profile/presentation/weight_sheet.dart';
@@ -121,11 +122,10 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
-  Future<void> _openBozor() async {
+  Future<void> _openDietTables() async {
     await Navigator.of(context).push<void>(
-      MaterialPageRoute<void>(builder: (_) => const MarketplaceScreen()),
+      MaterialPageRoute<void>(builder: (_) => const DietTablesScreen()),
     );
-    if (mounted) await _load(showLoading: false);
   }
 
   Future<void> _relog(RecentFood food) async {
@@ -269,9 +269,9 @@ class _HomeScreenState extends State<HomeScreen> {
                             const SizedBox(width: 10),
                             Expanded(
                               child: FilledButton.tonalIcon(
-                                onPressed: _openBozor,
-                                icon: const Icon(Icons.storefront_outlined),
-                                label: Text(l10n.bozor),
+                                onPressed: _openDietTables,
+                                icon: const Icon(Icons.grid_view_rounded),
+                                label: Text(l10n.dietTableTitle),
                               ),
                             ),
                           ],
@@ -336,6 +336,8 @@ class _HomeScreenState extends State<HomeScreen> {
                           onAction: widget.onOpenPlan,
                         ),
                         _buildPlanSection(context),
+                        const SizedBox(height: 18),
+                        DietTableHomeSection(profile: profile),
                         const SizedBox(height: 18),
                         SectionHeader(title: l10n.recentMeals),
                         if (_recent.isEmpty)

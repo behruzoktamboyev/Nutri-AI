@@ -1,0 +1,3 @@
+# Count the Flutter client as Dart on GitHub (alongside the Python backend).
+*.dart linguist-language=Dart
+*.dart linguist-detectable=true
