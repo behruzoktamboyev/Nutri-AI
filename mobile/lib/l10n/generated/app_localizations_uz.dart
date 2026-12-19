@@ -242,7 +242,7 @@ class AppLocalizationsUz extends AppLocalizations {
   String get targetWeightLabel => 'Maqsad vazn (kg)';
 
   @override
-  String get activityLabel => 'Faollik darajasi';
+  String get activityLabel => 'Kundalik harakat';
 
   @override
   String get activitySedentary => 'Kam harakat';
@@ -374,13 +374,45 @@ class AppLocalizationsUz extends AppLocalizations {
   String get homeViewStatistics => 'Statistikani ko\'rish';
 
   @override
-  String get homeAppleHealth => 'Apple Health';
-
-  @override
-  String get homeSteps => '7 842 qadam';
-
-  @override
   String get homeEaten => 'Yedim';
+
+  @override
+  String get homeAiCardTitle => 'AI maslahatchi';
+
+  @override
+  String get homeAiCardSubtitle =>
+      'Parhez va ovqatlanish bo\'yicha savol bering';
+
+  @override
+  String get chatTitle => 'AI maslahatchi';
+
+  @override
+  String get chatSubtitle => 'Parhez va ovqatlanish bo\'yicha savol bering';
+
+  @override
+  String get chatInputHint => 'Savolingizni yozing...';
+
+  @override
+  String get chatSend => 'Yuborish';
+
+  @override
+  String get chatGreeting =>
+      'Assalomu alaykum! Men Nutri AI maslahatchisiman. Parhez, kaloriya yoki taom tanlash bo\'yicha savol bering.';
+
+  @override
+  String get chatError => 'AI javob qaytarmadi. Qayta urinib ko\'ring.';
+
+  @override
+  String get chatThinking => 'AI javob yozmoqda...';
+
+  @override
+  String get chatSuggestion1 => 'Kechki ovqatga nima yeyman?';
+
+  @override
+  String get chatSuggestion2 => 'Vazn tashlashga yordam bering';
+
+  @override
+  String get chatSuggestion3 => 'Bugungi kaloriyam qanday?';
 
   @override
   String get bozor => 'Bozor';
@@ -930,7 +962,7 @@ class AppLocalizationsUz extends AppLocalizations {
 
   @override
   String get premiumBenefits =>
-      '7 kunlik AI reja, cheksiz almashtirish, AI foto tahlili, xarid ro\'yxati va oila rejimi.';
+      '7 kunlik AI reja, cheksiz almashtirish, xarid ro\'yxati va oila rejimi.';
 
   @override
   String get premiumBillingNote =>
@@ -1055,7 +1087,7 @@ class AppLocalizationsUz extends AppLocalizations {
   String get step1Title => 'Asosiy ma\'lumotlar';
 
   @override
-  String get step2Title => 'Maqsad va faollik';
+  String get step2Title => 'Maqsad';
 
   @override
   String get step3Title => 'Ovqatlanish afzalliklari';
@@ -1091,17 +1123,16 @@ class AppLocalizationsUz extends AppLocalizations {
   String get activitySedentaryDesc => 'Ko\'p o\'tiraman, kam harakat';
 
   @override
-  String get activityLightDesc => 'Haftada 1–2 marta yengil mashq';
+  String get activityLightDesc => 'Kunda oz harakat, asosan o\'tirib ishlayman';
 
   @override
-  String get activityModerateDesc => 'Haftada 3–4 marta mashq';
+  String get activityModerateDesc => 'Kunda o\'rtacha harakat';
 
   @override
-  String get activityActiveDesc => 'Deyarli har kuni faol mashg\'ulot';
+  String get activityActiveDesc => 'Ko\'p harakatlanadigan kundalik ish';
 
   @override
-  String get activityVeryActiveDesc =>
-      'Og\'ir jismoniy mehnat yoki kuniga 2 mashg\'ulot';
+  String get activityVeryActiveDesc => 'Juda faol kunlik ish';
 
   @override
   String weeklyPace(String kg) {

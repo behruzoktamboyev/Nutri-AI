@@ -145,6 +145,9 @@ class SessionController extends ChangeNotifier {
 
   Future<PilotStatus> getPilotStatus() => _deps.authRepository.getPilotStatus();
 
+  Future<List<DemoAccount>> getDemoAccounts() =>
+      _deps.authRepository.getDemoAccounts();
+
   Future<WaitlistResult> joinWaitlist({
     required String fullName,
     String? phone,

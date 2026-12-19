@@ -2,6 +2,12 @@
 
 Append-only log (**newest entry at the top**) documenting every API change for the Flutter frontend agent.
 
+## 2026-12-19 — CHAT-01 + demo login directory added
+- Endpoint(s): `GET /api/v1/auth/demo-accounts`, `GET /api/v1/chat/status`, `POST /api/v1/chat/message`
+- Key changes: public demo-account directory returns seeded `@nutriai.uz` logins with password from `DEMO_PASSWORD` (default `NutriDemo123!`); authenticated nutrition chat uses `DeepSeekNutritionChatProvider` (DeepSeek chat completions with profile context and local Uzbek mock fallback) and avoids exercise advice; chat status exposes active provider.
+- Auth / Errors: `Public` (demo accounts, chat status), `Authenticated` (chat message); `401 UNAUTHORIZED`, `422 VALIDATION_ERROR`
+- BREAKING: None
+
 ## 2026-12-19 — PROD-DEPLOY updated (PostgreSQL + Headless APK Mode)
 - Endpoint(s): All endpoints (`X-App-Client-Key` middleware when `APP_CLIENT_KEY` is set; `/health` always exempt)
 - Key changes: Added `psycopg2-binary` and `postgres://` → `postgresql://` normalization + `pool_pre_ping=True` for Supabase/Render; disabled `/docs`, `/redoc`, `/openapi.json` when `APP_ENV=production`; added optional `APP_CLIENT_KEY` header gate (`403 FORBIDDEN_CLIENT`) and safe empty `CORS_ORIGINS=""` handling; added `FORBIDDEN_CLIENT` to `ErrorCode`.

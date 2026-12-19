@@ -10,6 +10,8 @@ import '../../../core/utils/error_text.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/utils/labels.dart';
 import '../../../core/widgets/nutri_widgets.dart';
+import '../../chat/presentation/chat_screen.dart';
+import '../../diet_tables/domain/diet_table_catalog.dart';
 import '../../diary/models/diary_models.dart';
 import '../../diary/presentation/quick_add_sheet.dart';
 import '../../marketplace/presentation/marketplace_screen.dart';
@@ -96,6 +98,12 @@ class _HomeScreenState extends State<HomeScreen> {
     if (mounted) await _load(showLoading: false);
   }
 
+  Future<void> _openChat() async {
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(builder: (_) => const ChatScreen()),
+    );
+  }
+
   Future<void> _logPlanItem(PlannedMealItem item) async {
     final plan = _plan;
     if (plan == null || _busy || _pendingItemId != null) return;
@@ -144,6 +152,12 @@ class _HomeScreenState extends State<HomeScreen> {
     final dayItems = (_plan?.days.isNotEmpty ?? false)
         ? _plan!.days.first.items.take(2).toList()
         : const <PlannedMealItem>[];
+    final recommendedNumber = recommendedDietTableForProfile(profile);
+    final dietCatalog = buildDietTableCatalog(l10n);
+    final recommendedTable = dietCatalog.firstWhere(
+      (table) => table.number == recommendedNumber,
+      orElse: () => dietCatalog.last,
+    );
     return Scaffold(
       backgroundColor: AppPalette.background,
       body: SafeArea(
@@ -178,6 +192,8 @@ class _HomeScreenState extends State<HomeScreen> {
                                 child: _HeroCard(
                                   remainingKcal: remainingKcal.toDouble(),
                                   targetKcal: targetKcal.toDouble(),
+                                  dietTableLabel:
+                                      '${recommendedTable.code} · ${recommendedTable.title}',
                                   onViewStatistics: widget.onOpenDiary,
                                 ),
                               ),
@@ -262,7 +278,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           onOpenPlan: widget.onOpenPlan,
                         ),
                         const SizedBox(height: 16),
-                        _HealthStrip(),
+                        _AiChatCard(onTap: _openChat),
                       ],
                     ),
                   ),
@@ -374,11 +390,13 @@ class _HeroCard extends StatelessWidget {
   const _HeroCard({
     required this.remainingKcal,
     required this.targetKcal,
+    required this.dietTableLabel,
     required this.onViewStatistics,
   });
 
   final double remainingKcal;
   final double targetKcal;
+  final String dietTableLabel;
   final VoidCallback onViewStatistics;
 
   @override
@@ -421,7 +439,7 @@ class _HeroCard extends StatelessWidget {
               left: 14,
               top: 14,
               child: Container(
-                width: 142,
+                width: 176,
                 height: 25,
                 padding: const EdgeInsets.symmetric(horizontal: 8),
                 decoration: BoxDecoration(
@@ -431,29 +449,21 @@ class _HeroCard extends StatelessWidget {
                 child: Row(
                   children: [
                     const Icon(
-                      Icons.watch_outlined,
+                      Icons.restaurant_menu_rounded,
                       size: 14,
                       color: AppPalette.primaryContainer,
                     ),
                     const SizedBox(width: 6),
-                    const Expanded(
+                    Expanded(
                       child: Text(
-                        'Apple Health',
+                        dietTableLabel,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
+                        style: const TextStyle(
                           fontSize: 10,
                           fontWeight: FontWeight.w600,
                           color: AppPalette.primaryContainer,
                         ),
-                      ),
-                    ),
-                    Container(
-                      width: 6,
-                      height: 6,
-                      decoration: const BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: AppPalette.accent,
                       ),
                     ),
                   ],
@@ -1010,67 +1020,80 @@ class _PlanRow extends StatelessWidget {
   }
 }
 
-class _HealthStrip extends StatelessWidget {
+class _AiChatCard extends StatelessWidget {
+  const _AiChatCard({required this.onTap});
+
+  final VoidCallback onTap;
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    return Container(
-      height: 64,
-      padding: const EdgeInsets.symmetric(horizontal: 12),
-      decoration: BoxDecoration(
-        color: AppPalette.surface,
+    return Material(
+      color: AppPalette.surface,
+      shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: _cardBorder),
+        side: const BorderSide(color: _cardBorder),
       ),
-      child: Row(
-        children: [
-          Container(
-            width: 32,
-            height: 32,
-            decoration: const BoxDecoration(
-              shape: BoxShape.circle,
-              color: AppPalette.accentContainer,
-            ),
-            child: const Icon(
-              Icons.watch_outlined,
-              size: 18,
-              color: AppPalette.primary,
-            ),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.start,
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: SizedBox(
+          height: 64,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: Row(
               children: [
-                Text(
-                  l10n.homeAppleHealth,
-                  style: const TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                    color: AppPalette.onSurface,
-                    height: 1.15,
+                Container(
+                  width: 32,
+                  height: 32,
+                  decoration: const BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: AppPalette.primaryContainer,
+                  ),
+                  child: const Icon(
+                    Icons.auto_awesome_rounded,
+                    size: 18,
+                    color: AppPalette.primary,
                   ),
                 ),
-                const SizedBox(height: 3),
-                Text(
-                  l10n.homeSteps,
-                  style: const TextStyle(
-                    fontSize: 11,
-                    color: AppPalette.onSurfaceMuted,
-                    height: 1.15,
-                    fontFeatures: [FontFeature.tabularFigures()],
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        l10n.homeAiCardTitle,
+                        style: const TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: AppPalette.onSurface,
+                          height: 1.15,
+                        ),
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        l10n.homeAiCardSubtitle,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 11,
+                          color: AppPalette.onSurfaceMuted,
+                          height: 1.15,
+                        ),
+                      ),
+                    ],
                   ),
+                ),
+                const Icon(
+                  Icons.chevron_right_rounded,
+                  size: 20,
+                  color: AppPalette.onSurfaceMuted,
                 ),
               ],
             ),
           ),
-          const Icon(
-            Icons.chevron_right_rounded,
-            size: 20,
-            color: AppPalette.onSurfaceMuted,
-          ),
-        ],
+        ),
       ),
     );
   }

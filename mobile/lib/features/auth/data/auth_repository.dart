@@ -3,6 +3,7 @@ import '../models/auth_models.dart';
 
 abstract class AuthRepository {
   Future<PilotStatus> getPilotStatus();
+  Future<List<DemoAccount>> getDemoAccounts();
   Future<OtpRequestResult> requestOtp({String? phoneE164, String? email});
   Future<AuthTokenResponse> verifyOtp({
     String? phoneE164,
@@ -45,6 +46,18 @@ class ApiAuthRepository implements AuthRepository {
       authenticated: false,
     );
     return PilotStatus.fromJson(json as Map<String, dynamic>);
+  }
+
+  @override
+  Future<List<DemoAccount>> getDemoAccounts() async {
+    final json = await _client.get(
+      '/api/v1/auth/demo-accounts',
+      authenticated: false,
+    );
+    return (json as List)
+        .whereType<Map<String, dynamic>>()
+        .map(DemoAccount.fromJson)
+        .toList();
   }
 
   @override

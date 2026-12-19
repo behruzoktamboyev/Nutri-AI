@@ -19,6 +19,27 @@ class MockAuthRepository implements AuthRepository {
   }
 
   @override
+  Future<List<DemoAccount>> getDemoAccounts() async {
+    return _store.users.values
+        .where(
+          (user) =>
+              user.isActive &&
+              (user.email?.toLowerCase().endsWith('@nutriai.uz') ?? false),
+        )
+        .map(
+          (user) => DemoAccount(
+            email: user.email,
+            phoneE164: user.phoneE164,
+            fullName: user.fullName,
+            role: user.role,
+            subscriptionTier: user.subscriptionTier,
+            password: MockStore.demoPassword,
+          ),
+        )
+        .toList();
+  }
+
+  @override
   Future<OtpRequestResult> requestOtp({
     String? phoneE164,
     String? email,

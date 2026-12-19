@@ -5,6 +5,7 @@ import '../core/network/api_exception.dart';
 import '../core/storage/token_storage.dart';
 import '../features/auth/data/auth_repository.dart';
 import '../features/auth/data/mock_auth_repository.dart';
+import '../features/chat/data/chat_repository.dart';
 import '../features/diary/data/api_diary_repository.dart';
 import '../features/diary/data/diary_repository.dart';
 import '../features/dishes/data/dish_repository.dart';
@@ -34,6 +35,7 @@ class AppDependencies {
     required this.marketplaceRepository,
     required this.dietitianRepository,
     required this.subscriptionRepository,
+    required this.chatRepository,
   });
 
   static Future<AppDependencies> create() async {
@@ -83,6 +85,10 @@ class AppDependencies {
         ? ApiSubscriptionRepository(apiClient)
         : MockSubscriptionRepository();
 
+    final chatRepository = useRealApi && FeatureFlags.chat01Ready
+        ? ApiChatRepository(apiClient)
+        : MockChatRepository();
+
     return AppDependencies(
       config: config,
       tokenStorage: tokenStorage,
@@ -96,6 +102,7 @@ class AppDependencies {
       marketplaceRepository: marketplaceRepository,
       dietitianRepository: dietitianRepository,
       subscriptionRepository: subscriptionRepository,
+      chatRepository: chatRepository,
     );
   }
 
@@ -111,4 +118,5 @@ class AppDependencies {
   final MarketplaceRepository marketplaceRepository;
   final DietitianRepository dietitianRepository;
   final SubscriptionRepository subscriptionRepository;
+  final ChatRepository chatRepository;
 }

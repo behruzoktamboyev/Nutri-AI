@@ -8,6 +8,7 @@ import '../../../core/utils/formatters.dart';
 import '../../../core/widgets/nutri_widgets.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../auth/models/auth_models.dart';
+import '../../chat/presentation/chat_screen.dart';
 import '../../diet_tables/domain/diet_table_catalog.dart';
 import '../../diet_tables/presentation/diet_tables_screen.dart';
 import '../../dishes/presentation/dish_search_screen.dart';
@@ -175,6 +176,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
               Card(
                 child: Column(
                   children: [
+                    _MenuTile(
+                      icon: Icons.auto_awesome_rounded,
+                      title: l10n.chatTitle,
+                      subtitle: l10n.chatSubtitle,
+                      onTap: () => _open(const ChatScreen()),
+                    ),
+                    const Divider(height: 1),
                     _MenuTile(
                       icon: Icons.favorite_border_rounded,
                       title: l10n.healthInfoLabel,
@@ -423,13 +431,6 @@ class _BioCard extends StatelessWidget {
       NutritionGoal.maintain => l10n.goalMaintain,
       NutritionGoal.gain => l10n.goalGain,
     };
-    final activity = switch (profile.activityLevel) {
-      ActivityLevel.sedentary => l10n.activitySedentary,
-      ActivityLevel.light => l10n.activityLight,
-      ActivityLevel.moderate => l10n.activityModerate,
-      ActivityLevel.active => l10n.activityActive,
-      ActivityLevel.veryActive => l10n.activityVeryActive,
-    };
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(14),
@@ -454,7 +455,6 @@ class _BioCard extends StatelessWidget {
                   value: '${formatDecimalTrimmed(profile.currentWeightKg)} kg',
                 ),
                 _BioStat(label: l10n.aboutGoal, value: goal),
-                _BioStat(label: l10n.aboutActivity, value: activity),
                 _BioStat(
                   label: l10n.aboutHousehold,
                   value: '${profile.householdSize}',

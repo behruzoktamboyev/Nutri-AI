@@ -19,17 +19,13 @@ class NutriLogo extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Container(
-          width: size + 8,
-          height: size + 8,
-          decoration: BoxDecoration(
-            color: colors.primaryContainer,
-            borderRadius: BorderRadius.circular(12),
-          ),
-          child: Icon(
-            Icons.eco_rounded,
-            color: colors.primary,
-            size: size - 2,
+        ClipRRect(
+          borderRadius: BorderRadius.circular(12),
+          child: Image.asset(
+            'assets/logo_mark.png',
+            width: size + 8,
+            height: size + 8,
+            fit: BoxFit.cover,
           ),
         ),
         const SizedBox(width: 10),

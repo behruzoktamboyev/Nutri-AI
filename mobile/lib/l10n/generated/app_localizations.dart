@@ -547,7 +547,7 @@ abstract class AppLocalizations {
   /// No description provided for @activityLabel.
   ///
   /// In uz, this message translates to:
-  /// **'Faollik darajasi'**
+  /// **'Kundalik harakat'**
   String get activityLabel;
 
   /// No description provided for @activitySedentary.
@@ -796,23 +796,83 @@ abstract class AppLocalizations {
   /// **'Statistikani ko\'rish'**
   String get homeViewStatistics;
 
-  /// No description provided for @homeAppleHealth.
-  ///
-  /// In uz, this message translates to:
-  /// **'Apple Health'**
-  String get homeAppleHealth;
-
-  /// No description provided for @homeSteps.
-  ///
-  /// In uz, this message translates to:
-  /// **'7 842 qadam'**
-  String get homeSteps;
-
   /// No description provided for @homeEaten.
   ///
   /// In uz, this message translates to:
   /// **'Yedim'**
   String get homeEaten;
+
+  /// No description provided for @homeAiCardTitle.
+  ///
+  /// In uz, this message translates to:
+  /// **'AI maslahatchi'**
+  String get homeAiCardTitle;
+
+  /// No description provided for @homeAiCardSubtitle.
+  ///
+  /// In uz, this message translates to:
+  /// **'Parhez va ovqatlanish bo\'yicha savol bering'**
+  String get homeAiCardSubtitle;
+
+  /// No description provided for @chatTitle.
+  ///
+  /// In uz, this message translates to:
+  /// **'AI maslahatchi'**
+  String get chatTitle;
+
+  /// No description provided for @chatSubtitle.
+  ///
+  /// In uz, this message translates to:
+  /// **'Parhez va ovqatlanish bo\'yicha savol bering'**
+  String get chatSubtitle;
+
+  /// No description provided for @chatInputHint.
+  ///
+  /// In uz, this message translates to:
+  /// **'Savolingizni yozing...'**
+  String get chatInputHint;
+
+  /// No description provided for @chatSend.
+  ///
+  /// In uz, this message translates to:
+  /// **'Yuborish'**
+  String get chatSend;
+
+  /// No description provided for @chatGreeting.
+  ///
+  /// In uz, this message translates to:
+  /// **'Assalomu alaykum! Men Nutri AI maslahatchisiman. Parhez, kaloriya yoki taom tanlash bo\'yicha savol bering.'**
+  String get chatGreeting;
+
+  /// No description provided for @chatError.
+  ///
+  /// In uz, this message translates to:
+  /// **'AI javob qaytarmadi. Qayta urinib ko\'ring.'**
+  String get chatError;
+
+  /// No description provided for @chatThinking.
+  ///
+  /// In uz, this message translates to:
+  /// **'AI javob yozmoqda...'**
+  String get chatThinking;
+
+  /// No description provided for @chatSuggestion1.
+  ///
+  /// In uz, this message translates to:
+  /// **'Kechki ovqatga nima yeyman?'**
+  String get chatSuggestion1;
+
+  /// No description provided for @chatSuggestion2.
+  ///
+  /// In uz, this message translates to:
+  /// **'Vazn tashlashga yordam bering'**
+  String get chatSuggestion2;
+
+  /// No description provided for @chatSuggestion3.
+  ///
+  /// In uz, this message translates to:
+  /// **'Bugungi kaloriyam qanday?'**
+  String get chatSuggestion3;
 
   /// No description provided for @bozor.
   ///
@@ -1855,7 +1915,7 @@ abstract class AppLocalizations {
   /// No description provided for @premiumBenefits.
   ///
   /// In uz, this message translates to:
-  /// **'7 kunlik AI reja, cheksiz almashtirish, AI foto tahlili, xarid ro\'yxati va oila rejimi.'**
+  /// **'7 kunlik AI reja, cheksiz almashtirish, xarid ro\'yxati va oila rejimi.'**
   String get premiumBenefits;
 
   /// No description provided for @premiumBillingNote.
@@ -2095,7 +2155,7 @@ abstract class AppLocalizations {
   /// No description provided for @step2Title.
   ///
   /// In uz, this message translates to:
-  /// **'Maqsad va faollik'**
+  /// **'Maqsad'**
   String get step2Title;
 
   /// No description provided for @step3Title.
@@ -2167,25 +2227,25 @@ abstract class AppLocalizations {
   /// No description provided for @activityLightDesc.
   ///
   /// In uz, this message translates to:
-  /// **'Haftada 1–2 marta yengil mashq'**
+  /// **'Kunda oz harakat, asosan o\'tirib ishlayman'**
   String get activityLightDesc;
 
   /// No description provided for @activityModerateDesc.
   ///
   /// In uz, this message translates to:
-  /// **'Haftada 3–4 marta mashq'**
+  /// **'Kunda o\'rtacha harakat'**
   String get activityModerateDesc;
 
   /// No description provided for @activityActiveDesc.
   ///
   /// In uz, this message translates to:
-  /// **'Deyarli har kuni faol mashg\'ulot'**
+  /// **'Ko\'p harakatlanadigan kundalik ish'**
   String get activityActiveDesc;
 
   /// No description provided for @activityVeryActiveDesc.
   ///
   /// In uz, this message translates to:
-  /// **'Og\'ir jismoniy mehnat yoki kuniga 2 mashg\'ulot'**
+  /// **'Juda faol kunlik ish'**
   String get activityVeryActiveDesc;
 
   /// No description provided for @weeklyPace.

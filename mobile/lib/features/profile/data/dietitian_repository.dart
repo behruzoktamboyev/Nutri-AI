@@ -55,10 +55,10 @@ class MockDietitianRepository implements DietitianRepository {
     Dietitian(
       id: 2,
       nameUz: 'Dr. Azizbek Rahimov',
-      specialtyUz: 'Sport dietologi',
+      specialtyUz: 'Klinik ovqatlanish',
       bioUz:
-          'Oqsilga boy ratsion, mashg\'ulot oldi va keyingi ovqatlanish '
-          'hamda tana tarkibini yaxshilash rejalari.',
+          'Oqsilga boy ratsion, oila uchun sog\'lom taomlar '
+          'va kundalik ovqatlanish rejalari.',
       priceUzs: 100000,
       experienceYears: 6,
     ),

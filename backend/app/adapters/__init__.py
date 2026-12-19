@@ -1,5 +1,12 @@
 """External service adapter interfaces and local mock drivers."""
 
+from app.adapters.chat import (
+    ChatContext,
+    ChatProvider,
+    DeepSeekNutritionChatProvider,
+    MockNutritionChatProvider,
+    get_chat_provider,
+)
 from app.adapters.llm import (
     DeepSeekLLMPlannerProvider,
     LLMPlannerProvider,
@@ -16,6 +23,11 @@ from app.adapters.vlm import (
 )
 
 __all__ = [
+    "ChatProvider",
+    "ChatContext",
+    "MockNutritionChatProvider",
+    "DeepSeekNutritionChatProvider",
+    "get_chat_provider",
     "OTPProvider",
     "MockOTPProvider",
     "get_otp_provider",

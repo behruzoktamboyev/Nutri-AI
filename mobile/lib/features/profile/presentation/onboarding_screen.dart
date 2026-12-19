@@ -642,29 +642,6 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         selected: {_goal},
         onSelectionChanged: (value) => setState(() => _goal = value.first),
       ),
-      const SizedBox(height: 20),
-      Text(l10n.activityLabel, style: text.labelLarge),
-      const SizedBox(height: 8),
-      ...ActivityLevel.values.map(
-        (level) => _SelectableOptionCard(
-          title: switch (level) {
-            ActivityLevel.sedentary => l10n.activitySedentary,
-            ActivityLevel.light => l10n.activityLight,
-            ActivityLevel.moderate => l10n.activityModerate,
-            ActivityLevel.active => l10n.activityActive,
-            ActivityLevel.veryActive => l10n.activityVeryActive,
-          },
-          subtitle: switch (level) {
-            ActivityLevel.sedentary => l10n.activitySedentaryDesc,
-            ActivityLevel.light => l10n.activityLightDesc,
-            ActivityLevel.moderate => l10n.activityModerateDesc,
-            ActivityLevel.active => l10n.activityActiveDesc,
-            ActivityLevel.veryActive => l10n.activityVeryActiveDesc,
-          },
-          selected: _activity == level,
-          onTap: () => setState(() => _activity = level),
-        ),
-      ),
     ];
   }
 
@@ -1068,7 +1045,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             label: l10n.protein,
             value: protein.toString(),
             unit: 'g',
-            icon: Icons.fitness_center_rounded,
+            icon: Icons.egg_alt_outlined,
           ),
           MetricTile(
             label: l10n.fat,

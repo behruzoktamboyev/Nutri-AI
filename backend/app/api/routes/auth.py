@@ -25,6 +25,7 @@ from app.db.models.platform import PlatformSetting
 from app.db.session import get_db
 from app.schemas.auth import (
     AuthTokenResponse,
+    DemoAccountOut,
     InviteCodeCreateIn,
     InviteCodeOut,
     LoginIn,
@@ -138,6 +139,34 @@ def get_pilot_status(
         pilot_invite_only=setting.pilot_invite_only if setting else settings.pilot_invite_only,
         default_city=setting.default_city if setting else settings.default_city,
     )
+
+
+@auth_router.get(
+    "/api/v1/auth/demo-accounts",
+    response_model=list[DemoAccountOut],
+    summary="Demo hisoblar ro'yxati (login ekrani uchun)",
+)
+def list_demo_accounts(
+    db: Session = Depends(get_db),
+    settings: Settings = Depends(get_settings),
+) -> list[DemoAccountOut]:
+    """Return seeded demo login accounts so the client does not hardcode credentials."""
+    rows = db.scalars(
+        select(User)
+        .where(User.email.like("%@nutriai.uz"), User.is_active.is_(True))
+        .order_by(User.id.asc())
+    ).all()
+    return [
+        DemoAccountOut(
+            email=row.email,
+            phone_e164=row.phone_e164,
+            full_name=row.full_name,
+            role=UserRole(row.role),
+            subscription_tier=SubscriptionTier(row.subscription_tier),
+            password=settings.demo_password,
+        )
+        for row in rows
+    ]
 
 
 @auth_router.post(

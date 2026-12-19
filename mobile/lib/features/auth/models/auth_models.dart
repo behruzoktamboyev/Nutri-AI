@@ -138,6 +138,40 @@ class AuthTokenResponse {
   final AppUser user;
 }
 
+class DemoAccount {
+  const DemoAccount({
+    required this.email,
+    required this.phoneE164,
+    required this.fullName,
+    required this.role,
+    required this.subscriptionTier,
+    required this.password,
+  });
+
+  factory DemoAccount.fromJson(Map<String, dynamic> json) {
+    return DemoAccount(
+      email: json['email'] as String?,
+      phoneE164: json['phone_e164'] as String?,
+      fullName: json['full_name'] as String?,
+      role: UserRole.fromWire(json['role'] as String?),
+      subscriptionTier:
+          SubscriptionTier.fromWire(json['subscription_tier'] as String?),
+      password: json['password'] as String? ?? '',
+    );
+  }
+
+  final String? email;
+  final String? phoneE164;
+  final String? fullName;
+  final UserRole role;
+  final SubscriptionTier subscriptionTier;
+  final String password;
+
+  String get identifier => (email?.trim().isNotEmpty ?? false)
+      ? email!.trim()
+      : (phoneE164 ?? '');
+}
+
 class PilotStatus {
   const PilotStatus({
     required this.pilotInviteOnly,

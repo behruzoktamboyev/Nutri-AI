@@ -9,6 +9,7 @@ from fastapi.responses import JSONResponse, Response
 from app.api.routes.admin import admin_router
 from app.api.routes.auth import auth_router
 from app.api.routes.b2b import b2b_router
+from app.api.routes.chat import chat_router
 from app.api.routes.dietitian import dietitian_router
 from app.api.routes.dishes import dishes_router
 from app.api.routes.kitchen import kitchen_router
@@ -96,6 +97,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     register_exception_handlers(app)
     app.include_router(system_router)
     app.include_router(auth_router)
+    app.include_router(chat_router)
     app.include_router(profile_router)
     app.include_router(dishes_router)
     app.include_router(plans_router)

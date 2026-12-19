@@ -5,6 +5,8 @@ import '../../../core/l10n/l10n_ext.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/error_text.dart';
 import '../../../core/widgets/nutri_widgets.dart';
+import '../../../l10n/generated/app_localizations.dart';
+import '../models/auth_models.dart';
 import 'otp_screen.dart';
 import 'register_screen.dart';
 import 'waitlist_screen.dart';
@@ -23,6 +25,8 @@ class _LoginScreenState extends State<LoginScreen> {
   bool _obscure = true;
   bool _loading = false;
   bool _pilotInviteOnly = false;
+  bool _demoLoading = true;
+  List<DemoAccount> _demoAccounts = const [];
   String? _error;
 
   @override
@@ -30,7 +34,24 @@ class _LoginScreenState extends State<LoginScreen> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _loadPilotStatus();
+      _loadDemoAccounts();
     });
+  }
+
+  Future<void> _loadDemoAccounts() async {
+    if (!mounted) return;
+    final session = AppScope.read(context).session;
+    try {
+      final accounts = await session.getDemoAccounts();
+      if (!mounted) return;
+      setState(() {
+        _demoAccounts = accounts;
+        _demoLoading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _demoLoading = false);
+    }
   }
 
   Future<void> _loadPilotStatus() async {
@@ -79,17 +100,29 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
-  void _fillDemo() {
-    _identifierController.text = 'free@nutriai.uz';
-    _passwordController.text = 'NutriDemo123!';
+  void _fillDemo(DemoAccount account) {
+    _identifierController.text = account.identifier;
+    _passwordController.text = account.password;
     setState(() => _error = null);
+  }
+
+  String _demoRoleLabel(AppLocalizations l10n, DemoAccount account) {
+    final tier = account.subscriptionTier == SubscriptionTier.premium
+        ? l10n.premium
+        : l10n.subscriptionFree;
+    return switch (account.role) {
+      UserRole.b2c => '$tier',
+      UserRole.admin => l10n.roleNameAdmin,
+      UserRole.kitchen => l10n.roleNameKitchen,
+      UserRole.dietitian => l10n.roleNameDietitian,
+      UserRole.b2b => l10n.roleNameB2b,
+    };
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final text = Theme.of(context).textTheme;
-    final deps = AppScope.of(context).dependencies;
     return Scaffold(
       body: SafeArea(
         child: Center(
@@ -228,11 +261,20 @@ class _LoginScreenState extends State<LoginScreen> {
                       icon: const Icon(Icons.sms_outlined),
                       label: Text(l10n.otpButton),
                     ),
-                    if (deps.config.useMockApi) ...[
+                    if (_demoLoading) ...[
+                      const SizedBox(height: 12),
+                      const Center(
+                        child: SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        ),
+                      ),
+                    ] else if (_demoAccounts.isNotEmpty) ...[
                       const SizedBox(height: 12),
                       Card(
                         child: Padding(
-                          padding: const EdgeInsets.all(12),
+                          padding: const EdgeInsets.fromLTRB(12, 12, 12, 6),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
@@ -240,16 +282,50 @@ class _LoginScreenState extends State<LoginScreen> {
                                 l10n.demoAccessTitle,
                                 style: text.titleSmall,
                               ),
-                              const SizedBox(height: 4),
-                              Text(
-                                'free@nutriai.uz · NutriDemo123!',
-                                style: text.bodySmall,
-                              ),
-                              Align(
-                                alignment: Alignment.centerRight,
-                                child: TextButton(
-                                  onPressed: _loading ? null : _fillDemo,
-                                  child: Text(l10n.loginDemoFill),
+                              const SizedBox(height: 6),
+                              ..._demoAccounts.map(
+                                (account) => InkWell(
+                                  onTap: _loading
+                                      ? null
+                                      : () => _fillDemo(account),
+                                  borderRadius: BorderRadius.circular(8),
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      vertical: 7,
+                                    ),
+                                    child: Row(
+                                      children: [
+                                        Expanded(
+                                          child: Column(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
+                                            children: [
+                                              Text(
+                                                '${_demoRoleLabel(l10n, account)} · '
+                                                '${account.identifier}',
+                                                style: text.bodySmall?.copyWith(
+                                                  fontWeight: FontWeight.w600,
+                                                  color:
+                                                      context.colors.onSurface,
+                                                ),
+                                              ),
+                                              const SizedBox(height: 2),
+                                              Text(
+                                                '${account.password} · '
+                                                '${l10n.loginDemoFill}',
+                                                style: text.labelSmall,
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                        Icon(
+                                          Icons.touch_app_outlined,
+                                          size: 18,
+                                          color: context.colors.primary,
+                                        ),
+                                      ],
+                                    ),
+                                  ),
                                 ),
                               ),
                             ],

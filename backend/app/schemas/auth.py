@@ -143,6 +143,17 @@ class PilotStatusOut(BaseModel):
     default_city: str
 
 
+class DemoAccountOut(BaseModel):
+    """Seeded demo login returned to the app login screen."""
+
+    email: str | None
+    phone_e164: str | None
+    full_name: str | None
+    role: UserRole
+    subscription_tier: SubscriptionTier
+    password: str
+
+
 class WaitlistIn(BaseModel):
     """Join closed-beta waitlist when invite-only mode is enabled."""
 

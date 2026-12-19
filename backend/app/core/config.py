@@ -25,6 +25,7 @@ class Settings(BaseSettings):
     auth_secret: str = "dev-change-me-in-production"
     access_token_ttl_minutes: int = 60 * 24 * 7
     app_client_key: str = ""
+    demo_password: str = "NutriDemo123!"
 
     otp_provider: Literal["mock", "eskiz"] = "mock"
     llm_provider: Literal["mock", "deepseek"] = "mock"

@@ -10,6 +10,11 @@ Template:
 - Notes / Requests: ...
 -->
 
+## 2026-12-19 — AI chat, backend demo logins, diet-only cleanup, simplified logo
+- Screens / Flows: added `AI maslahatchi` chat screen accessible from Home and Profile; login screen now fetches demo login accounts from backend (`GET /api/v1/auth/demo-accounts`) instead of hardcoding credentials; removed exercise/step/Apple Health UI from Home (`Apple Health` pill replaced with recommended parhez stol; bottom strip replaced with AI assistant card), removed activity-level exercise picker from onboarding and activity stat/dietitian sport wording; simplified app logo mark and Android launcher icons (`design/nutri_ai_logo.svg`, `mobile/assets/logo_mark.png`).
+- API fields used: `GET /api/v1/auth/demo-accounts`, `GET /api/v1/chat/status`, `POST /api/v1/chat/message` with `{message, history}`; chat response `{reply, provider, fallback_used}`.
+- Notes / Requests: backend chat/demo-accounts routes added in same push; requires backend redeploy for real API builds. Release APK built in mock mode.
+
 ## 2026-12-19 — Photo AI removed; Home rebuilt to match design SVG
 - Screens / Flows: removed Photo AI feature (photo capture/review screens, photo repository/models, `image_picker` dependency, B2C center camera nav action, Diary photo button); B2C nav is 4 tabs `Bosh · Kundalik · Reja · Profil`; rebuilt Home to match `design/nutri_ai_bosh_sahifa.svg` (Bugun header/date, green calorie ring hero, macro bars, date navigator, `Ovqat qo'shish` + `Bozor` quick actions, `Bugungi reja` rows, Apple Health strip); release APK compiled in mock/cosmetic mode.
 - API fields used: existing diary/profile/plan fields; removed photo repository wiring from `AppDependencies`/`ApiDiaryRepository` (backend `photo_ai` log source still parsed for compatibility).
