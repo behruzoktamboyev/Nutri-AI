@@ -784,6 +784,36 @@ abstract class AppLocalizations {
   /// **'Ovqat qo\'shish'**
   String get addMeal;
 
+  /// No description provided for @homeKcalLeft.
+  ///
+  /// In uz, this message translates to:
+  /// **'kcal qoldi'**
+  String get homeKcalLeft;
+
+  /// No description provided for @homeViewStatistics.
+  ///
+  /// In uz, this message translates to:
+  /// **'Statistikani ko\'rish'**
+  String get homeViewStatistics;
+
+  /// No description provided for @homeAppleHealth.
+  ///
+  /// In uz, this message translates to:
+  /// **'Apple Health'**
+  String get homeAppleHealth;
+
+  /// No description provided for @homeSteps.
+  ///
+  /// In uz, this message translates to:
+  /// **'7 842 qadam'**
+  String get homeSteps;
+
+  /// No description provided for @homeEaten.
+  ///
+  /// In uz, this message translates to:
+  /// **'Yedim'**
+  String get homeEaten;
+
   /// No description provided for @bozor.
   ///
   /// In uz, this message translates to:
@@ -4795,7 +4825,7 @@ abstract class AppLocalizations {
   /// No description provided for @navHome.
   ///
   /// In uz, this message translates to:
-  /// **'Bosh sahifa'**
+  /// **'Bosh'**
   String get navHome;
 
   /// No description provided for @stepHealthTitle.

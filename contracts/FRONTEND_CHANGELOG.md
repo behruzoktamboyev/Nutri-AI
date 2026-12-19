@@ -10,6 +10,11 @@ Template:
 - Notes / Requests: ...
 -->
 
+## 2026-12-19 — Photo AI removed; Home rebuilt to match design SVG
+- Screens / Flows: removed Photo AI feature (photo capture/review screens, photo repository/models, `image_picker` dependency, B2C center camera nav action, Diary photo button); B2C nav is 4 tabs `Bosh · Kundalik · Reja · Profil`; rebuilt Home to match `design/nutri_ai_bosh_sahifa.svg` (Bugun header/date, green calorie ring hero, macro bars, date navigator, `Ovqat qo'shish` + `Bozor` quick actions, `Bugungi reja` rows, Apple Health strip); release APK compiled in mock/cosmetic mode.
+- API fields used: existing diary/profile/plan fields; removed photo repository wiring from `AppDependencies`/`ApiDiaryRepository` (backend `photo_ai` log source still parsed for compatibility).
+- Notes / Requests: no backend changes requested.
+
 ## 2026-12-19 — Delivery / marketplace UI restored
 - Screens / Flows: restored B2C `Yetkazib berish` flow — partner kitchens, menu items, filters/sort, cart, checkout (Urganch delivery zones/windows/payment method), order detail timeline and `Buyurtmalar` history; wired a `Yetkazib berish` quick action on Home, plan-to-delivery bridge on Plan, and `Buyurtmalar` tile in Profile; restored shared `CartController`/`AppScope` cart state and mock kitchens/menu/orders seed. Kitchen portal and admin/b2b portals remain removed.
 - API fields used: mock marketplace/order models currently (MKT-01/ORD-01/PAY-01 backend routes exist but FE still runs mock driver); included `delivery_zone_id`, fees, delivery window, payment method, order snapshots and statuses in mock.

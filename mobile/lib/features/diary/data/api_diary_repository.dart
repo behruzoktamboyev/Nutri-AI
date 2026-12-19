@@ -1,16 +1,13 @@
 import '../../../core/network/api_exception.dart';
 import '../../../core/utils/formatters.dart';
 import '../../dishes/models/dish_models.dart';
-import '../../photo/data/api_photo_repository.dart';
 import '../models/diary_models.dart';
 import 'diary_repository.dart';
 
 class ApiDiaryRepository implements DiaryRepository {
-  ApiDiaryRepository(this._client, {ApiPhotoRepository? photoRepository})
-      : _photoRepository = photoRepository;
+  ApiDiaryRepository(this._client);
 
   final ApiClient _client;
-  final ApiPhotoRepository? _photoRepository;
 
   @override
   Future<DailyDiary> getDiary(DateTime date) async {
@@ -59,17 +56,6 @@ class ApiDiaryRepository implements DiaryRepository {
         consumedAt: DateTime.now(),
         dishId: dishId,
       );
-    }
-
-    // PhotoReviewScreen calls `photoRepository.saveCorrection` (which invokes
-    // `POST /api/v1/photo-analyses/{id}/confirm` and writes `food_logs` on the server)
-    // right before calling `diaryRepository.addEntry(source: FoodSource.photo)`.
-    if (source == FoodSource.photo && _photoRepository != null) {
-      final confirmed = _photoRepository.consumeLastConfirmedLog(
-        nameUz: nameUz,
-        slot: slot,
-      );
-      if (confirmed != null) return confirmed;
     }
 
     final body = <String, dynamic>{

@@ -8,7 +8,6 @@ import '../../../core/utils/error_text.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/utils/labels.dart';
 import '../../../core/widgets/nutri_widgets.dart';
-import '../../photo/presentation/photo_capture_screen.dart';
 import '../models/diary_models.dart';
 import 'diary_history_screen.dart';
 import 'quick_add_sheet.dart';
@@ -98,15 +97,6 @@ class _DiaryScreenState extends State<DiaryScreen> {
       showAppSnackBar(context, context.l10n.entrySaved);
       await _load();
     }
-  }
-
-  Future<void> _openPhoto() async {
-    final saved = await Navigator.of(context).push<bool>(
-      MaterialPageRoute<bool>(
-        builder: (_) => PhotoCaptureScreen(date: _date),
-      ),
-    );
-    if (saved == true && mounted) await _load();
   }
 
   Future<void> _editEntry(FoodLogEntry entry) async {
@@ -414,22 +404,10 @@ class _DiaryScreenState extends State<DiaryScreen> {
       bottomNavigationBar: SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-          child: Row(
-            children: [
-              Expanded(
-                child: FilledButton.icon(
-                  onPressed: () => _quickAdd(null),
-                  icon: const Icon(Icons.add_rounded),
-                  label: Text(l10n.quickAdd),
-                ),
-              ),
-              const SizedBox(width: 10),
-              OutlinedButton.icon(
-                onPressed: _openPhoto,
-                icon: const Icon(Icons.photo_camera_outlined),
-                label: Text(l10n.photoAi),
-              ),
-            ],
+          child: FilledButton.icon(
+            onPressed: () => _quickAdd(null),
+            icon: const Icon(Icons.add_rounded),
+            label: Text(l10n.quickAdd),
           ),
         ),
       ),

@@ -32,7 +32,6 @@ abstract final class FeatureFlags {
   static const bool dish01Ready = true;
   static const bool plan01Ready = true;
   static const bool log01Ready = true;
-  static const bool photo01Ready = true;
   static const bool mkt01Ready = true;
   static const bool ord01Ready = true;
   static const bool pay01Ready = true;

@@ -368,6 +368,21 @@ class AppLocalizationsUz extends AppLocalizations {
   String get addMeal => 'Ovqat qo\'shish';
 
   @override
+  String get homeKcalLeft => 'kcal qoldi';
+
+  @override
+  String get homeViewStatistics => 'Statistikani ko\'rish';
+
+  @override
+  String get homeAppleHealth => 'Apple Health';
+
+  @override
+  String get homeSteps => '7 842 qadam';
+
+  @override
+  String get homeEaten => 'Yedim';
+
+  @override
   String get bozor => 'Bozor';
 
   @override
@@ -2448,7 +2463,7 @@ class AppLocalizationsUz extends AppLocalizations {
   String get accountInfo => 'Hisob ma\'lumotlari';
 
   @override
-  String get navHome => 'Bosh sahifa';
+  String get navHome => 'Bosh';
 
   @override
   String get stepHealthTitle => 'Salomatlik ko\'rsatkichlari';

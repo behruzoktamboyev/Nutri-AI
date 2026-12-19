@@ -11,8 +11,6 @@ import '../features/dishes/data/dish_repository.dart';
 import '../features/dishes/data/mock_dish_repository.dart';
 import '../features/marketplace/data/api_marketplace_repository.dart';
 import '../features/marketplace/data/marketplace_repository.dart';
-import '../features/photo/data/api_photo_repository.dart';
-import '../features/photo/data/photo_repository.dart';
 import '../features/plan/data/api_plan_repository.dart';
 import '../features/plan/data/plan_repository.dart';
 import '../features/profile/data/api_dietitian_repository.dart';
@@ -33,7 +31,6 @@ class AppDependencies {
     required this.dishRepository,
     required this.diaryRepository,
     required this.planRepository,
-    required this.photoRepository,
     required this.marketplaceRepository,
     required this.dietitianRepository,
     required this.subscriptionRepository,
@@ -69,13 +66,8 @@ class AppDependencies {
         ? ApiPlanRepository(apiClient)
         : MockPlanRepository(store);
 
-    final apiPhotoRepo = useRealApi && FeatureFlags.photo01Ready
-        ? ApiPhotoRepository(apiClient)
-        : null;
-    final photoRepository = apiPhotoRepo ?? MockPhotoRepository();
-
     final diaryRepository = useRealApi && FeatureFlags.log01Ready
-        ? ApiDiaryRepository(apiClient, photoRepository: apiPhotoRepo)
+        ? ApiDiaryRepository(apiClient)
         : MockDiaryRepository(store);
 
     final marketplaceRepository =
@@ -101,7 +93,6 @@ class AppDependencies {
       dishRepository: dishRepository,
       diaryRepository: diaryRepository,
       planRepository: planRepository,
-      photoRepository: photoRepository,
       marketplaceRepository: marketplaceRepository,
       dietitianRepository: dietitianRepository,
       subscriptionRepository: subscriptionRepository,
@@ -117,7 +108,6 @@ class AppDependencies {
   final DishRepository dishRepository;
   final DiaryRepository diaryRepository;
   final PlanRepository planRepository;
-  final PhotoRepository photoRepository;
   final MarketplaceRepository marketplaceRepository;
   final DietitianRepository dietitianRepository;
   final SubscriptionRepository subscriptionRepository;
