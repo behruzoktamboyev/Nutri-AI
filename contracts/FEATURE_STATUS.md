@@ -1,0 +1,25 @@
+# Nutri AI — Feature Status Contract
+
+> Backend updates `Endpoint(s)`, `Auth / Tier`, `BE`, and `Notes` only. **Never overwrite `FE`.**
+> Status values: `todo` | `in-progress` | `ready`
+
+| ID | Feature | Endpoint(s) | Auth / Tier | BE | FE | Notes |
+| --- | --- | --- | --- | --- | --- | --- |
+| AUTH-01 | Phone/OTP auth & pilot invite gate | `/api/v1/auth/*` | Public / Authenticated | todo | todo | Mock OTP driver + invite-code gate ready to implement |
+| PROF-01 | Biometrics, BMR/TDEE, weight/water tracking | `/api/v1/profile/*` | B2C / Authenticated | todo | todo | Mifflin-St Jeor BMR/TDEE + metric logs (`cm`, `kg`, `ml`, `kcal`) |
+| DISH-01 | Uzbek dish DB & apostrophe-normalized search | `/api/v1/dishes/*` | Public / Authenticated / Admin | todo | todo | 40–60 Uzbek dishes, apostrophe & synonym normalization, custom recipes |
+| PLAN-01 | AI 1/7-day meal plans, swaps, grocery list, family scaling | `/api/v1/meal-plans/*` | Free (1-day) / Premium (7-day, swaps, grocery, family) | todo | todo | Adapter-backed LLM planner + deterministic mock driver |
+| LOG-01 | Calorie/macro diary & order auto-log | `/api/v1/logs/*` | B2C / Authenticated | todo | todo | Daily dashboard, planned meal check-off, order delivery auto-log |
+| PHOTO-01 | AI meal photo analysis + manual edit | `/api/v1/photo-analyses/*` | B2C / Premium | todo | todo | Adapter-backed VLM + mandatory review/correction before save |
+| MKT-01 | Urgench partner kitchens & standardized menus | `/api/v1/marketplace/*` | Public / B2C | todo | todo | Configurable Urganch `delivery_zones` + mandatory macro/weight menu items |
+| ORD-01 | Cart, checkout, lifecycle, portion review | `/api/v1/orders/*` | B2C / Authenticated | todo | todo | Lifecycle timestamps + post-delivery portion accuracy review |
+| PAY-01 | Payment mock/adapter & commission snapshots | `/api/v1/payments/*` | B2C / Authenticated | todo | todo | Integer `*_uzs` + `1200`–`1500` bps snapshot on orders |
+| SUB-01 | Free vs Premium `39 000 so'm/oy` entitlements | `/api/v1/subscriptions/*` | B2C / Admin | todo | todo | Server-side entitlement checks + `PREMIUM_REQUIRED` error code |
+| DIET-01 | Dietitian consultations & consent-gated client plans | `/api/v1/dietitian/*`, `/api/v1/consultations/*` | B2C / Dietitian | todo | todo | Explicit revocable client consent + plan push |
+| KITCH-01 | Partner kitchen portal, menu CRUD, packing label, payout ledger | `/api/v1/kitchen/*` | Kitchen / Admin | todo | todo | Packing label + net payout integer UZS ledger |
+| B2B-01 | Corporate bulk orders & gym/fitness portal | `/api/v1/b2b/*` | B2B / Admin | todo | todo | Employee roster, bulk schedules, CSV invoice export |
+| ADM-01 | Admin console, MAU/MRR/retention cohorts, pricing/commission settings | `/api/v1/admin/*` | Admin | todo | todo | `platform_settings`, D7/D30 retention cohorts, kitchen approvals |
+
+## Frontend Requests / Blockers
+
+- _None yet._

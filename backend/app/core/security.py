@@ -1,0 +1,156 @@
+import base64
+import hashlib
+import hmac
+import json
+import time
+from dataclasses import dataclass
+from enum import Enum
+from typing import Callable
+
+from fastapi import Depends, Header
+
+from app.core.config import Settings, get_settings
+from app.core.errors import AppError, ErrorCode
+
+
+class UserRole(str, Enum):
+    """Platform roles enforced server-side."""
+
+    B2C = "b2c"
+    KITCHEN = "kitchen"
+    DIETITIAN = "dietitian"
+    B2B = "b2b"
+    ADMIN = "admin"
+
+
+class SubscriptionTier(str, Enum):
+    """B2C subscription tiers."""
+
+    FREE = "free"
+    PREMIUM = "premium"
+
+
+@dataclass(frozen=True, slots=True)
+class AuthenticatedActor:
+    """Decoded server-side actor identity used for RBAC and entitlement checks."""
+
+    user_id: int
+    role: UserRole
+    subscription_tier: SubscriptionTier = SubscriptionTier.FREE
+    is_active: bool = True
+
+
+def _b64url_encode(data: bytes) -> str:
+    return base64.urlsafe_b64encode(data).rstrip(b"=").decode("ascii")
+
+
+def _b64url_decode(data: str) -> bytes:
+    padding = "=" * (-len(data) % 4)
+    return base64.urlsafe_b64decode(data + padding)
+
+
+def create_access_token(
+    actor: AuthenticatedActor,
+    settings: Settings | None = None,
+    ttl_minutes: int | None = None,
+) -> str:
+    """Create a signed HMAC-SHA256 bearer token for the given actor."""
+    cfg = settings or get_settings()
+    ttl = ttl_minutes if ttl_minutes is not None else cfg.access_token_ttl_minutes
+    now = int(time.time())
+    header = _b64url_encode(json.dumps({"alg": "HS256", "typ": "JWT"}).encode("utf-8"))
+    payload = _b64url_encode(
+        json.dumps(
+            {
+                "sub": str(actor.user_id),
+                "role": actor.role.value,
+                "tier": actor.subscription_tier.value,
+                "iat": now,
+                "exp": now + ttl * 60,
+            }
+        ).encode("utf-8")
+    )
+    signing_input = f"{header}.{payload}".encode("ascii")
+    sig = hmac.new(cfg.auth_secret.encode("utf-8"), signing_input, hashlib.sha256).digest()
+    return f"{header}.{payload}.{_b64url_encode(sig)}"
+
+
+def decode_access_token(token: str, settings: Settings | None = None) -> AuthenticatedActor:
+    """Verify and decode a signed bearer token into an AuthenticatedActor."""
+    cfg = settings or get_settings()
+    parts = token.split(".")
+    if len(parts) != 3:
+        raise AppError(ErrorCode.UNAUTHORIZED, "Yaroqsiz kirish tokeni", status_code=401)
+
+    header_b64, payload_b64, sig_b64 = parts
+    signing_input = f"{header_b64}.{payload_b64}".encode("ascii")
+    expected_sig = hmac.new(
+        cfg.auth_secret.encode("utf-8"), signing_input, hashlib.sha256
+    ).digest()
+
+    try:
+        provided_sig = _b64url_decode(sig_b64)
+    except Exception as exc:
+        raise AppError(ErrorCode.UNAUTHORIZED, "Yaroqsiz kirish tokeni", status_code=401) from exc
+
+    if not hmac.compare_digest(expected_sig, provided_sig):
+        raise AppError(ErrorCode.UNAUTHORIZED, "Token imzosi noto'g'ri", status_code=401)
+
+    try:
+        payload = json.loads(_b64url_decode(payload_b64).decode("utf-8"))
+        exp = int(payload["exp"])
+        if exp < int(time.time()):
+            raise AppError(ErrorCode.UNAUTHORIZED, "Sessiya muddati tugagan", status_code=401)
+        return AuthenticatedActor(
+            user_id=int(payload["sub"]),
+            role=UserRole(payload["role"]),
+            subscription_tier=SubscriptionTier(payload.get("tier", SubscriptionTier.FREE.value)),
+        )
+    except AppError:
+        raise
+    except Exception as exc:
+        raise AppError(ErrorCode.UNAUTHORIZED, "Token ma'lumotlari yaroqsiz", status_code=401) from exc
+
+
+def get_current_actor(
+    authorization: str | None = Header(default=None),
+    settings: Settings = Depends(get_settings),
+) -> AuthenticatedActor:
+    """FastAPI dependency extracting and validating the current Bearer actor."""
+    if not authorization or not authorization.startswith("Bearer "):
+        raise AppError(ErrorCode.UNAUTHORIZED, "Avtorizatsiya talab qilinadi", status_code=401)
+    token = authorization.removeprefix("Bearer ").strip()
+    if not token:
+        raise AppError(ErrorCode.UNAUTHORIZED, "Avtorizatsiya talab qilinadi", status_code=401)
+    return decode_access_token(token, settings=settings)
+
+
+def require_roles(*allowed_roles: UserRole) -> Callable[[AuthenticatedActor], AuthenticatedActor]:
+    """Dependency enforcing server-side role-based access control."""
+
+    def _checker(actor: AuthenticatedActor = Depends(get_current_actor)) -> AuthenticatedActor:
+        if actor.role not in allowed_roles:
+            raise AppError(
+                ErrorCode.FORBIDDEN_ROLE,
+                "Bu amal uchun sizning rolingizga ruxsat berilmagan",
+                status_code=403,
+                details={"required_roles": [r.value for r in allowed_roles]},
+            )
+        return actor
+
+    return _checker
+
+
+def require_premium(
+    actor: AuthenticatedActor = Depends(get_current_actor),
+) -> AuthenticatedActor:
+    """Dependency enforcing server-side Premium subscription entitlement."""
+    if actor.role == UserRole.ADMIN:
+        return actor
+    if actor.subscription_tier != SubscriptionTier.PREMIUM:
+        raise AppError(
+            ErrorCode.PREMIUM_REQUIRED,
+            "Ushbu funksiya faqat Premium obuna foydalanuvchilari uchun",
+            status_code=403,
+        )
+    return actor
