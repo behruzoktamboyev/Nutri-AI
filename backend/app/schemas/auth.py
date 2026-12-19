@@ -6,20 +6,38 @@ from app.core.security import SubscriptionTier, UserRole
 from app.core.uzbek import normalize_uzbek_phone
 
 
+def _resolve_identifier(
+    phone_e164: str | None,
+    email: str | None,
+    identifier: str | None,
+) -> tuple[str | None, str | None]:
+    if not phone_e164 and not email and identifier:
+        raw = identifier.strip()
+        if "@" in raw:
+            email = raw
+        else:
+            phone_e164 = raw
+    if not phone_e164 and not email:
+        raise ValueError("phone_e164, email yoki identifier kiritilishi shart")
+    if phone_e164:
+        phone_e164 = normalize_uzbek_phone(phone_e164)
+    if email:
+        email = email.strip().lower()
+    return phone_e164, email
+
+
 class OTPRequestIn(BaseModel):
     """Request an OTP code via phone (+998...) or email."""
 
     phone_e164: str | None = Field(default=None, examples=["+998901234567"])
     email: str | None = Field(default=None, examples=["user@nutriai.uz"])
+    identifier: str | None = Field(default=None, examples=["+998901234567"])
 
     @model_validator(mode="after")
     def _validate_target(self) -> "OTPRequestIn":
-        if not self.phone_e164 and not self.email:
-            raise ValueError("phone_e164 yoki email kiritilishi shart")
-        if self.phone_e164:
-            self.phone_e164 = normalize_uzbek_phone(self.phone_e164)
-        if self.email:
-            self.email = self.email.strip().lower()
+        self.phone_e164, self.email = _resolve_identifier(
+            self.phone_e164, self.email, self.identifier
+        )
         return self
 
 
@@ -38,18 +56,16 @@ class OTPVerifyIn(BaseModel):
 
     phone_e164: str | None = Field(default=None, examples=["+998901234567"])
     email: str | None = Field(default=None, examples=["user@nutriai.uz"])
+    identifier: str | None = Field(default=None, examples=["+998901234567"])
     code: str = Field(min_length=4, max_length=10, examples=["123456"])
     full_name: str | None = Field(default=None, max_length=120)
     invite_code: str | None = Field(default=None, max_length=64)
 
     @model_validator(mode="after")
     def _validate_target(self) -> "OTPVerifyIn":
-        if not self.phone_e164 and not self.email:
-            raise ValueError("phone_e164 yoki email kiritilishi shart")
-        if self.phone_e164:
-            self.phone_e164 = normalize_uzbek_phone(self.phone_e164)
-        if self.email:
-            self.email = self.email.strip().lower()
+        self.phone_e164, self.email = _resolve_identifier(
+            self.phone_e164, self.email, self.identifier
+        )
         return self
 
 
@@ -58,36 +74,32 @@ class RegisterIn(BaseModel):
 
     phone_e164: str | None = Field(default=None, examples=["+998901112233"])
     email: str | None = Field(default=None, examples=["newuser@nutriai.uz"])
+    identifier: str | None = Field(default=None, examples=["+998901112233"])
     password: str = Field(min_length=6, max_length=128)
     full_name: str | None = Field(default=None, max_length=120)
     invite_code: str | None = Field(default=None, max_length=64)
 
     @model_validator(mode="after")
     def _validate_target(self) -> "RegisterIn":
-        if not self.phone_e164 and not self.email:
-            raise ValueError("phone_e164 yoki email kiritilishi shart")
-        if self.phone_e164:
-            self.phone_e164 = normalize_uzbek_phone(self.phone_e164)
-        if self.email:
-            self.email = self.email.strip().lower()
+        self.phone_e164, self.email = _resolve_identifier(
+            self.phone_e164, self.email, self.identifier
+        )
         return self
 
 
 class LoginIn(BaseModel):
-    """Password-based login via phone or email."""
+    """Password-based login via phone, email, or generic identifier."""
 
     phone_e164: str | None = Field(default=None, examples=["+998900000002"])
     email: str | None = Field(default=None, examples=["free@nutriai.uz"])
+    identifier: str | None = Field(default=None, examples=["+998900000003"])
     password: str = Field(min_length=1, max_length=128)
 
     @model_validator(mode="after")
     def _validate_target(self) -> "LoginIn":
-        if not self.phone_e164 and not self.email:
-            raise ValueError("phone_e164 yoki email kiritilishi shart")
-        if self.phone_e164:
-            self.phone_e164 = normalize_uzbek_phone(self.phone_e164)
-        if self.email:
-            self.email = self.email.strip().lower()
+        self.phone_e164, self.email = _resolve_identifier(
+            self.phone_e164, self.email, self.identifier
+        )
         return self
 
 

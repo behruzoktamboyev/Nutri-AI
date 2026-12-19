@@ -13,6 +13,7 @@ from app.adapters import (
 )
 from app.adapters.llm import MealCandidateInput, MealPlanGenerationRequest
 from app.adapters.payments import PaymentMethod, PaymentStatus
+from app.core.config import Settings
 from app.core.errors import AppError, ErrorCode
 from app.core.money import calculate_order_financials, format_uzs
 from app.core.security import (
@@ -25,7 +26,8 @@ from app.core.security import (
     require_roles,
 )
 from app.core.uzbek import expand_uzbek_search_terms, normalize_uzbek_latin
-from app.main import app
+from app.db.session import create_db_engine, normalize_database_url
+from app.main import app, create_app
 
 
 def test_health_and_meta_endpoints() -> None:
@@ -147,3 +149,59 @@ def test_openapi_yaml_matches_live_app() -> None:
     assert contracts_openapi.exists()
     on_disk = yaml.safe_load(contracts_openapi.read_text(encoding="utf-8"))
     assert on_disk == app.openapi()
+
+
+def test_postgres_url_normalization_and_engine_config() -> None:
+    assert (
+        normalize_database_url("postgres://user:pass@db.supabase.co:5432/postgres")
+        == "postgresql+psycopg2://user:pass@db.supabase.co:5432/postgres"
+    )
+    assert (
+        normalize_database_url("postgresql://user:pass@db.supabase.co:5432/postgres")
+        == "postgresql+psycopg2://user:pass@db.supabase.co:5432/postgres"
+    )
+    pg_engine = create_db_engine("postgres://user:pass@localhost:5432/nutri_ai")
+    assert pg_engine.dialect.name == "postgresql"
+    assert pg_engine.pool._pre_ping is True
+
+
+def test_headless_production_mode_and_client_key_enforcement() -> None:
+    prod_settings = Settings(
+        app_env="production",
+        cors_origins="",
+        app_client_key="apk-secret-key-2026",
+    )
+    assert prod_settings.cors_origin_list() == []
+    prod_app = create_app(prod_settings)
+
+    with TestClient(prod_app) as client:
+        # /health is always allowed without X-App-Client-Key
+        health = client.get("/health")
+        assert health.status_code == 200
+
+        # Requests without or with wrong X-App-Client-Key return 403 FORBIDDEN_CLIENT
+        missing_hdr = client.get("/api/v1/meta")
+        assert missing_hdr.status_code == 403
+        assert missing_hdr.json()["error_code"] == "FORBIDDEN_CLIENT"
+
+        wrong_hdr = client.get(
+            "/api/v1/meta",
+            headers={"X-App-Client-Key": "wrong-key"},
+        )
+        assert wrong_hdr.status_code == 403
+        assert wrong_hdr.json()["error_code"] == "FORBIDDEN_CLIENT"
+
+        # Matching X-App-Client-Key succeeds
+        ok_hdr = client.get(
+            "/api/v1/meta",
+            headers={"X-App-Client-Key": "apk-secret-key-2026"},
+        )
+        assert ok_hdr.status_code == 200
+
+        # Swagger/ReDoc/OpenAPI disabled in production even with valid client key
+        for doc_path in ("/docs", "/redoc", "/openapi.json"):
+            doc_res = client.get(
+                doc_path,
+                headers={"X-App-Client-Key": "apk-secret-key-2026"},
+            )
+            assert doc_res.status_code == 404

@@ -241,11 +241,16 @@ class SessionController extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// SUB-01 is still `todo` on the backend; until `/api/v1/subscriptions/*`
-  /// exists this simulates entitlement activation in the local mock store.
+  /// Activates Premium via live SUB-01 API when USE_MOCK_API=false, or mock store otherwise.
   Future<void> activateMockPremium() async {
     final current = _user;
     if (current == null) return;
+    if (!_deps.config.useMockApi) {
+      await _deps.subscriptionRepository.upgradeToPremium();
+      _user = await _deps.authRepository.me();
+      notifyListeners();
+      return;
+    }
     final updated = current.copyWith(
       subscriptionTier: SubscriptionTier.premium,
     );
@@ -257,6 +262,12 @@ class SessionController extends ChangeNotifier {
   Future<void> cancelMockPremium() async {
     final current = _user;
     if (current == null) return;
+    if (!_deps.config.useMockApi) {
+      await _deps.subscriptionRepository.cancelPremium(immediate: true);
+      _user = await _deps.authRepository.me();
+      notifyListeners();
+      return;
+    }
     final updated = current.copyWith(subscriptionTier: SubscriptionTier.free);
     _deps.store.users[updated.id] = updated;
     _user = updated;

@@ -5,15 +5,21 @@ import '../core/network/api_exception.dart';
 import '../core/storage/token_storage.dart';
 import '../features/auth/data/auth_repository.dart';
 import '../features/auth/data/mock_auth_repository.dart';
+import '../features/diary/data/api_diary_repository.dart';
 import '../features/diary/data/diary_repository.dart';
 import '../features/dishes/data/dish_repository.dart';
 import '../features/dishes/data/mock_dish_repository.dart';
+import '../features/marketplace/data/api_marketplace_repository.dart';
 import '../features/marketplace/data/marketplace_repository.dart';
+import '../features/photo/data/api_photo_repository.dart';
 import '../features/photo/data/photo_repository.dart';
+import '../features/plan/data/api_plan_repository.dart';
 import '../features/plan/data/plan_repository.dart';
+import '../features/profile/data/api_dietitian_repository.dart';
 import '../features/profile/data/dietitian_repository.dart';
 import '../features/profile/data/mock_profile_repository.dart';
 import '../features/profile/data/profile_repository.dart';
+import '../features/profile/data/subscription_repository.dart';
 import 'app_config.dart';
 
 class AppDependencies {
@@ -30,6 +36,7 @@ class AppDependencies {
     required this.photoRepository,
     required this.marketplaceRepository,
     required this.dietitianRepository,
+    required this.subscriptionRepository,
   });
 
   static Future<AppDependencies> create() async {
@@ -40,6 +47,8 @@ class AppDependencies {
     final apiClient = ApiClient(
       baseUrl: config.apiBaseUrl,
       tokenProvider: tokenStorage.readToken,
+      onUnauthorized: tokenStorage.clearToken,
+      appClientKey: config.appClientKey,
     );
 
     final useRealApi = !config.useMockApi;
@@ -56,6 +65,32 @@ class AppDependencies {
         ? ApiDishRepository(apiClient)
         : MockDishRepository(store);
 
+    final planRepository = useRealApi && FeatureFlags.plan01Ready
+        ? ApiPlanRepository(apiClient)
+        : MockPlanRepository(store);
+
+    final apiPhotoRepo = useRealApi && FeatureFlags.photo01Ready
+        ? ApiPhotoRepository(apiClient)
+        : null;
+    final photoRepository = apiPhotoRepo ?? MockPhotoRepository();
+
+    final diaryRepository = useRealApi && FeatureFlags.log01Ready
+        ? ApiDiaryRepository(apiClient, photoRepository: apiPhotoRepo)
+        : MockDiaryRepository(store);
+
+    final marketplaceRepository =
+        useRealApi && FeatureFlags.mkt01Ready && FeatureFlags.ord01Ready
+            ? ApiMarketplaceRepository(apiClient)
+            : MockMarketplaceRepository(store);
+
+    final dietitianRepository = useRealApi && FeatureFlags.diet01Ready
+        ? ApiDietitianRepository(apiClient)
+        : MockDietitianRepository(store);
+
+    final subscriptionRepository = useRealApi && FeatureFlags.sub01Ready
+        ? ApiSubscriptionRepository(apiClient)
+        : MockSubscriptionRepository();
+
     return AppDependencies(
       config: config,
       tokenStorage: tokenStorage,
@@ -64,14 +99,12 @@ class AppDependencies {
       authRepository: authRepository,
       profileRepository: profileRepository,
       dishRepository: dishRepository,
-      // LOG-01 / PLAN-01 / PHOTO-01 / MKT-01 / ORD-01 / SUB-01 are `todo`
-      // in contracts/FEATURE_STATUS.md, so they stay on realistic mock drivers.
-      diaryRepository: MockDiaryRepository(store),
-      planRepository: MockPlanRepository(store),
-      photoRepository: MockPhotoRepository(),
-      marketplaceRepository: MockMarketplaceRepository(store),
-      // DIET-01 consultations/consents are backend mock for now.
-      dietitianRepository: MockDietitianRepository(store),
+      diaryRepository: diaryRepository,
+      planRepository: planRepository,
+      photoRepository: photoRepository,
+      marketplaceRepository: marketplaceRepository,
+      dietitianRepository: dietitianRepository,
+      subscriptionRepository: subscriptionRepository,
     );
   }
 
@@ -87,4 +120,5 @@ class AppDependencies {
   final PhotoRepository photoRepository;
   final MarketplaceRepository marketplaceRepository;
   final DietitianRepository dietitianRepository;
+  final SubscriptionRepository subscriptionRepository;
 }

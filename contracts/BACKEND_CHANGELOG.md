@@ -2,6 +2,18 @@
 
 Append-only log (**newest entry at the top**) documenting every API change for the Flutter frontend agent.
 
+## 2026-12-19 — PROD-DEPLOY updated (PostgreSQL + Headless APK Mode)
+- Endpoint(s): All endpoints (`X-App-Client-Key` middleware when `APP_CLIENT_KEY` is set; `/health` always exempt)
+- Key changes: Added `psycopg2-binary` and `postgres://` → `postgresql://` normalization + `pool_pre_ping=True` for Supabase/Render; disabled `/docs`, `/redoc`, `/openapi.json` when `APP_ENV=production`; added optional `APP_CLIENT_KEY` header gate (`403 FORBIDDEN_CLIENT`) and safe empty `CORS_ORIGINS=""` handling; added `FORBIDDEN_CLIENT` to `ErrorCode`.
+- Auth / Errors: `403 FORBIDDEN_CLIENT` when `APP_CLIENT_KEY` is configured and `X-App-Client-Key` header is missing/invalid
+- BREAKING: None
+
+## 2026-12-19 — AUTH-01 updated (500 validation fix + `identifier` support)
+- Endpoint(s): `POST /api/v1/auth/login`, `POST /api/v1/auth/register`, `POST /api/v1/auth/otp/request`, `POST /api/v1/auth/otp/verify`
+- Key changes: Fixed 500 `TypeError` in `RequestValidationError` handler when Pydantic `@model_validator` raises `ValueError`; added optional `identifier` field (auto-resolves phone vs email) on auth request schemas.
+- Auth / Errors: `Public`; `422 VALIDATION_ERROR` now serialized cleanly
+- BREAKING: None
+
 ## 2026-12-19 — ADM-01 ready
 - Endpoint(s): `GET/PATCH /api/v1/admin/kitchens*`, `GET /api/v1/admin/menu-items/flagged`, `PATCH /api/v1/admin/menu-items/{item_id}/audit`, `GET/POST/PATCH /api/v1/admin/delivery-zones*`, `GET/PATCH /api/v1/admin/settings`, `GET /api/v1/admin/commercial-overview`, `GET /api/v1/admin/analytics`
 - Key changes: Admin partner approvals & commission overrides (`1200–1500` bps), suspicious macro label flagging/audit, configurable delivery zones CRUD, commercial `platform_settings` (`premium_price_uzs`, `default_commission_bps`, `pilot_invite_only`), and full analytics dashboard (users, MAU, active Premium, integer UZS MRR breakdown, GMV, AOV, D7/D30/Month 1–3 retention cohorts, plan adherence, photo correction rate, partner portion accuracy).

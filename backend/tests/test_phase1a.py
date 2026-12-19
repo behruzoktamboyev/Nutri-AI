@@ -113,6 +113,39 @@ def test_auth_otp_session_logout_and_pilot_invite_gate() -> None:
         )
 
 
+def test_login_with_identifier_and_validation_error_never_returns_500() -> None:
+    with TestClient(app) as client:
+        # 1. Generic identifier login succeeds (phone & email)
+        login_phone = client.post(
+            "/api/v1/auth/login",
+            json={"identifier": "+998900000003", "password": "NutriDemo123!"},
+        )
+        assert login_phone.status_code == 200
+        token = login_phone.json()["access_token"]
+
+        # Meal plan generate succeeds immediately after identifier login
+        plan_res = client.post(
+            "/api/v1/meal-plans/generate",
+            headers={"Authorization": f"Bearer {token}"},
+            json={"days": 7},
+        )
+        assert plan_res.status_code == 201
+
+        login_email = client.post(
+            "/api/v1/auth/login",
+            json={"identifier": "premium@nutriai.uz", "password": "NutriDemo123!"},
+        )
+        assert login_email.status_code == 200
+
+        # 2. Missing/invalid fields return clean 422 VALIDATION_ERROR (never 500)
+        bad_login = client.post(
+            "/api/v1/auth/login",
+            json={"password": "NutriDemo123!"},
+        )
+        assert bad_login.status_code == 422
+        assert bad_login.json()["error_code"] == "VALIDATION_ERROR"
+
+
 def test_profile_mifflin_st_jeor_overrides_weight_and_water_logs() -> None:
     with TestClient(app) as client:
         reg = client.post(
