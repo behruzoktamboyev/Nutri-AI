@@ -2,6 +2,14 @@
 
 Append-only log (**newest entry at the top**) documenting every API change for the Flutter frontend agent.
 
+## 2026-12-20 — AI Onboarding Conclusion (`ONBOARD-01`) & Markdown Newline Preservation (`CHAT-01`)
+- Endpoint(s): `POST /api/v1/onboarding/ai-conclusion`, `POST /api/v1/chat/message`
+- Key changes:
+  - Added `POST /api/v1/onboarding/ai-conclusion` computing BMI (`underweight`/`normal`/`overweight`/`obese`), inferred weight goal, Mifflin-St Jeor targets, deterministic clinical `Parhez stoli` selection, and an AI-authored Markdown conclusion (`conclusion_text` + `key_focus_points`) filtered through `sanitize_chat_reply`.
+  - Updated `sanitize_chat_reply()` to preserve `\n` line breaks so AI Markdown headings and bullet lists render cleanly in Flutter chat.
+- Auth / Errors: `401 UNAUTHORIZED`, `422 VALIDATION_ERROR`
+- BREAKING: None
+
 ## 2026-12-20 — AI Memory (`CHAT-01`), Body-Metric History (`PROF-01`), Static Dish/Ingredient PNGs & Kundalik Suggestions
 - Endpoint(s): `GET/POST /api/v1/chat/memory`, `PATCH/DELETE /api/v1/chat/memory/{memory_id}`, `GET /api/v1/profile/metric-history`, `GET /api/v1/kundalik`, `GET /api/v1/dishes*`, `GET /api/v1/ingredients`, `GET /api/v1/meal-plans/*`, `GET /static/images/*`
 - Key changes:

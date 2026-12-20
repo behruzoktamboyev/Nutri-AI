@@ -194,18 +194,18 @@ class _AiMemoryScreenState extends State<AiMemoryScreen> {
                       Container(
                         padding: const EdgeInsets.all(14),
                         decoration: BoxDecoration(
-                          color: AppPalette.primaryContainer,
+                          color: context.colors.primaryContainer,
                           borderRadius: BorderRadius.circular(16),
                           border: Border.all(
-                            color: AppPalette.primary.withValues(alpha: 0.14),
+                            color: context.colors.primary.withValues(alpha: 0.20),
                           ),
                         ),
                         child: Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Icon(
+                            Icon(
                               Icons.psychology_alt_rounded,
-                              color: AppPalette.primary,
+                              color: context.colors.primary,
                               size: 22,
                             ),
                             const SizedBox(width: 10),
@@ -214,7 +214,7 @@ class _AiMemoryScreenState extends State<AiMemoryScreen> {
                                 "AI maslahatchi siz bilan suhbatlashganda quyidagi ma'lumotlar va "
                                 "saqlangan qaydlaringizni doim yodda tutadi.",
                                 style: text.bodySmall?.copyWith(
-                                  color: AppPalette.onPrimaryContainer,
+                                  color: context.colors.onPrimaryContainer,
                                   height: 1.35,
                                 ),
                               ),
@@ -238,12 +238,12 @@ class _AiMemoryScreenState extends State<AiMemoryScreen> {
                                         crossAxisAlignment:
                                             CrossAxisAlignment.start,
                                         children: [
-                                          const Padding(
-                                            padding: EdgeInsets.only(top: 4),
+                                          Padding(
+                                            padding: const EdgeInsets.only(top: 4),
                                             child: Icon(
                                               Icons.circle,
                                               size: 6,
-                                              color: AppPalette.secondary,
+                                              color: context.colors.secondary,
                                             ),
                                           ),
                                           const SizedBox(width: 9),
@@ -305,7 +305,7 @@ class _AiMemoryScreenState extends State<AiMemoryScreen> {
                                           Text(
                                             formatShortDate(item.updatedAt),
                                             style: text.labelSmall?.copyWith(
-                                              color: AppPalette.onSurfaceMuted,
+                                              color: context.nutri.muted,
                                             ),
                                           ),
                                         ],
@@ -361,8 +361,8 @@ class _AiMemoryScreenState extends State<AiMemoryScreen> {
           ? null
           : FloatingActionButton.extended(
               onPressed: () => _addOrEdit(),
-              backgroundColor: AppPalette.primary,
-              foregroundColor: AppPalette.onPrimary,
+              backgroundColor: context.colors.primary,
+              foregroundColor: context.colors.onPrimary,
               icon: const Icon(Icons.add_rounded),
               label: const Text("Qo'shish"),
             ),

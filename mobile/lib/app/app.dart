@@ -47,14 +47,19 @@ class _NutriAiAppState extends State<NutriAiApp> {
       dependencies: widget.dependencies,
       session: _session,
       cart: _cart,
-      child: MaterialApp(
-        title: 'Nutri AI',
-        debugShowCheckedModeBanner: false,
-        theme: AppTheme.light(),
-        locale: const Locale('uz'),
-        supportedLocales: AppLocalizations.supportedLocales,
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        home: const AuthGate(),
+      child: AnimatedBuilder(
+        animation: _session,
+        builder: (context, _) => MaterialApp(
+          title: 'Nutri AI',
+          debugShowCheckedModeBanner: false,
+          theme: AppTheme.light(),
+          darkTheme: AppTheme.dark(),
+          themeMode: _session.themeMode,
+          locale: _session.locale,
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          home: const AuthGate(),
+        ),
       ),
     );
   }

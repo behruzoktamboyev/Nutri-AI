@@ -1,5 +1,6 @@
 import '../../../core/mock/mock_store.dart';
 import '../../../core/network/api_exception.dart';
+import '../domain/nutrition_calculator.dart';
 import '../models/profile_models.dart';
 import 'profile_repository.dart';
 
@@ -101,6 +102,81 @@ class MockProfileRepository implements ProfileRepository {
       );
     }
     return _store.buildProgress(_userId);
+  }
+
+  @override
+  Future<OnboardingConclusion> getOnboardingAiConclusion(
+    OnboardingConclusionRequest request,
+  ) async {
+    await Future<void>.delayed(const Duration(milliseconds: 220));
+    final bmi = NutritionCalculator.calculateBmi(
+      heightCm: request.heightCm,
+      currentWeightKg: request.currentWeightKg,
+    );
+    final cat = NutritionCalculator.bmiCategory(bmi);
+    final goal = request.goal ??
+        NutritionCalculator.inferGoal(
+          currentWeightKg: request.currentWeightKg,
+          targetWeightKg: request.targetWeightKg,
+          bmi: bmi,
+        );
+    final estimate = NutritionCalculator.calculate(
+      age: request.age,
+      gender: request.gender,
+      heightCm: request.heightCm,
+      currentWeightKg: request.currentWeightKg,
+      targetWeightKg: request.targetWeightKg,
+      activityLevel: ActivityLevel.moderate,
+      goal: goal,
+    );
+    var tableId = 15;
+    if (request.healthConditions.contains('diabetes')) {
+      tableId = 9;
+    } else if (request.healthConditions.contains('ulcer')) {
+      tableId = 1;
+    } else if (request.healthConditions.contains('gastritis')) {
+      tableId = 2;
+    } else if (request.healthConditions.contains('liver')) {
+      tableId = 5;
+    } else if (request.healthConditions.contains('kidney')) {
+      tableId = 7;
+    } else if (request.healthConditions.contains('hypertension')) {
+      tableId = 10;
+    } else if (goal == NutritionGoal.lose && bmi >= 25.0) {
+      tableId = 8;
+    }
+    final restrictions = [
+      ...request.allergies,
+      ...request.dislikedFoods,
+    ].join(', ');
+    return OnboardingConclusion(
+      bmi: bmi,
+      bmiCategory: cat,
+      inferredGoal: goal,
+      recommendedTableId: tableId,
+      recommendedTableCode: '№$tableId',
+      recommendedTableTitleUz: 'Parhez stoli №$tableId',
+      targetKcal: estimate.targetKcal,
+      proteinG: estimate.proteinG,
+      fatG: estimate.fatG,
+      carbsG: estimate.carbsG,
+      waterMl: estimate.waterMl,
+      needsDietitianReview: request.age < 18,
+      reviewReasons: request.age < 18
+          ? const ['Voyaga yetmaganlar uchun shifokor nazorati tavsiya etiladi.']
+          : const [],
+      conclusionText:
+          '**BMI $bmi** va maqsad vazningiz **${request.targetWeightKg} kg** asosida kunlik me\'yor **${estimate.targetKcal} kcal** qilib belgilandi.\n\n'
+          '- Siz uchun **Parhez stoli №$tableId** tavsiya etildi.'
+          '${restrictions.isNotEmpty ? '\n- Cheklovlar ($restrictions) ro\'yxatdan chiqarildi.' : ''}',
+      keyFocusPoints: [
+        'BMI $bmi ($cat) — ${estimate.targetKcal} kcal/kun',
+        'Tavsiya etilgan stol: №$tableId',
+        if (restrictions.isNotEmpty) 'Cheklovlar: $restrictions' else 'Suv me\'yori: ${estimate.waterMl} ml',
+      ],
+      provider: 'mock',
+      fallbackUsed: false,
+    );
   }
 
   String _key(DateTime date) {

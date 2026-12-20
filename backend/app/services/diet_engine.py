@@ -1983,3 +1983,204 @@ def check_food(db: Session, user: User, query: str) -> dict[str, Any]:
         "table_id": table_id,
         "verified_by_dietitian": table.verified_by_dietitian if table else False,
     }
+
+
+def build_onboarding_ai_conclusion(
+    db: Session,
+    payload: Any,
+    settings: Any,
+) -> dict[str, Any]:
+    """Evaluate BMI, symptoms, and restrictions to build an AI conclusion + Parhez stoli."""
+    from app.adapters.chat import ChatContext, get_chat_provider, sanitize_chat_reply
+
+    height_m = payload.height_cm / 100.0
+    bmi = round(payload.current_weight_kg / max(0.01, height_m * height_m), 1)
+    if bmi < 18.5:
+        bmi_category = "underweight"
+    elif bmi < 25.0:
+        bmi_category = "normal"
+    elif bmi < 30.0:
+        bmi_category = "overweight"
+    else:
+        bmi_category = "obese"
+
+    weight_diff = payload.target_weight_kg - payload.current_weight_kg
+    if payload.goal is not None:
+        inferred_goal = payload.goal
+    elif weight_diff < -0.5:
+        inferred_goal = "lose"
+    elif weight_diff > 0.5:
+        inferred_goal = "gain"
+    elif bmi < 18.5:
+        inferred_goal = "gain"
+    elif bmi >= 25.0:
+        inferred_goal = "lose"
+    else:
+        inferred_goal = "maintain"
+
+    goal_enum = NutritionGoal(inferred_goal)
+    gender_enum = Gender(payload.gender)
+    targets = calculate_mifflin_st_jeor_targets(
+        age=payload.age,
+        gender=gender_enum,
+        height_cm=payload.height_cm,
+        weight_kg=payload.current_weight_kg,
+        activity_level=ActivityLevel.MODERATE,
+        goal=goal_enum,
+    )
+
+    catalog = {
+        item.slug: item
+        for item in db.scalars(select(MedicalConditionCatalog)).all()
+    }
+    normalized_conds: list[str] = []
+    for raw in payload.health_conditions:
+        slug = normalize_condition_slug(raw)
+        if slug and slug not in ("none", "other") and slug not in normalized_conds:
+            normalized_conds.append(slug)
+
+    candidates: list[tuple[int, int, str]] = []
+    for slug in normalized_conds:
+        cond = catalog.get(slug)
+        if cond is not None:
+            candidates.append((cond.priority_weight, cond.default_diet_table_id, cond.name_uz))
+
+    review_reasons: list[str] = []
+    if candidates:
+        candidates.sort(key=lambda c: (-c[0], c[1]))
+        table_id = candidates[0][1]
+    elif inferred_goal == "lose" and bmi >= 25.0:
+        table_id = 8
+    elif inferred_goal == "gain" and bmi < 18.5:
+        table_id = 11
+    else:
+        table_id = 15
+
+    if payload.age < 18:
+        review_reasons.append(
+            f"Foydalanuvchi {payload.age} yoshda — voyaga yetmaganlar uchun shifokor nazorati tavsiya etiladi."
+        )
+    if len(normalized_conds) >= 3:
+        review_reasons.append(
+            "Bir nechta tibbiy holat birgalikda qayd etilgan — dietolog tasdig'i foydali bo'ladi."
+        )
+
+    table = db.get(DietTable, table_id) or db.get(DietTable, 15)
+    resolved_table_id = table.id if table else table_id
+    table_title = table.title_uz if table else f"Parhez stoli №{resolved_table_id}"
+    table_code = f"№{resolved_table_id}"
+
+    rules = db.scalars(
+        select(DietTableSlotRule)
+        .where(DietTableSlotRule.diet_table_id == resolved_table_id)
+        .order_by(DietTableSlotRule.priority.desc(), DietTableSlotRule.id.asc())
+    ).all()
+    allowed_foods = []
+    avoid_foods = []
+    for r in rules:
+        if r.rule_type == "allow" and r.food_name_uz not in allowed_foods:
+            allowed_foods.append(r.food_name_uz)
+        elif r.rule_type == "avoid" and r.food_name_uz not in avoid_foods:
+            avoid_foods.append(r.food_name_uz)
+
+    ctx = ChatContext(
+        goal=inferred_goal,
+        target_kcal=targets.target_kcal,
+        protein_g=targets.protein_g,
+        fat_g=targets.fat_g,
+        carbs_g=targets.carbs_g,
+        water_ml=targets.water_ml,
+        allergies=tuple(payload.allergies),
+        disliked_foods=tuple(payload.disliked_foods),
+        conditions=tuple(normalized_conds),
+        diet_table_id=resolved_table_id,
+        diet_table_title_uz=table_title,
+        diet_table_summary_uz=table.summary_uz if table else None,
+        allowed_foods=tuple(allowed_foods[:12]),
+        forbidden_foods=tuple(avoid_foods[:12]),
+        allowed_methods=tuple(table.allowed_methods) if table and table.allowed_methods else (),
+        banned_methods=tuple(table.banned_methods) if table and table.banned_methods else (),
+        meals_per_day=3,
+    )
+
+    bmi_uz = {
+        "underweight": "vazn yetishmovchiligi",
+        "normal": "me'yoriy tana vazni",
+        "overweight": "ortiqcha vazn",
+        "obese": "semizlik darajasi",
+    }[bmi_category]
+    goal_uz = {
+        "lose": "sog'lom vazn kamaytirish",
+        "maintain": "vaznni barqaror saqlash",
+        "gain": "sog'lom vazn yig'ish",
+    }[inferred_goal]
+
+    cond_names = [c[2] for c in candidates]
+    focus_points = [
+        f"BMI {bmi} ({bmi_uz}) — maqsad: {goal_uz} ({targets.target_kcal} kcal/kun).",
+        (
+            f"Asosiy tayanch: **{table_code} ({table_title})** — {', '.join(cond_names)} inobatga olindi."
+            if cond_names
+            else f"Asosiy tayanch: **{table_code} ({table_title})**."
+        ),
+        (
+            f"Cheklangan mahsulotlar ({', '.join([*payload.allergies, *payload.disliked_foods])}) avtomatik chiqarildi."
+            if (payload.allergies or payload.disliked_foods)
+            else f"Suv me'yori: kuniga {targets.water_ml} ml va muvozanatli 3–4 mahal ovqatlanish."
+        ),
+    ]
+
+    provider = get_chat_provider(settings)
+    if provider.provider_name == "mock":
+        safe_examples = ", ".join(allowed_foods[:4]) or "bug'da pishirilgan taomlar, sho'rva va sabzavotlar"
+        cond_clause = (
+            f"Qayd etilgan holatlar (**{', '.join(cond_names)}**) sababli sizga **{table_code} — {table_title}** tayinlandi."
+            if cond_names
+            else f"Ko'rsatkichlaringizga ko'ra sizga **{table_code} — {table_title}** mos keladi."
+        )
+        pref_clause = (
+            f" Allergiya va yoqtirmaydigan mahsulotlar ({', '.join([*payload.allergies, *payload.disliked_foods])}) tavsiyalardan chiqarildi."
+            if (payload.allergies or payload.disliked_foods)
+            else ""
+        )
+        raw_reply = (
+            f"**BMI {bmi}** ({bmi_uz}) va maqsad vazningiz **{payload.target_weight_kg:g} kg** asosida "
+            f"kunlik me'yor **{targets.target_kcal} kcal** etib belgilandi.\n\n"
+            f"- {cond_clause}{pref_clause}\n"
+            f"- Kundalik ratsionda **{safe_examples}** kabi xavfsiz taomlarga ustunlik bering."
+        )
+        fallback_used = False
+    else:
+        prompt = (
+            f"Foydalanuvchi ma'lumotlari: {payload.age} yosh, bo'y {payload.height_cm:g} sm, "
+            f"hozirgi vazn {payload.current_weight_kg:g} kg (BMI {bmi}, {bmi_uz}), "
+            f"maqsad vazn {payload.target_weight_kg:g} kg ({goal_uz}). "
+            f"Tibbiy holatlar: {', '.join(cond_names) or 'yoq'}. "
+            f"Allergiyalar: {', '.join(payload.allergies) or 'yoq'}. "
+            f"Yoqtirmaydiganlari: {', '.join(payload.disliked_foods) or 'yoq'}. "
+            f"Tavsiya etilgan Parhez stoli: {table_code} ({table_title}). "
+            "Shu ma'lumotlar asosida foydalanuvchiga 3 qisqa bandda o'zbek lotin yozuvida Markdown formatida "
+            "(**qalin** urg'u va `-` ro'yxat bilan) shaxsiy xulosa yozib bering."
+        )
+        raw_reply, fallback_used = provider.reply(prompt, [], ctx)
+
+    safe_conclusion, was_filtered = sanitize_chat_reply(raw_reply, ctx)
+    return {
+        "bmi": bmi,
+        "bmi_category": bmi_category,
+        "inferred_goal": inferred_goal,
+        "recommended_table_id": resolved_table_id,
+        "recommended_table_code": table_code,
+        "recommended_table_title_uz": table_title,
+        "target_kcal": targets.target_kcal,
+        "protein_g": targets.protein_g,
+        "fat_g": targets.fat_g,
+        "carbs_g": targets.carbs_g,
+        "water_ml": targets.water_ml,
+        "needs_dietitian_review": bool(review_reasons),
+        "review_reasons": review_reasons,
+        "conclusion_text": safe_conclusion,
+        "key_focus_points": focus_points,
+        "provider": provider.provider_name,
+        "fallback_used": fallback_used or was_filtered,
+    }

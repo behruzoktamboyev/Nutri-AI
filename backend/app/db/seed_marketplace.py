@@ -255,12 +255,14 @@ def seed_marketplace_and_subscriptions(db: Session, settings: Settings | None = 
     if dish_image_by_id:
         for menu_item in db.scalars(
             select(KitchenMenuItem).where(
-                KitchenMenuItem.image_url.is_(None),
                 KitchenMenuItem.dish_id.is_not(None),
             )
         ).all():
-            if menu_item.dish_id in dish_image_by_id:
-                menu_item.image_url = dish_image_by_id[menu_item.dish_id]
+            target_url = dish_image_by_id.get(menu_item.dish_id)
+            if target_url and (
+                not menu_item.image_url or menu_item.image_url.endswith(".png")
+            ):
+                menu_item.image_url = target_url
 
     # 3. Seed Promo Codes
     for code, discount_pct, trial_days in (

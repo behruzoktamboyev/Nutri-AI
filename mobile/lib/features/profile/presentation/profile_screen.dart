@@ -131,8 +131,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   children: [
                     _MenuTile(
                       icon: Icons.psychology_alt_outlined,
-                      title: 'AI xotira',
-                      subtitle: "AI yodda tutadigan ma'lumotlar va qaydlar",
+                      title: l10n.aiMemoryTitle,
+                      subtitle: l10n.aiMemorySubtitle,
                       onTap: () => _open(const AiMemoryScreen()),
                     ),
                     const Divider(height: 1),
@@ -206,6 +206,35 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ),
               const SizedBox(height: 16),
             ],
+            SectionHeader(title: l10n.themeLabel),
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: SegmentedButton<ThemeMode>(
+                  segments: [
+                    ButtonSegment(
+                      value: ThemeMode.light,
+                      icon: const Icon(Icons.light_mode_outlined, size: 18),
+                      label: Text(l10n.themeLight),
+                    ),
+                    ButtonSegment(
+                      value: ThemeMode.dark,
+                      icon: const Icon(Icons.dark_mode_outlined, size: 18),
+                      label: Text(l10n.themeDark),
+                    ),
+                    ButtonSegment(
+                      value: ThemeMode.system,
+                      icon: const Icon(Icons.brightness_auto_outlined, size: 18),
+                      label: Text(l10n.themeSystem),
+                    ),
+                  ],
+                  selected: {session.themeMode},
+                  onSelectionChanged: (selected) =>
+                      session.setThemeMode(selected.first),
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
             SectionHeader(title: l10n.languageLabel),
             Card(
               child: Column(
@@ -216,16 +245,43 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       color: context.colors.primary,
                     ),
                     title: Text(l10n.languageUz),
-                    trailing: Icon(
-                      Icons.check_circle_rounded,
-                      color: context.colors.primary,
-                    ),
+                    trailing: session.locale.languageCode == 'uz'
+                        ? Icon(
+                            Icons.check_circle_rounded,
+                            color: context.colors.primary,
+                          )
+                        : null,
+                    onTap: () => session.setLocale(const Locale('uz')),
                   ),
                   const Divider(height: 1),
                   ListTile(
-                    enabled: false,
-                    leading: const Icon(Icons.lock_outline_rounded),
-                    title: Text(l10n.languageEnglishSoon),
+                    leading: Icon(
+                      Icons.translate_rounded,
+                      color: context.colors.primary,
+                    ),
+                    title: Text(l10n.languageEnglish),
+                    trailing: session.locale.languageCode == 'en'
+                        ? Icon(
+                            Icons.check_circle_rounded,
+                            color: context.colors.primary,
+                          )
+                        : null,
+                    onTap: () => session.setLocale(const Locale('en')),
+                  ),
+                  const Divider(height: 1),
+                  ListTile(
+                    leading: Icon(
+                      Icons.translate_rounded,
+                      color: context.colors.primary,
+                    ),
+                    title: Text(l10n.languageRussian),
+                    trailing: session.locale.languageCode == 'ru'
+                        ? Icon(
+                            Icons.check_circle_rounded,
+                            color: context.colors.primary,
+                          )
+                        : null,
+                    onTap: () => session.setLocale(const Locale('ru')),
                   ),
                 ],
               ),
@@ -293,9 +349,9 @@ class _ExtendedProfileHero extends StatelessWidget {
             Color(0xFF134B37),
             Color(0xFF1E6E52),
           ]
-        : const [
-            Color(0xFF134736),
-            AppPalette.secondary,
+        : [
+            const Color(0xFF134736),
+            context.colors.secondary,
           ];
 
     return Container(

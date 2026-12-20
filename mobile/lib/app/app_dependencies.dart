@@ -26,6 +26,7 @@ class AppDependencies {
   AppDependencies({
     required this.config,
     required this.tokenStorage,
+    AppPreferencesStorage? preferencesStorage,
     required this.apiClient,
     required this.store,
     required this.authRepository,
@@ -38,12 +39,14 @@ class AppDependencies {
     required this.subscriptionRepository,
     required this.chatRepository,
     required this.kundalikRepository,
-  });
+  }) : preferencesStorage =
+            preferencesStorage ?? InMemoryAppPreferencesStorage();
 
   static Future<AppDependencies> create() async {
     final config = AppConfig.fromEnvironment();
     final prefs = await SharedPreferences.getInstance();
     final tokenStorage = SharedPrefsTokenStorage(prefs);
+    final preferencesStorage = SharedPrefsAppPreferencesStorage(prefs);
     final store = MockStore();
     final apiClient = ApiClient(
       baseUrl: config.apiBaseUrl,
@@ -98,6 +101,7 @@ class AppDependencies {
     return AppDependencies(
       config: config,
       tokenStorage: tokenStorage,
+      preferencesStorage: preferencesStorage,
       apiClient: apiClient,
       store: store,
       authRepository: authRepository,
@@ -115,6 +119,7 @@ class AppDependencies {
 
   final AppConfig config;
   final TokenStorage tokenStorage;
+  final AppPreferencesStorage preferencesStorage;
   final ApiClient apiClient;
   final MockStore store;
   final AuthRepository authRepository;

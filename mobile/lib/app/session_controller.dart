@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
 
 import '../core/mock/mock_store.dart';
 import '../core/network/api_exception.dart';
@@ -19,7 +19,19 @@ enum SessionStatus {
 }
 
 class SessionController extends ChangeNotifier {
-  SessionController(this._deps);
+  SessionController(this._deps) {
+    _themeMode = switch (_deps.preferencesStorage.readThemeMode()) {
+      'dark' => ThemeMode.dark,
+      'system' => ThemeMode.system,
+      _ => ThemeMode.light,
+    };
+    final loc = _deps.preferencesStorage.readLocaleCode();
+    _locale = Locale(switch (loc) {
+      'en' => 'en',
+      'ru' => 'ru',
+      _ => 'uz',
+    });
+  }
 
   final AppDependencies _deps;
 
@@ -28,6 +40,8 @@ class SessionController extends ChangeNotifier {
   UserProfile? _profile;
   ProfileProgress? _progress;
   int? _selectedDay;
+  ThemeMode _themeMode = ThemeMode.light;
+  Locale _locale = const Locale('uz');
 
   SessionStatus get status => _status;
   AppUser? get user => _user;
@@ -35,6 +49,31 @@ class SessionController extends ChangeNotifier {
   ProfileProgress? get progress => _progress;
   bool get isPremium => _user?.isPremium ?? false;
   MockStore get store => _deps.store;
+  ThemeMode get themeMode => _themeMode;
+  Locale get locale => _locale;
+
+  Future<void> setThemeMode(ThemeMode mode) async {
+    if (_themeMode == mode) return;
+    _themeMode = mode;
+    notifyListeners();
+    await _deps.preferencesStorage.writeThemeMode(switch (mode) {
+      ThemeMode.dark => 'dark',
+      ThemeMode.system => 'system',
+      ThemeMode.light => 'light',
+    });
+  }
+
+  Future<void> setLocale(Locale locale) async {
+    final code = switch (locale.languageCode) {
+      'en' => 'en',
+      'ru' => 'ru',
+      _ => 'uz',
+    };
+    if (_locale.languageCode == code) return;
+    _locale = Locale(code);
+    notifyListeners();
+    await _deps.preferencesStorage.writeLocaleCode(code);
+  }
 
   Future<void> initialize() async {
     _status = SessionStatus.initializing;

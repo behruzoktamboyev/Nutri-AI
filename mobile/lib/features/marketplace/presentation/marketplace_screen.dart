@@ -8,6 +8,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/error_text.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/widgets/nutri_widgets.dart';
+import '../../profile/models/profile_models.dart';
 import '../models/marketplace_models.dart';
 import 'cart_screen.dart';
 
@@ -68,6 +69,8 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
   double _remainingProtein = 0;
   double _targetKcal = 2000;
   String _budgetLevel = 'standard';
+  String _homeHabit = 'balanced';
+  bool _budgetOnly = false;
 
   @override
   void initState() {
@@ -118,6 +121,7 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
         _remainingProtein =
             math.max(0.0, targetProtein - diary.consumedProtein);
         _budgetLevel = profile?.budgetLevel ?? 'standard';
+        _homeHabit = profile?.homeCookingHabit ?? 'balanced';
         _loading = false;
       });
     } catch (error) {
@@ -134,6 +138,32 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
 
   double get _effectiveRemainingProtein =>
       _remainingProtein > 0 ? _remainingProtein : 30;
+
+  Future<void> _updateOrderPreferences({
+    String? budgetLevel,
+    String? homeHabit,
+  }) async {
+    final nextBudget = budgetLevel ?? _budgetLevel;
+    final nextHabit = homeHabit ?? _homeHabit;
+    setState(() {
+      _budgetLevel = nextBudget;
+      _homeHabit = nextHabit;
+    });
+    final session = AppScope.read(context).session;
+    final profile = session.profile;
+    if (profile == null) return;
+    try {
+      await session.updateProfile(
+        ProfileUpsertRequest.fromProfile(
+          profile,
+          budgetLevel: nextBudget,
+          homeCookingHabit: nextHabit,
+        ),
+      );
+    } catch (_) {
+      // Preference filter still works locally even if offline.
+    }
+  }
 
   bool _fitsToday(MenuItem item) {
     return item.kcal <= _effectiveRemainingKcal * 1.15;
@@ -180,6 +210,7 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
         if (!haystack.contains(query)) return false;
       }
       if (_filters.fitToday && !_fitsToday(item)) return false;
+      if (_budgetOnly && !_fitsBudget(item)) return false;
       if (item.kcal < _filters.kcalRange.start ||
           item.kcal > _filters.kcalRange.end) {
         return false;
@@ -376,6 +407,54 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
                       ),
                     ),
                     const SizedBox(height: 10),
+                    Text(l10n.budgetLabel, style: text.labelLarge),
+                    const SizedBox(height: 8),
+                    SegmentedButton<String>(
+                      segments: [
+                        ButtonSegment(
+                          value: 'economy',
+                          label: Text(l10n.budgetEconomy),
+                        ),
+                        ButtonSegment(
+                          value: 'standard',
+                          label: Text(l10n.budgetStandard),
+                        ),
+                        ButtonSegment(
+                          value: 'flexible',
+                          label: Text(l10n.budgetFlexible),
+                        ),
+                      ],
+                      selected: {_budgetLevel},
+                      onSelectionChanged: (v) {
+                        setSheetState(() {});
+                        _updateOrderPreferences(budgetLevel: v.first);
+                      },
+                    ),
+                    const SizedBox(height: 12),
+                    Text(l10n.homeCookingLabel, style: text.labelLarge),
+                    const SizedBox(height: 8),
+                    SegmentedButton<String>(
+                      segments: [
+                        ButtonSegment(
+                          value: 'mostly_home',
+                          label: Text(l10n.habitMostlyHome),
+                        ),
+                        ButtonSegment(
+                          value: 'balanced',
+                          label: Text(l10n.habitBalanced),
+                        ),
+                        ButtonSegment(
+                          value: 'mostly_order',
+                          label: Text(l10n.habitMostlyOrder),
+                        ),
+                      ],
+                      selected: {_homeHabit},
+                      onSelectionChanged: (v) {
+                        setSheetState(() {});
+                        _updateOrderPreferences(homeHabit: v.first);
+                      },
+                    ),
+                    const SizedBox(height: 12),
                     FilledButton(
                       onPressed: () => Navigator.of(sheetContext).pop(draft),
                       child: Text(l10n.applyFilters),
@@ -527,10 +606,10 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
           const SizedBox(height: 8),
           Row(
             children: [
-              const Icon(
+              Icon(
                 Icons.swap_vert_rounded,
                 size: 17,
-                color: AppPalette.onSurfaceMuted,
+                color: context.nutri.muted,
               ),
               const SizedBox(width: 5),
               Expanded(
@@ -572,6 +651,16 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
                 _sortChip(l10n.sortPrice, _MarketSort.price),
                 _sortChip(l10n.sortTime, _MarketSort.time),
                 _sortChip(l10n.sortRating, _MarketSort.rating),
+                Padding(
+                  padding: const EdgeInsets.only(right: 6),
+                  child: FilterChip(
+                    label: Text(l10n.budgetFit),
+                    selected: _budgetOnly,
+                    visualDensity: VisualDensity.compact,
+                    materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    onSelected: (v) => setState(() => _budgetOnly = v),
+                  ),
+                ),
               ],
             ),
           ),
@@ -591,7 +680,7 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
                   child: Card(
                     color: selected
                         ? context.colors.primaryContainer
-                        : AppPalette.surface,
+                        : context.colors.surface,
                     clipBehavior: Clip.antiAlias,
                     child: InkWell(
                       onTap: () {

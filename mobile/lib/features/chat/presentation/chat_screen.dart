@@ -4,6 +4,7 @@ import '../../../app/app_scope.dart';
 import '../../../core/l10n/l10n_ext.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/error_text.dart';
+import '../../../core/widgets/nutri_markdown_text.dart';
 import '../../../core/widgets/nutri_widgets.dart';
 import '../models/chat_models.dart';
 
@@ -29,12 +30,12 @@ class _ChatScreenState extends State<ChatScreen> {
   final ScrollController _scrollController = ScrollController();
   final List<_ChatBubble> _messages = [];
   bool _sending = false;
-  String? _provider;
+  bool _historyLoaded = false;
 
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _loadStatus());
+    WidgetsBinding.instance.addPostFrameCallback((_) => _loadSavedHistory());
   }
 
   @override
@@ -44,15 +45,49 @@ class _ChatScreenState extends State<ChatScreen> {
     super.dispose();
   }
 
-  Future<void> _loadStatus() async {
-    try {
-      final status =
-          await AppScope.read(context).dependencies.chatRepository.getStatus();
-      if (!mounted) return;
-      setState(() => _provider = status.provider);
-    } catch (_) {
-      // Status is informative only.
+  int get _activeUserId => AppScope.read(context).session.user?.id ?? 0;
+
+  void _loadSavedHistory() {
+    if (_historyLoaded || !mounted) return;
+    final prefs = AppScope.read(context).dependencies.preferencesStorage;
+    final raw = prefs.readChatHistory(_activeUserId);
+    final loaded = <_ChatBubble>[];
+    for (final item in raw) {
+      final text = (item['text'] as String?)?.trim() ?? '';
+      if (text.isEmpty) continue;
+      loaded.add(
+        _ChatBubble(
+          fromUser: item['fromUser'] == true,
+          text: text,
+        ),
+      );
     }
+    setState(() {
+      _messages
+        ..clear()
+        ..addAll(loaded);
+      _historyLoaded = true;
+    });
+    if (loaded.isNotEmpty) {
+      _scrollToBottom();
+    }
+  }
+
+  Future<void> _persistHistory() async {
+    final prefs = AppScope.read(context).dependencies.preferencesStorage;
+    await prefs.writeChatHistory(
+      _activeUserId,
+      _messages
+          .map((m) => {'fromUser': m.fromUser, 'text': m.text})
+          .toList(),
+    );
+  }
+
+  Future<void> _clearHistory() async {
+    final prefs = AppScope.read(context).dependencies.preferencesStorage;
+    await prefs.clearChatHistory(_activeUserId);
+    if (!mounted) return;
+    setState(() => _messages.clear());
   }
 
   void _scrollToBottom() {
@@ -83,6 +118,7 @@ class _ChatScreenState extends State<ChatScreen> {
       _messages.add(_ChatBubble(fromUser: true, text: text));
       _sending = true;
     });
+    await _persistHistory();
     _controller.clear();
     _scrollToBottom();
     try {
@@ -98,9 +134,9 @@ class _ChatScreenState extends State<ChatScreen> {
             text: reply.reply.trim().isEmpty ? l10n.chatError : reply.reply,
           ),
         );
-        _provider = reply.provider;
         _sending = false;
       });
+      await _persistHistory();
       _scrollToBottom();
     } catch (error) {
       if (!mounted) return;
@@ -110,6 +146,8 @@ class _ChatScreenState extends State<ChatScreen> {
           _ChatBubble(fromUser: false, text: l10n.chatError),
         );
       });
+      await _persistHistory();
+      if (!mounted) return;
       showAppSnackBar(context, apiErrorMessage(context, error));
       _scrollToBottom();
     }
@@ -131,13 +169,19 @@ class _ChatScreenState extends State<ChatScreen> {
           children: [
             Text(l10n.chatTitle),
             Text(
-              _provider == null
-                  ? l10n.chatSubtitle
-                  : '${l10n.chatSubtitle} · ${_provider!.toUpperCase()}',
+              l10n.chatSubtitle,
               style: text.labelSmall,
             ),
           ],
         ),
+        actions: [
+          if (_messages.isNotEmpty)
+            IconButton(
+              tooltip: l10n.chatClearHistory,
+              onPressed: _sending ? null : _clearHistory,
+              icon: const Icon(Icons.delete_sweep_outlined),
+            ),
+        ],
       ),
       body: SafeArea(
         child: Column(
@@ -194,9 +238,11 @@ class _ChatScreenState extends State<ChatScreen> {
             ),
             Container(
               padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
-              decoration: const BoxDecoration(
-                color: AppPalette.surface,
-                border: Border(top: BorderSide(color: Color(0xFFE3EBE5))),
+              decoration: BoxDecoration(
+                color: context.colors.surface,
+                border: Border(
+                  top: BorderSide(color: context.colors.outline.withValues(alpha: 0.45)),
+                ),
               ),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.end,
@@ -244,6 +290,8 @@ class _Bubble extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
+    final bubbleTextColor = fromUser ? colors.onPrimary : colors.onSurface;
     return Align(
       alignment: fromUser ? Alignment.centerRight : Alignment.centerLeft,
       child: Container(
@@ -253,23 +301,36 @@ class _Bubble extends StatelessWidget {
         margin: const EdgeInsets.only(bottom: 10),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
         decoration: BoxDecoration(
-          color: fromUser ? AppPalette.primary : AppPalette.surface,
+          color: fromUser ? colors.primary : colors.surface,
           borderRadius: BorderRadius.only(
             topLeft: const Radius.circular(16),
             topRight: const Radius.circular(16),
             bottomLeft: Radius.circular(fromUser ? 16 : 4),
             bottomRight: Radius.circular(fromUser ? 4 : 16),
           ),
-          border: fromUser ? null : Border.all(color: const Color(0xFFE3EBE5)),
+          border: fromUser
+              ? null
+              : Border.all(color: colors.outline.withValues(alpha: 0.45)),
         ),
-        child: Text(
-          text,
-          style: TextStyle(
-            fontSize: 14,
-            height: 1.4,
-            color: fromUser ? Colors.white : AppPalette.onSurface,
-          ),
-        ),
+        child: fromUser
+            ? Text(
+                text,
+                style: TextStyle(
+                  fontSize: 14,
+                  height: 1.4,
+                  color: bubbleTextColor,
+                ),
+              )
+            : NutriMarkdownText(
+                data: text,
+                baseStyle: TextStyle(
+                  fontSize: 14,
+                  height: 1.45,
+                  color: bubbleTextColor,
+                ),
+                bulletColor: colors.primary,
+                codeBackground: colors.surfaceContainerHighest,
+              ),
       ),
     );
   }

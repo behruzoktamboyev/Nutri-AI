@@ -61,6 +61,8 @@ _NEGATION_MARKERS = (
     "qoching",
     "cheklang",
     "chiqarib tashlang",
+    "chiqarildi",
+    "olib tashlandi",
     "man etil",
     "mos kelmaydi",
     "tavsiya etilmaydi",
@@ -114,28 +116,38 @@ def sanitize_chat_reply(raw_reply: str, context: ChatContext) -> tuple[str, bool
                 for expanded in _CHAT_ALLERGY_EXPANSIONS.get(norm, ()):
                     forbidden_terms.add(expanded)
 
-    # Split into sentences while preserving meaning
-    parts = [p.strip() for p in re.split(r"(?<=[.!?])\s+|\n+", text) if p.strip()]
-    safe_parts: list[str] = []
+    lines = text.splitlines()
+    safe_lines: list[str] = []
     violated_terms: list[str] = []
     removed_exercise = False
 
-    for sentence in parts:
-        # Reject Cyrillic/Russian lines
-        if re.search(r"[\u0400-\u04FF]", sentence):
-            removed_exercise = True
+    for raw_line in lines:
+        stripped_line = raw_line.strip()
+        if not stripped_line:
+            if safe_lines and safe_lines[-1] != "":
+                safe_lines.append("")
             continue
-        norm_s = normalize_uzbek_latin(sentence)
-        if any(_sentence_has_term(norm_s, ex) for ex in _EXERCISE_TERMS):
-            removed_exercise = True
-            continue
-        is_warning = any(marker in norm_s for marker in _NEGATION_MARKERS)
-        hit = next((t for t in sorted(forbidden_terms, key=len, reverse=True) if _sentence_has_term(norm_s, t)), None)
-        if hit and not is_warning:
-            violated_terms.append(hit)
-            continue
-        safe_parts.append(sentence)
+        sentences = [s.strip() for s in re.split(r"(?<=[.!?])\s+", stripped_line) if s.strip()]
+        safe_line_sentences: list[str] = []
+        for sentence in sentences:
+            # Reject Cyrillic/Russian lines
+            if re.search(r"[\u0400-\u04FF]", sentence):
+                removed_exercise = True
+                continue
+            norm_s = normalize_uzbek_latin(sentence)
+            if any(_sentence_has_term(norm_s, ex) for ex in _EXERCISE_TERMS):
+                removed_exercise = True
+                continue
+            is_warning = any(marker in norm_s for marker in _NEGATION_MARKERS)
+            hit = next((t for t in sorted(forbidden_terms, key=len, reverse=True) if _sentence_has_term(norm_s, t)), None)
+            if hit and not is_warning:
+                violated_terms.append(hit)
+                continue
+            safe_line_sentences.append(sentence)
+        if safe_line_sentences:
+            safe_lines.append(" ".join(safe_line_sentences))
 
+    combined = "\n".join(safe_lines).strip()
     if violated_terms:
         safe_foods = ", ".join(context.allowed_foods[:4]) or "bug'da pishirilgan tovuq, grechka, sabzavot sho'rva"
         warning = (
@@ -147,13 +159,12 @@ def sanitize_chat_reply(raw_reply: str, context: ChatContext) -> tuple[str, bool
                 else f"Xavfsiz muqobillar: {safe_foods}."
             )
         )
-        combined = " ".join(safe_parts).strip()
-        return (f"{combined} {warning}".strip() if combined else warning), True
+        return (f"{combined}\n\n{warning}".strip() if combined else warning), True
 
-    if removed_exercise and not safe_parts:
+    if removed_exercise and not combined:
         return _safe_fallback_text(context), True
 
-    return " ".join(safe_parts).strip() or _safe_fallback_text(context), False
+    return combined or _safe_fallback_text(context), False
 
 
 def _safe_fallback_text(context: ChatContext, prefix: str = "") -> str:

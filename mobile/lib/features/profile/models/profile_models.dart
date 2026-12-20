@@ -29,6 +29,8 @@ class ProfileUpsertRequest {
     double? currentWeightKg,
     double? targetWeightKg,
     NutritionGoal? goal,
+    String? homeCookingHabit,
+    String? budgetLevel,
     int? householdSize,
     List<String>? healthConditions,
     String? medications,
@@ -46,8 +48,8 @@ class ProfileUpsertRequest {
       dietaryRestrictions: profile.dietaryRestrictions,
       allergies: profile.allergies,
       dislikedFoods: profile.dislikedFoods,
-      homeCookingHabit: profile.homeCookingHabit,
-      budgetLevel: profile.budgetLevel,
+      homeCookingHabit: homeCookingHabit ?? profile.homeCookingHabit,
+      budgetLevel: budgetLevel ?? profile.budgetLevel,
       householdSize: householdSize ?? profile.householdSize,
       deliveryZoneId: profile.deliveryZoneId,
       healthConditions: healthConditions ?? profile.healthConditions,
@@ -544,4 +546,110 @@ class BodyMetricSnapshot {
   final int? calculatedTargetKcal;
   final List<String> changedFields;
   final Map<String, dynamic> previous;
+}
+
+class OnboardingConclusionRequest {
+  const OnboardingConclusionRequest({
+    required this.age,
+    required this.gender,
+    required this.heightCm,
+    required this.currentWeightKg,
+    required this.targetWeightKg,
+    this.goal,
+    this.healthConditions = const [],
+    this.allergies = const [],
+    this.dislikedFoods = const [],
+    this.dietaryRestrictions = const [],
+  });
+
+  final int age;
+  final Gender gender;
+  final double heightCm;
+  final double currentWeightKg;
+  final double targetWeightKg;
+  final NutritionGoal? goal;
+  final List<String> healthConditions;
+  final List<String> allergies;
+  final List<String> dislikedFoods;
+  final List<String> dietaryRestrictions;
+
+  Map<String, dynamic> toJson() => {
+        'age': age,
+        'gender': gender.wire,
+        'height_cm': heightCm,
+        'current_weight_kg': currentWeightKg,
+        'target_weight_kg': targetWeightKg,
+        if (goal != null) 'goal': goal!.wire,
+        'health_conditions': healthConditions,
+        'allergies': allergies,
+        'disliked_foods': dislikedFoods,
+        'dietary_restrictions': dietaryRestrictions,
+      };
+}
+
+class OnboardingConclusion {
+  const OnboardingConclusion({
+    required this.bmi,
+    required this.bmiCategory,
+    required this.inferredGoal,
+    required this.recommendedTableId,
+    required this.recommendedTableCode,
+    required this.recommendedTableTitleUz,
+    required this.targetKcal,
+    required this.proteinG,
+    required this.fatG,
+    required this.carbsG,
+    required this.waterMl,
+    required this.needsDietitianReview,
+    required this.reviewReasons,
+    required this.conclusionText,
+    required this.keyFocusPoints,
+    required this.provider,
+    required this.fallbackUsed,
+  });
+
+  factory OnboardingConclusion.fromJson(Map<String, dynamic> json) {
+    return OnboardingConclusion(
+      bmi: (json['bmi'] as num).toDouble(),
+      bmiCategory: json['bmi_category'] as String? ?? 'normal',
+      inferredGoal: NutritionGoal.fromWire(json['inferred_goal'] as String?),
+      recommendedTableId: (json['recommended_table_id'] as num).toInt(),
+      recommendedTableCode: json['recommended_table_code'] as String? ?? '№15',
+      recommendedTableTitleUz:
+          json['recommended_table_title_uz'] as String? ?? '',
+      targetKcal: (json['target_kcal'] as num).toInt(),
+      proteinG: (json['protein_g'] as num).toInt(),
+      fatG: (json['fat_g'] as num).toInt(),
+      carbsG: (json['carbs_g'] as num).toInt(),
+      waterMl: (json['water_ml'] as num).toInt(),
+      needsDietitianReview: json['needs_dietitian_review'] as bool? ?? false,
+      reviewReasons: (json['review_reasons'] as List? ?? const [])
+          .map((e) => e.toString())
+          .toList(),
+      conclusionText: json['conclusion_text'] as String? ?? '',
+      keyFocusPoints: (json['key_focus_points'] as List? ?? const [])
+          .map((e) => e.toString())
+          .toList(),
+      provider: json['provider'] as String? ?? 'mock',
+      fallbackUsed: json['fallback_used'] as bool? ?? false,
+    );
+  }
+
+  final double bmi;
+  final String bmiCategory;
+  final NutritionGoal inferredGoal;
+  final int recommendedTableId;
+  final String recommendedTableCode;
+  final String recommendedTableTitleUz;
+  final int targetKcal;
+  final int proteinG;
+  final int fatG;
+  final int carbsG;
+  final int waterMl;
+  final bool needsDietitianReview;
+  final List<String> reviewReasons;
+  final String conclusionText;
+  final List<String> keyFocusPoints;
+  final String provider;
+  final bool fallbackUsed;
 }

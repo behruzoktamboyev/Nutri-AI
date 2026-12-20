@@ -181,7 +181,9 @@ class _HomeScreenState extends State<HomeScreen> {
       orElse: () => dietCatalog.last,
     );
     return Scaffold(
-      backgroundColor: AppPalette.background,
+      backgroundColor: context.colors.surface == AppDarkPalette.surface
+          ? AppDarkPalette.background
+          : Theme.of(context).scaffoldBackgroundColor,
       body: SafeArea(
         bottom: false,
         child: _loading
@@ -205,14 +207,16 @@ class _HomeScreenState extends State<HomeScreen> {
                         const SizedBox(height: 12),
                         Container(
                           decoration: BoxDecoration(
-                            color: AppPalette.surface,
+                            color: context.colors.surface,
                             borderRadius: BorderRadius.circular(24),
-                            border: Border.all(color: _cardBorder),
-                            boxShadow: const [
+                            border: Border.all(
+                              color: context.colors.outline.withValues(alpha: 0.55),
+                            ),
+                            boxShadow: [
                               BoxShadow(
-                                color: Color(0x0D0F3D2E),
+                                color: context.colors.shadow.withValues(alpha: 0.06),
                                 blurRadius: 16,
-                                offset: Offset(0, 6),
+                                offset: const Offset(0, 6),
                               ),
                             ],
                           ),
@@ -226,7 +230,10 @@ class _HomeScreenState extends State<HomeScreen> {
                                 dietTableLabel: recommendedTable.code,
                                 onViewStatistics: widget.onOpenDiary,
                               ),
-                              const Divider(height: 1, color: _cardBorder),
+                              Divider(
+                                height: 1,
+                                color: context.colors.outline.withValues(alpha: 0.45),
+                              ),
                               SizedBox(
                                 height: 74,
                                 child: _MacroBreakdownCard(
@@ -275,10 +282,10 @@ class _HomeScreenState extends State<HomeScreen> {
                             Expanded(
                               child: Text(
                                 l10n.todaysPlan,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 16,
                                   fontWeight: FontWeight.w700,
-                                  color: AppPalette.onSurface,
+                                  color: context.colors.onSurface,
                                   height: 1.2,
                                 ),
                               ),
@@ -293,10 +300,10 @@ class _HomeScreenState extends State<HomeScreen> {
                                 ),
                                 child: Text(
                                   l10n.viewAll,
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 11.5,
                                     fontWeight: FontWeight.w600,
-                                    color: AppPalette.secondary,
+                                    color: context.colors.secondary,
                                   ),
                                 ),
                               ),
@@ -331,19 +338,6 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 }
 
-String _weekdayUz(int weekday) {
-  const names = [
-    'dushanba',
-    'seshanba',
-    'chorshanba',
-    'payshanba',
-    'juma',
-    'shanba',
-    'yakshanba',
-  ];
-  return names[(weekday - 1).clamp(0, 6)];
-}
-
 class _Header extends StatelessWidget {
   const _Header({
     required this.now,
@@ -360,6 +354,7 @@ class _Header extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final lang = Localizations.localeOf(context).languageCode;
     final trimmed = displayName.trim();
     final initial =
         trimmed.isEmpty ? 'D' : trimmed.substring(0, 1).toUpperCase();
@@ -371,41 +366,26 @@ class _Header extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                isToday ? l10n.todayButton : formatDayDate(now),
-                style: const TextStyle(
+                isToday ? l10n.todayButton : formatDayDate(now, lang),
+                style: TextStyle(
                   fontSize: 24,
                   fontWeight: FontWeight.w700,
-                  color: AppPalette.onSurface,
+                  color: context.colors.onSurface,
                   height: 1.1,
                 ),
               ),
               const SizedBox(height: 3),
               Text(
-                '${formatDayDate(now)}, ${_weekdayUz(now.weekday)}',
-                style: const TextStyle(
+                '${formatDayDate(now, lang)}, ${formatWeekday(now.weekday, lang)}',
+                style: TextStyle(
                   fontSize: 11.5,
-                  color: AppPalette.onSurfaceMuted,
+                  color: context.nutri.muted,
                   height: 1.2,
                 ),
               ),
             ],
           ),
         ),
-        Container(
-          width: 34,
-          height: 34,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: AppPalette.surface,
-            border: Border.all(color: _cardBorder),
-          ),
-          child: const Icon(
-            Icons.notifications_none_rounded,
-            size: 19,
-            color: AppPalette.primary,
-          ),
-        ),
-        const SizedBox(width: 6),
         InkWell(
           onTap: onOpenProfile,
           customBorder: const CircleBorder(),
@@ -413,16 +393,16 @@ class _Header extends StatelessWidget {
             width: 34,
             height: 34,
             alignment: Alignment.center,
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: AppPalette.primaryContainer,
+              color: context.colors.primaryContainer,
             ),
             child: Text(
               initial,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w700,
-                color: AppPalette.primary,
+                color: context.colors.primary,
               ),
             ),
           ),
@@ -757,7 +737,7 @@ class _MacroBreakdownCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     return ColoredBox(
-      color: AppPalette.surface,
+      color: context.colors.surface,
       child: Row(
         children: [
           Expanded(
@@ -766,7 +746,7 @@ class _MacroBreakdownCard extends StatelessWidget {
               progress: targetProtein <= 0
                   ? 0
                   : (consumedProtein / targetProtein).clamp(0.0, 1.0),
-              color: AppPalette.secondary,
+              color: context.colors.secondary,
             ),
           ),
           Expanded(
@@ -784,7 +764,7 @@ class _MacroBreakdownCard extends StatelessWidget {
               progress: targetCarbs <= 0
                   ? 0
                   : (consumedCarbs / targetCarbs).clamp(0.0, 1.0),
-              color: AppPalette.accent,
+              color: context.nutri.accent,
             ),
           ),
         ],
@@ -812,10 +792,10 @@ class _MacroBar extends StatelessWidget {
       children: [
         Text(
           '$label $percent%',
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 11,
             fontWeight: FontWeight.w700,
-            color: AppPalette.onSurface,
+            color: context.colors.onSurface,
             height: 1.1,
           ),
         ),
@@ -827,7 +807,7 @@ class _MacroBar extends StatelessWidget {
             borderRadius: BorderRadius.circular(3.5),
             child: Stack(
               children: [
-                Container(color: AppPalette.surfaceVariant),
+                Container(color: context.colors.surfaceContainerHighest),
                 FractionallySizedBox(
                   widthFactor: progress.clamp(0.0, 1.0),
                   child: Container(color: color),
@@ -859,9 +839,10 @@ class _DateNavigator extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final lang = Localizations.localeOf(context).languageCode;
     final label = isToday
-        ? l10n.todayLabel(formatDayDate(date))
-        : '${formatDayDate(date)}, ${_weekdayUz(date.weekday)}';
+        ? l10n.todayLabel(formatDayDate(date, lang))
+        : '${formatDayDate(date, lang)}, ${formatWeekday(date.weekday, lang)}';
     return GestureDetector(
       onHorizontalDragEnd: (details) {
         final v = details.primaryVelocity ?? 0;
@@ -874,9 +855,11 @@ class _DateNavigator extends StatelessWidget {
       child: Container(
         height: 40,
         decoration: BoxDecoration(
-          color: AppPalette.surface,
+          color: context.colors.surface,
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: _cardBorder),
+          border: Border.all(
+            color: context.colors.outline.withValues(alpha: 0.55),
+          ),
         ),
         padding: const EdgeInsets.symmetric(horizontal: 4),
         child: Row(
@@ -885,10 +868,10 @@ class _DateNavigator extends StatelessWidget {
               onPressed: onPrevious,
               visualDensity: VisualDensity.compact,
               tooltip: l10n.back,
-              icon: const Icon(
+              icon: Icon(
                 Icons.chevron_left_rounded,
                 size: 22,
-                color: AppPalette.onSurfaceMuted,
+                color: context.nutri.muted,
               ),
             ),
             Expanded(
@@ -900,10 +883,10 @@ class _DateNavigator extends StatelessWidget {
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      const Icon(
+                      Icon(
                         Icons.calendar_today_outlined,
                         size: 16,
-                        color: AppPalette.primary,
+                        color: context.colors.primary,
                       ),
                       const SizedBox(width: 7),
                       Flexible(
@@ -911,10 +894,10 @@ class _DateNavigator extends StatelessWidget {
                           label,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 12.5,
                             fontWeight: FontWeight.w600,
-                            color: AppPalette.onSurface,
+                            color: context.colors.onSurface,
                           ),
                         ),
                       ),
@@ -931,8 +914,8 @@ class _DateNavigator extends StatelessWidget {
                 Icons.chevron_right_rounded,
                 size: 22,
                 color: onNext == null
-                    ? AppPalette.outline
-                    : AppPalette.onSurfaceMuted,
+                    ? context.colors.outline
+                    : context.nutri.muted,
               ),
             ),
           ],
@@ -951,7 +934,7 @@ class _AddMealButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     return Material(
-      color: AppPalette.primary,
+      color: context.colors.primary,
       borderRadius: BorderRadius.circular(14),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -961,17 +944,17 @@ class _AddMealButton extends StatelessWidget {
           child: Row(
             children: [
               const SizedBox(width: 16),
-              const Icon(Icons.add_rounded, size: 20, color: Colors.white),
+              Icon(Icons.add_rounded, size: 20, color: context.colors.onPrimary),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
                   l10n.addMeal,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 13.5,
                     fontWeight: FontWeight.w600,
-                    color: Colors.white,
+                    color: context.colors.onPrimary,
                   ),
                 ),
               ),
@@ -993,10 +976,10 @@ class _BozorButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     return Material(
-      color: AppPalette.surface,
+      color: context.colors.surface,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(14),
-        side: const BorderSide(color: AppPalette.outline),
+        side: BorderSide(color: context.colors.outline),
       ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -1006,18 +989,18 @@ class _BozorButton extends StatelessWidget {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const Icon(
+              Icon(
                 Icons.shopping_cart_outlined,
                 size: 18,
-                color: AppPalette.primary,
+                color: context.colors.primary,
               ),
               const SizedBox(width: 7),
               Text(
                 l10n.bozor,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 13.5,
                   fontWeight: FontWeight.w600,
-                  color: AppPalette.primary,
+                  color: context.colors.primary,
                 ),
               ),
             ],
@@ -1047,17 +1030,19 @@ class _PlanCard extends StatelessWidget {
     return Container(
       height: 126,
       decoration: BoxDecoration(
-        color: AppPalette.surface,
+        color: context.colors.surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: _cardBorder),
+        border: Border.all(
+          color: context.colors.outline.withValues(alpha: 0.55),
+        ),
       ),
       child: items.isEmpty
           ? Center(
               child: Text(
                 l10n.todayPlanEmpty,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 13,
-                  color: AppPalette.onSurfaceMuted,
+                  color: context.nutri.muted,
                 ),
               ),
             )
@@ -1072,7 +1057,10 @@ class _PlanCard extends StatelessWidget {
                 ),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 14),
-                  child: Container(height: 1, color: AppPalette.surfaceVariant),
+                  child: Container(
+                    height: 1,
+                    color: context.colors.surfaceContainerHighest,
+                  ),
                 ),
                 Expanded(
                   child: items.length > 1
@@ -1107,7 +1095,7 @@ class _PlanRow extends StatelessWidget {
     final circleColor = isLunch
         ? context.nutri.infoContainer
         : context.nutri.accentContainer;
-    final iconColor = isLunch ? context.nutri.info : AppPalette.primary;
+    final iconColor = isLunch ? context.nutri.info : context.colors.primary;
     final icon = switch (item.slot) {
       MealSlot.breakfast => Icons.wb_sunny_outlined,
       MealSlot.lunch => Icons.lunch_dining_outlined,
@@ -1135,9 +1123,9 @@ class _PlanRow extends StatelessWidget {
               children: [
                 Text(
                   mealSlotLabel(l10n, item.slot),
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 10.5,
-                    color: AppPalette.onSurfaceMuted,
+                    color: context.nutri.muted,
                     height: 1.1,
                   ),
                 ),
@@ -1146,10 +1134,10 @@ class _PlanRow extends StatelessWidget {
                   item.nameUz,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 13.5,
                     fontWeight: FontWeight.w600,
-                    color: AppPalette.onSurface,
+                    color: context.colors.onSurface,
                     height: 1.15,
                   ),
                 ),
@@ -1158,9 +1146,7 @@ class _PlanRow extends StatelessWidget {
           ),
           const SizedBox(width: 8),
           Material(
-            color: item.checked
-                ? context.nutri.accentContainer
-                : AppPalette.accentContainer,
+            color: context.nutri.accentContainer,
             borderRadius: BorderRadius.circular(14),
             clipBehavior: Clip.antiAlias,
             child: InkWell(
@@ -1178,18 +1164,18 @@ class _PlanRow extends StatelessWidget {
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
                     else
-                      const Icon(
+                      Icon(
                         Icons.check_rounded,
                         size: 15,
-                        color: AppPalette.primary,
+                        color: context.colors.primary,
                       ),
                     const SizedBox(width: 4),
                     Text(
                       l10n.homeEaten,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 10.5,
                         fontWeight: FontWeight.w600,
-                        color: AppPalette.primary,
+                        color: context.colors.primary,
                       ),
                     ),
                   ],
@@ -1289,7 +1275,7 @@ class _QuickStatCard extends StatelessWidget {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: text.labelLarge?.copyWith(
-              color: AppPalette.onSurface,
+              color: context.colors.onSurface,
               fontWeight: FontWeight.w700,
             ),
           ),

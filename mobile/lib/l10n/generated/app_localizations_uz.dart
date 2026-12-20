@@ -4,7 +4,7 @@ import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
 
-/// The translations for Uzbek (`uz`).
+/// The translations for `uz`.
 class AppLocalizationsUz extends AppLocalizations {
   AppLocalizationsUz([String locale = 'uz']) : super(locale);
 
@@ -193,8 +193,7 @@ class AppLocalizationsUz extends AppLocalizations {
   String get pilotTitle => 'Yopiq beta';
 
   @override
-  String get pilotBody =>
-      'Urganch uchun yopiq beta. Taklif kodi yoki kutish ro\'yxati orqali qo\'shiling.';
+  String get pilotBody => 'Urganch uchun yopiq beta. Taklif kodi yoki kutish ro\'yxati orqali qo\'shiling.';
 
   @override
   String get waitlistButton => 'Kutish ro\'yxatiga yozilish';
@@ -212,12 +211,15 @@ class AppLocalizationsUz extends AppLocalizations {
   String get onboardingTitle => 'Siz haqingizda';
 
   @override
-  String get onboardingSubtitle =>
-      'Maqsadlaringizni hisoblash uchun bir necha savol';
+  String get onboardingSubtitle => 'Maqsadlaringizni hisoblash uchun bir necha savol';
 
   @override
   String stepProgress(int current, int total) {
-    return '$current/$total';
+    final intl.NumberFormat currentNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final String currentString = currentNumberFormat.format(current);
+    final intl.NumberFormat totalNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final String totalString = totalNumberFormat.format(total);
+    return '$currentString/$totalString';
   }
 
   @override
@@ -380,8 +382,7 @@ class AppLocalizationsUz extends AppLocalizations {
   String get homeAiCardTitle => 'AI maslahatchi';
 
   @override
-  String get homeAiCardSubtitle =>
-      'Parhez va ovqatlanish bo\'yicha savol bering';
+  String get homeAiCardSubtitle => 'Parhez va ovqatlanish bo\'yicha savol bering';
 
   @override
   String get chatTitle => 'AI maslahatchi';
@@ -396,8 +397,7 @@ class AppLocalizationsUz extends AppLocalizations {
   String get chatSend => 'Yuborish';
 
   @override
-  String get chatGreeting =>
-      'Assalomu alaykum! Men Nutri AI maslahatchisiman. Parhez, kaloriya yoki taom tanlash bo\'yicha savol bering.';
+  String get chatGreeting => 'Assalomu alaykum! Men Nutri AI maslahatchisiman. Parhez, kaloriya yoki taom tanlash bo\'yicha savol bering.';
 
   @override
   String get chatError => 'AI javob qaytarmadi. Qayta urinib ko\'ring.';
@@ -416,7 +416,9 @@ class AppLocalizationsUz extends AppLocalizations {
 
   @override
   String kundalikTableBadge(int number, String title) {
-    return 'Parhez stoli №$number — $title';
+    final intl.NumberFormat numberNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final String numberString = numberNumberFormat.format(number);
+    return 'Parhez stoli №$numberString — $title';
   }
 
   @override
@@ -450,18 +452,16 @@ class AppLocalizationsUz extends AppLocalizations {
   String get kundalikIncomplete => 'Onboardingni yakunlang';
 
   @override
-  String get kundalikEmptySlot =>
-      'Ushbu bo\'lim bo\'yicha ma\'lumotlar tekshirilmoqda / to\'ldirilmoqda';
+  String get kundalikEmptySlot => 'Ushbu bo\'lim bo\'yicha ma\'lumotlar tekshirilmoqda / to\'ldirilmoqda';
 
   @override
   String get kundalikSuggestedTitle => 'Sizga tavsiya etilgan taomlar';
 
   @override
-  String get kundalikSuggestedHint =>
-      'Yuqoriga surib boshqa tavsiyalarni ko\'ring';
+  String get kundalikSuggestedHint => 'Yuqoriga surib boshqa tavsiyalarni ko\'ring';
 
   @override
-  String get bozor => 'Bozor';
+  String get bozor => 'Buyurtma';
 
   @override
   String get deliveryPageTitle => 'Yetkazib berish';
@@ -483,7 +483,9 @@ class AppLocalizationsUz extends AppLocalizations {
 
   @override
   String streakDays(int days) {
-    return '$days kun';
+    final intl.NumberFormat daysNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final String daysString = daysNumberFormat.format(days);
+    return '$daysString kun';
   }
 
   @override
@@ -511,8 +513,7 @@ class AppLocalizationsUz extends AppLocalizations {
   String get dailyScore => 'Kunlik ball';
 
   @override
-  String get dailyScoreInfo =>
-      'Rejaga amallik, makro balans va suv asosida hisoblanadi.';
+  String get dailyScoreInfo => 'Rejaga amallik, makro balans va suv asosida hisoblanadi.';
 
   @override
   String get diaryTitle => 'Kundalik';
@@ -728,7 +729,9 @@ class AppLocalizationsUz extends AppLocalizations {
 
   @override
   String confidence(int percent) {
-    return '$percent% ishonch';
+    final intl.NumberFormat percentNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final String percentString = percentNumberFormat.format(percent);
+    return '$percentString% ishonch';
   }
 
   @override
@@ -741,8 +744,7 @@ class AppLocalizationsUz extends AppLocalizations {
   String get mealSlotLabel => 'Kunlik ovqat';
 
   @override
-  String get estimateNotice =>
-      'AI bahosi — saqlashdan oldin tahrirlashingiz mumkin.';
+  String get estimateNotice => 'AI bahosi — saqlashdan oldin tahrirlashingiz mumkin.';
 
   @override
   String get saveEntry => 'Saqlash';
@@ -775,7 +777,9 @@ class AppLocalizationsUz extends AppLocalizations {
 
   @override
   String dayLabel(int n) {
-    return 'Kun $n';
+    final intl.NumberFormat nNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final String nString = nNumberFormat.format(n);
+    return 'Kun $nString';
   }
 
   @override
@@ -812,8 +816,7 @@ class AppLocalizationsUz extends AppLocalizations {
   String get generatingPlan => 'Reja tuzilmoqda...';
 
   @override
-  String get planLocked =>
-      '7 kunlik reja, cheksiz almashtirish va xarid ro\'yxati Premium obunada mavjud.';
+  String get planLocked => '7 kunlik reja, cheksiz almashtirish va xarid ro\'yxati Premium obunada mavjud.';
 
   @override
   String dayTotal(String actual, String target) {
@@ -828,12 +831,18 @@ class AppLocalizationsUz extends AppLocalizations {
 
   @override
   String groceriesProgress(int checked, int total) {
-    return '$checked/$total olindi';
+    final intl.NumberFormat checkedNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final String checkedString = checkedNumberFormat.format(checked);
+    final intl.NumberFormat totalNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final String totalString = totalNumberFormat.format(total);
+    return '$checkedString/$totalString olindi';
   }
 
   @override
   String familyMultiplier(int n) {
-    return 'Oila uchun ×$n';
+    final intl.NumberFormat nNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final String nString = nNumberFormat.format(n);
+    return 'Oila uchun ×$nString';
   }
 
   @override
@@ -925,7 +934,9 @@ class AppLocalizationsUz extends AppLocalizations {
 
   @override
   String remainingStock(int count) {
-    return 'Qoldi: $count';
+    final intl.NumberFormat countNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+    return 'Qoldi: $countString';
   }
 
   @override
@@ -1007,12 +1018,10 @@ class AppLocalizationsUz extends AppLocalizations {
   String get premiumPrice => '39 000 so\'m/oy';
 
   @override
-  String get premiumBenefits =>
-      '7 kunlik AI reja, cheksiz almashtirish, xarid ro\'yxati va oila rejimi.';
+  String get premiumBenefits => '7 kunlik AI reja, cheksiz almashtirish, xarid ro\'yxati va oila rejimi.';
 
   @override
-  String get premiumBillingNote =>
-      'Har oy avtomatik yangilanadi. Istalgan vaqtda bekor qilishingiz mumkin.';
+  String get premiumBillingNote => 'Har oy avtomatik yangilanadi. Istalgan vaqtda bekor qilishingiz mumkin.';
 
   @override
   String get premiumCta => 'Premiumni boshlash';
@@ -1048,12 +1057,10 @@ class AppLocalizationsUz extends AppLocalizations {
   String get targetsSaved => 'Me\'yorlar saqlandi';
 
   @override
-  String get targetsInfo =>
-      'Qo\'lda kiritilgan qiymatlar avtomatik hisobdan ustun turadi.';
+  String get targetsInfo => 'Qo\'lda kiritilgan qiymatlar avtomatik hisobdan ustun turadi.';
 
   @override
-  String get portalComingSoon =>
-      'Bu bo\'lim keyingi bosqichda to\'liq ishga tushadi.';
+  String get portalComingSoon => 'Bu bo\'lim keyingi bosqichda to\'liq ishga tushadi.';
 
   @override
   String get roleKitchenOrders => 'Buyurtmalar';
@@ -1099,7 +1106,9 @@ class AppLocalizationsUz extends AppLocalizations {
 
   @override
   String resendIn(int seconds) {
-    return 'Qayta yuborish: ${seconds}s';
+    final intl.NumberFormat secondsNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final String secondsString = secondsNumberFormat.format(seconds);
+    return 'Qayta yuborish: $secondsStrings';
   }
 
   @override
@@ -1324,8 +1333,7 @@ class AppLocalizationsUz extends AppLocalizations {
   String get imagePickFailed => 'Rasm tanlab bo\'lmadi';
 
   @override
-  String get photoTrialHint =>
-      'Premium obunada AI foto tahlili kvotasi cheksiz';
+  String get photoTrialHint => 'Premium obunada AI foto tahlili kvotasi cheksiz';
 
   @override
   String get confidenceLow => 'Ishonch past — taomni tekshiring';
@@ -1355,7 +1363,7 @@ class AppLocalizationsUz extends AppLocalizations {
   String get orderSheetTitle => 'Oshxona menyusidan tanlash';
 
   @override
-  String get orderExternal => 'Bozorga o\'tish';
+  String get orderExternal => 'Buyurtmaga o\'tish';
 
   @override
   String get groceryEmpty => 'Xarid ro\'yxati bo\'sh';
@@ -1402,7 +1410,7 @@ class AppLocalizationsUz extends AppLocalizations {
   String get viewOrder => 'Buyurtmani ko\'rish';
 
   @override
-  String get backToMarket => 'Bozorga qaytish';
+  String get backToMarket => 'Menyuga qaytish';
 
   @override
   String get minProtein => 'Oqsil (kamida g)';
@@ -1483,8 +1491,7 @@ class AppLocalizationsUz extends AppLocalizations {
   String get rateOrder => 'Buyurtmani baholang';
 
   @override
-  String get portionAccuracy =>
-      'Porsiya aniqligi: vazn va sifat yorliqdagiga mos keldi';
+  String get portionAccuracy => 'Porsiya aniqligi: vazn va sifat yorliqdagiga mos keldi';
 
   @override
   String get reviewComment => 'Sharh (ixtiyoriy)';
@@ -1584,8 +1591,7 @@ class AppLocalizationsUz extends AppLocalizations {
   }
 
   @override
-  String get consentLabelText =>
-      'Biometrik va kundalik ma\'lumotlarimni dietolog bilan ulashishga roziman';
+  String get consentLabelText => 'Biometrik va kundalik ma\'lumotlarimni dietolog bilan ulashishga roziman';
 
   @override
   String get consentRequiredError => 'Avval rozilikni tasdiqlang';
@@ -1651,8 +1657,7 @@ class AppLocalizationsUz extends AppLocalizations {
   String get manualTargets => 'Qo\'lda kiritilgan';
 
   @override
-  String get minKcalWarning =>
-      'Kaloriya 1200 kcal dan past bo\'lmasligi tavsiya etiladi';
+  String get minKcalWarning => 'Kaloriya 1200 kcal dan past bo\'lmasligi tavsiya etiladi';
 
   @override
   String get invalidNumber => 'To\'g\'ri son kiriting';
@@ -1870,7 +1875,11 @@ class AppLocalizationsUz extends AppLocalizations {
 
   @override
   String seatsUsed(int used, int total) {
-    return '$used/$total joy band';
+    final intl.NumberFormat usedNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final String usedString = usedNumberFormat.format(used);
+    final intl.NumberFormat totalNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final String totalString = totalNumberFormat.format(total);
+    return '$usedString/$totalString joy band';
   }
 
   @override
@@ -2295,14 +2304,13 @@ class AppLocalizationsUz extends AppLocalizations {
   String get basketTitle => 'Savat';
 
   @override
-  String get cartEmptyCta => 'Bozorga o\'tish';
+  String get cartEmptyCta => 'Menyuga o\'tish';
 
   @override
   String get addMoreItems => 'Yana qo\'shish';
 
   @override
-  String get orderConfirmedBody =>
-      'Buyurtma qabul qilindi va oshxonaga yuborildi.';
+  String get orderConfirmedBody => 'Buyurtma qabul qilindi va oshxonaga yuborildi.';
 
   @override
   String deliveryFeeFrom(String price) {
@@ -2348,14 +2356,13 @@ class AppLocalizationsUz extends AppLocalizations {
   String get kcalPer100g => '100 g uchun';
 
   @override
-  String get cartOtherKitchen =>
-      'Savatda boshqa oshxona taomlari bor. Yangi taom bilan almashtirilsinmi?';
+  String get cartOtherKitchen => 'Savatda boshqa oshxona taomlari bor. Yangi taom bilan almashtirilsinmi?';
 
   @override
   String get emptyCartTitle => 'Savat bo\'sh';
 
   @override
-  String get emptyCartBody => 'Bozordan mazali va foydali taomlarni tanlang.';
+  String get emptyCartBody => 'Hamkor oshxonalardan mazali va foydali taomlarni tanlang.';
 
   @override
   String get browseMenu => 'Menyuga o\'tish';
@@ -2413,7 +2420,9 @@ class AppLocalizationsUz extends AppLocalizations {
 
   @override
   String orderLineQty(int qty) {
-    return '$qty dona';
+    final intl.NumberFormat qtyNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final String qtyString = qtyNumberFormat.format(qty);
+    return '$qtyString dona';
   }
 
   @override
@@ -2475,12 +2484,16 @@ class AppLocalizationsUz extends AppLocalizations {
 
   @override
   String yearsShort(int n) {
-    return '$n yosh';
+    final intl.NumberFormat nNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final String nString = nNumberFormat.format(n);
+    return '$nString yosh';
   }
 
   @override
   String cmShort(int n) {
-    return '$n sm';
+    final intl.NumberFormat nNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final String nString = nNumberFormat.format(n);
+    return '$nString sm';
   }
 
   @override
@@ -2549,19 +2562,16 @@ class AppLocalizationsUz extends AppLocalizations {
   String get healthStepTitle => 'Salomatlik ko\'rsatkichlari';
 
   @override
-  String get rolePortalUnavailable =>
-      'Bu rol uchun portal hozircha mavjud emas.';
+  String get rolePortalUnavailable => 'Bu rol uchun portal hozircha mavjud emas.';
 
   @override
-  String get healthStepSubtitle =>
-      'Surunkali kasalliklar, dori-darmonlar va izohlarni belgilang — parhez stolingiz shu ma\'lumotlarga qarab tavsiya etiladi.';
+  String get healthStepSubtitle => 'Surunkali kasalliklar, dori-darmonlar va izohlarni belgilang — parhez stolingiz shu ma\'lumotlarga qarab tavsiya etiladi.';
 
   @override
   String get healthConditionsLabel => 'Surunkali kasalliklar yoki holatlar';
 
   @override
-  String get healthConditionsHint =>
-      'Bir nechta tanlash mumkin; kasallik bo\'lmasa bo\'sh qoldiring.';
+  String get healthConditionsHint => 'Bir nechta tanlash mumkin; kasallik bo\'lmasa bo\'sh qoldiring.';
 
   @override
   String get medicationsLabel => 'Qabul qilayotgan dori-darmonlar';
@@ -2573,8 +2583,7 @@ class AppLocalizationsUz extends AppLocalizations {
   String get healthNotesLabel => 'Qo\'shimcha izohlar';
 
   @override
-  String get healthNotesHint =>
-      'Ixtiyoriy: allergiya, operatsiya yoki boshqa muhim ma\'lumot';
+  String get healthNotesHint => 'Ixtiyoriy: allergiya, operatsiya yoki boshqa muhim ma\'lumot';
 
   @override
   String get healthProfileTitle => 'Salomatlik profili';
@@ -2616,8 +2625,7 @@ class AppLocalizationsUz extends AppLocalizations {
   String get dietTablePreviewTitle => '15 ta parhez stoli';
 
   @override
-  String get dietTablePreviewSubtitle =>
-      'Holatingizga mos blokni tanlab, batafsil ko\'ring.';
+  String get dietTablePreviewSubtitle => 'Holatingizga mos blokni tanlab, batafsil ko\'ring.';
 
   @override
   String get dietTableIndications => 'Kimlarga tavsiya etiladi';
@@ -2633,16 +2641,16 @@ class AppLocalizationsUz extends AppLocalizations {
 
   @override
   String dietTableNumber(int number) {
-    return '$number-son parhez stoli';
+    final intl.NumberFormat numberNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final String numberString = numberNumberFormat.format(number);
+    return '$numberString-son parhez stoli';
   }
 
   @override
-  String get dietTableSubtitle =>
-      'Pevzner bo\'yicha 15 ta standart parhez stoli';
+  String get dietTableSubtitle => 'Pevzner bo\'yicha 15 ta standart parhez stoli';
 
   @override
-  String get dietTableDisclaimer =>
-      'Bu tavsiya umumiy ma\'lumot uchun; individual parhezni shifokor yoki dietolog bilan kelishib oling.';
+  String get dietTableDisclaimer => 'Bu tavsiya umumiy ma\'lumot uchun; individual parhezni shifokor yoki dietolog bilan kelishib oling.';
 
   @override
   String get dietTableBasedOn => 'Sizning ma\'lumotlaringiz asosida';
@@ -2652,7 +2660,9 @@ class AppLocalizationsUz extends AppLocalizations {
 
   @override
   String dietTableCodeLabel(int number) {
-    return '№$number';
+    final intl.NumberFormat numberNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final String numberString = numberNumberFormat.format(number);
+    return '№$numberString';
   }
 
   @override
@@ -2713,344 +2723,329 @@ class AppLocalizationsUz extends AppLocalizations {
   String get dietTable1Title => 'Oshqozon yarasi';
 
   @override
-  String get dietTable1Desc =>
-      'Oshqozon va 12 barmoq ichak shilliq qavatini himoya qiluvchi yumshoq, kam tirnaydigan ratsion.';
+  String get dietTable1Desc => 'Oshqozon va 12 barmoq ichak shilliq qavatini himoya qiluvchi yumshoq, kam tirnaydigan ratsion.';
 
   @override
-  String get dietTable1Indications =>
-      'Oshqozon yoki 12 barmoq ichak yarasi, kuchaygan gastrit.';
+  String get dietTable1Indications => 'Oshqozon yoki 12 barmoq ichak yarasi, kuchaygan gastrit.';
 
   @override
-  String get dietTable1Allowed =>
-      'Suyuq bo\'tqalar, bug\'da pishirilgan tovuq va baliq, tuxum oqi, qaynatilgan sabzavot pyuresi, kam yog\'li sut mahsulotlari, oq non.';
+  String get dietTable1Allowed => 'Suyuq bo\'tqalar, bug\'da pishirilgan tovuq va baliq, tuxum oqi, qaynatilgan sabzavot pyuresi, kam yog\'li sut mahsulotlari, oq non.';
 
   @override
-  String get dietTable1Avoid =>
-      'Achchiq, qovurilgan, dudlangan taomlar, kuchli choy, qahva, gazli ichimliklar, xom sabzavot, sitrus.';
+  String get dietTable1Avoid => 'Achchiq, qovurilgan, dudlangan taomlar, kuchli choy, qahva, gazli ichimliklar, xom sabzavot, sitrus.';
 
   @override
-  String get dietTable1SampleMenu =>
-      'Nonushta: sutli guruch bo\'tqasi. Tushlik: bug\'da tovuq va sabzavot pyuresi. Kechki ovqat: baliq kotleti va kartoshka pyuresi.';
+  String get dietTable1SampleMenu => 'Nonushta: sutli guruch bo\'tqasi. Tushlik: bug\'da tovuq va sabzavot pyuresi. Kechki ovqat: baliq kotleti va kartoshka pyuresi.';
 
   @override
   String get dietTable2Title => 'Gastrit (kislotalilik pasaygan)';
 
   @override
-  String get dietTable2Desc =>
-      'Oshqozon shirasini yumshoq rag\'batlantiradigan, hazm qilishni yengillashtiruvchi ratsion.';
+  String get dietTable2Desc => 'Oshqozon shirasini yumshoq rag\'batlantiradigan, hazm qilishni yengillashtiruvchi ratsion.';
 
   @override
-  String get dietTable2Indications =>
-      'Surunkali gastrit kislotalilik pasaygan, oshqozon-ichak sekretsiyasi sustligi.';
+  String get dietTable2Indications => 'Surunkali gastrit kislotalilik pasaygan, oshqozon-ichak sekretsiyasi sustligi.';
 
   @override
-  String get dietTable2Allowed =>
-      'Qaynatilgan go\'sht va baliq, sabzavotli sho\'rvalar, tvorog, kefir, tuxum, yumshoq pishloq, meva pyuresi.';
+  String get dietTable2Allowed => 'Qaynatilgan go\'sht va baliq, sabzavotli sho\'rvalar, tvorog, kefir, tuxum, yumshoq pishloq, meva pyuresi.';
 
   @override
-  String get dietTable2Avoid =>
-      'Juda yog\'li va qovurilgan taomlar, dudlangan mahsulotlar, achchiq ziravorlar, yangi pishiriqlar, spirtli ichimliklar.';
+  String get dietTable2Avoid => 'Juda yog\'li va qovurilgan taomlar, dudlangan mahsulotlar, achchiq ziravorlar, yangi pishiriqlar, spirtli ichimliklar.';
 
   @override
-  String get dietTable2SampleMenu =>
-      'Nonushta: tvorog va banan. Tushlik: sabzavotli sho\'rva va qaynatilgan tovuq. Kechki ovqat: bug\'da baliq va grechka.';
+  String get dietTable2SampleMenu => 'Nonushta: tvorog va banan. Tushlik: sabzavotli sho\'rva va qaynatilgan tovuq. Kechki ovqat: bug\'da baliq va grechka.';
 
   @override
   String get dietTable3Title => 'Ich qotishi';
 
   @override
-  String get dietTable3Desc =>
-      'Tolaga boy, ichak harakatini yaxshilaydigan va ko\'p suyuqlik talab qiladigan ratsion.';
+  String get dietTable3Desc => 'Tolaga boy, ichak harakatini yaxshilaydigan va ko\'p suyuqlik talab qiladigan ratsion.';
 
   @override
-  String get dietTable3Indications =>
-      'Surunkali ich qotishi, ichak harakati sustligi.';
+  String get dietTable3Indications => 'Surunkali ich qotishi, ichak harakati sustligi.';
 
   @override
-  String get dietTable3Allowed =>
-      'Butun don non, grechka, suli, sabzavot va mevalar, o\'rik, olxo\'ri, kefir, o\'simlik yog\'i.';
+  String get dietTable3Allowed => 'Butun don non, grechka, suli, sabzavot va mevalar, o\'rik, olxo\'ri, kefir, o\'simlik yog\'i.';
 
   @override
-  String get dietTable3Avoid =>
-      'Oq non, shirinliklar, choy va qahvani haddan ortiq ichish, qovurilgan va yog\'li taomlar.';
+  String get dietTable3Avoid => 'Oq non, shirinliklar, choy va qahvani haddan ortiq ichish, qovurilgan va yog\'li taomlar.';
 
   @override
-  String get dietTable3SampleMenu =>
-      'Nonushta: suli bo\'tqasi va olma. Tushlik: grechka, sabzavotli salat va qaynatilgan go\'sht. Kechki ovqat: kefir va bug\'doyli salat.';
+  String get dietTable3SampleMenu => 'Nonushta: suli bo\'tqasi va olma. Tushlik: grechka, sabzavotli salat va qaynatilgan go\'sht. Kechki ovqat: kefir va bug\'doyli salat.';
 
   @override
   String get dietTable4Title => 'Ich ketishi / o\'tkir ichak';
 
   @override
-  String get dietTable4Desc =>
-      'Ichakni tinchlantiruvchi, kam tolali va yumshoq taomlardan iborat qisqa muddatli ratsion.';
+  String get dietTable4Desc => 'Ichakni tinchlantiruvchi, kam tolali va yumshoq taomlardan iborat qisqa muddatli ratsion.';
 
   @override
-  String get dietTable4Indications =>
-      'O\'tkir enterokolit, ich ketishi, oshqozon-ichak buzilishi.';
+  String get dietTable4Indications => 'O\'tkir enterokolit, ich ketishi, oshqozon-ichak buzilishi.';
 
   @override
-  String get dietTable4Allowed =>
-      'Guruch bo\'tqasi, suvda qaynatilgan tovuq, tuxum, oq non, pishirilgan olma, kam yog\'li qatiq.';
+  String get dietTable4Allowed => 'Guruch bo\'tqasi, suvda qaynatilgan tovuq, tuxum, oq non, pishirilgan olma, kam yog\'li qatiq.';
 
   @override
-  String get dietTable4Avoid =>
-      'Yog\'li, achchiq va qovurilgan taomlar, sut, xom sabzavot, meva sharbatlari, dudlangan mahsulotlar.';
+  String get dietTable4Avoid => 'Yog\'li, achchiq va qovurilgan taomlar, sut, xom sabzavot, meva sharbatlari, dudlangan mahsulotlar.';
 
   @override
-  String get dietTable4SampleMenu =>
-      'Nonushta: guruch bo\'tqasi. Tushlik: suvda tovuq va oq non. Kechki ovqat: pishirilgan olma va kam yog\'li qatiq.';
+  String get dietTable4SampleMenu => 'Nonushta: guruch bo\'tqasi. Tushlik: suvda tovuq va oq non. Kechki ovqat: pishirilgan olma va kam yog\'li qatiq.';
 
   @override
   String get dietTable5Title => 'Jigar va o\'t pufagi';
 
   @override
-  String get dietTable5Desc =>
-      'Jigar va o\'t yo\'llarini ortiqcha yuklamaydigan, kam yog\'li va pishirilgan ratsion.';
+  String get dietTable5Desc => 'Jigar va o\'t yo\'llarini ortiqcha yuklamaydigan, kam yog\'li va pishirilgan ratsion.';
 
   @override
-  String get dietTable5Indications =>
-      'Surunkali gepatit, xoletsistit, o\'t pufagi kasalliklari.';
+  String get dietTable5Indications => 'Surunkali gepatit, xoletsistit, o\'t pufagi kasalliklari.';
 
   @override
-  String get dietTable5Allowed =>
-      'Sabzavotli sho\'rvalar, yog\'siz go\'sht va baliq, tvorog, sutli bo\'tqalar, pishirilgan sabzavotlar, mevalar.';
+  String get dietTable5Allowed => 'Sabzavotli sho\'rvalar, yog\'siz go\'sht va baliq, tvorog, sutli bo\'tqalar, pishirilgan sabzavotlar, mevalar.';
 
   @override
-  String get dietTable5Avoid =>
-      'Qovurilgan, yog\'li, achchiq taomlar, jigar va buyrak mahsulotlari, tuxum sarig\'i (cheklangan), gazli ichimliklar.';
+  String get dietTable5Avoid => 'Qovurilgan, yog\'li, achchiq taomlar, jigar va buyrak mahsulotlari, tuxum sarig\'i (cheklangan), gazli ichimliklar.';
 
   @override
-  String get dietTable5SampleMenu =>
-      'Nonushta: sutli grechka. Tushlik: sabzavotli sho\'rva va bug\'da tovuq. Kechki ovqat: tvorog va pishirilgan olma.';
+  String get dietTable5SampleMenu => 'Nonushta: sutli grechka. Tushlik: sabzavotli sho\'rva va bug\'da tovuq. Kechki ovqat: tvorog va pishirilgan olma.';
 
   @override
   String get dietTable6Title => 'Buyrak yetishmovchiligi';
 
   @override
-  String get dietTable6Desc =>
-      'Oqsil va tuzni cheklaydigan, buyraklarga yukni kamaytiruvchi maxsus ratsion.';
+  String get dietTable6Desc => 'Oqsil va tuzni cheklaydigan, buyraklarga yukni kamaytiruvchi maxsus ratsion.';
 
   @override
-  String get dietTable6Indications =>
-      'Surunkali buyrak yetishmovchiligi, og\'ir nefrit.';
+  String get dietTable6Indications => 'Surunkali buyrak yetishmovchiligi, og\'ir nefrit.';
 
   @override
-  String get dietTable6Allowed =>
-      'Kam oqsilli sabzavotlar, mevalar, guruch, kartoshka, o\'simlik yog\'i (cheklangan), shifokor ruxsati bilan sut mahsulotlari.';
+  String get dietTable6Allowed => 'Kam oqsilli sabzavotlar, mevalar, guruch, kartoshka, o\'simlik yog\'i (cheklangan), shifokor ruxsati bilan sut mahsulotlari.';
 
   @override
-  String get dietTable6Avoid =>
-      'Tuz, dudlangan va konservalangan mahsulotlar, go\'sht va baliqni ko\'p iste\'mol qilish, banan va quritilgan mevalar (cheklov bilan).';
+  String get dietTable6Avoid => 'Tuz, dudlangan va konservalangan mahsulotlar, go\'sht va baliqni ko\'p iste\'mol qilish, banan va quritilgan mevalar (cheklov bilan).';
 
   @override
-  String get dietTable6SampleMenu =>
-      'Nonushta: olma va kam tuzli bo\'tqa. Tushlik: sabzavotli sho\'rva va guruch. Kechki ovqat: pishirilgan kartoshka va sabzavot.';
+  String get dietTable6SampleMenu => 'Nonushta: olma va kam tuzli bo\'tqa. Tushlik: sabzavotli sho\'rva va guruch. Kechki ovqat: pishirilgan kartoshka va sabzavot.';
 
   @override
   String get dietTable7Title => 'Surunkali buyrak kasalligi';
 
   @override
-  String get dietTable7Desc =>
-      'Buyrak faoliyatini qo\'llab-quvvatlovchi, tuzni cheklaydigan yumshoq ratsion.';
+  String get dietTable7Desc => 'Buyrak faoliyatini qo\'llab-quvvatlovchi, tuzni cheklaydigan yumshoq ratsion.';
 
   @override
-  String get dietTable7Indications =>
-      'Surunkali nefrit, pielonefrit, buyrak kasalligi (yetishmovchiliksiz).';
+  String get dietTable7Indications => 'Surunkali nefrit, pielonefrit, buyrak kasalligi (yetishmovchiliksiz).';
 
   @override
-  String get dietTable7Allowed =>
-      'Yog\'siz go\'sht va baliq, tvorog, sabzavot va mevalar, guruch, grechka, kam tuzli non.';
+  String get dietTable7Allowed => 'Yog\'siz go\'sht va baliq, tvorog, sabzavot va mevalar, guruch, grechka, kam tuzli non.';
 
   @override
-  String get dietTable7Avoid =>
-      'Juda sho\'r, dudlangan, konservalangan va achchiq taomlar, ko\'p miqdorda go\'sht, gazli ichimliklar.';
+  String get dietTable7Avoid => 'Juda sho\'r, dudlangan, konservalangan va achchiq taomlar, ko\'p miqdorda go\'sht, gazli ichimliklar.';
 
   @override
-  String get dietTable7SampleMenu =>
-      'Nonushta: tvorog va pishirilgan olma. Tushlik: grechka va qaynatilgan tovuq. Kechki ovqat: sabzavotli salat va baliq.';
+  String get dietTable7SampleMenu => 'Nonushta: tvorog va pishirilgan olma. Tushlik: grechka va qaynatilgan tovuq. Kechki ovqat: sabzavotli salat va baliq.';
 
   @override
   String get dietTable8Title => 'Semizlik / vazn kamaytirish';
 
   @override
-  String get dietTable8Desc =>
-      'Kaloriya kamaytirilgan, oqsil yetarli va tolaga boy ratsion.';
+  String get dietTable8Desc => 'Kaloriya kamaytirilgan, oqsil yetarli va tolaga boy ratsion.';
 
   @override
-  String get dietTable8Indications =>
-      'Semizlik, ortiqcha vazn, vazn kamaytirish maqsadi.';
+  String get dietTable8Indications => 'Semizlik, ortiqcha vazn, vazn kamaytirish maqsadi.';
 
   @override
-  String get dietTable8Allowed =>
-      'Yog\'siz go\'sht va baliq, tuxum, sabzavotlar, ko\'k mevalar, butun don mahsulotlari, kam yog\'li sut mahsulotlari.';
+  String get dietTable8Allowed => 'Yog\'siz go\'sht va baliq, tuxum, sabzavotlar, ko\'k mevalar, butun don mahsulotlari, kam yog\'li sut mahsulotlari.';
 
   @override
-  String get dietTable8Avoid =>
-      'Shirinliklar, gazli va shirin ichimliklar, qovurilgan taomlar, tez ovqat, oq non va pishiriqlar.';
+  String get dietTable8Avoid => 'Shirinliklar, gazli va shirin ichimliklar, qovurilgan taomlar, tez ovqat, oq non va pishiriqlar.';
 
   @override
-  String get dietTable8SampleMenu =>
-      'Nonushta: tuxum va sabzavotli salat. Tushlik: bug\'da tovuq va grechka. Kechki ovqat: baliq va bug\'langan sabzavotlar.';
+  String get dietTable8SampleMenu => 'Nonushta: tuxum va sabzavotli salat. Tushlik: bug\'da tovuq va grechka. Kechki ovqat: baliq va bug\'langan sabzavotlar.';
 
   @override
   String get dietTable9Title => 'Qandli diabet';
 
   @override
-  String get dietTable9Desc =>
-      'Qondagi shakarni barqaror ushlab turuvchi, sekin hazm bo\'ladigan uglevodlarga asoslangan ratsion.';
+  String get dietTable9Desc => 'Qondagi shakarni barqaror ushlab turuvchi, sekin hazm bo\'ladigan uglevodlarga asoslangan ratsion.';
 
   @override
-  String get dietTable9Indications =>
-      '2-tur qandli diabet, insulin qarshiligi, prediabet.';
+  String get dietTable9Indications => '2-tur qandli diabet, insulin qarshiligi, prediabet.';
 
   @override
-  String get dietTable9Allowed =>
-      'Sabzavotlar, butun don mahsulotlari, yog\'siz go\'sht va baliq, tuxum, yong\'oq (o\'lchovli), kam shirin mevalar.';
+  String get dietTable9Allowed => 'Sabzavotlar, butun don mahsulotlari, yog\'siz go\'sht va baliq, tuxum, yong\'oq (o\'lchovli), kam shirin mevalar.';
 
   @override
-  String get dietTable9Avoid =>
-      'Shakar, shirinliklar, shirin ichimliklar, oq non, pishiriqlar, qovurilgan taomlar, alkogol.';
+  String get dietTable9Avoid => 'Shakar, shirinliklar, shirin ichimliklar, oq non, pishiriqlar, qovurilgan taomlar, alkogol.';
 
   @override
-  String get dietTable9SampleMenu =>
-      'Nonushta: tvorog va kam shirin meva. Tushlik: bug\'da tovuq, grechka va salat. Kechki ovqat: baliq va sabzavotlar.';
+  String get dietTable9SampleMenu => 'Nonushta: tvorog va kam shirin meva. Tushlik: bug\'da tovuq, grechka va salat. Kechki ovqat: baliq va sabzavotlar.';
 
   @override
   String get dietTable10Title => 'Yurak-qon tomir';
 
   @override
-  String get dietTable10Desc =>
-      'Tuz, to\'yingan yog\' va xolesterinni kamaytiruvchi, yurak uchun foydali ratsion.';
+  String get dietTable10Desc => 'Tuz, to\'yingan yog\' va xolesterinni kamaytiruvchi, yurak uchun foydali ratsion.';
 
   @override
-  String get dietTable10Indications =>
-      'Gipertoniya, yurak ishemik kasalligi, ateroskleroz, yurak yetishmovchiligi.';
+  String get dietTable10Indications => 'Gipertoniya, yurak ishemik kasalligi, ateroskleroz, yurak yetishmovchiligi.';
 
   @override
-  String get dietTable10Allowed =>
-      'Sabzavot va mevalar, yog\'siz baliq, tovuq, dukkaklilar, o\'simlik yog\'i, butun don mahsulotlari.';
+  String get dietTable10Allowed => 'Sabzavot va mevalar, yog\'siz baliq, tovuq, dukkaklilar, o\'simlik yog\'i, butun don mahsulotlari.';
 
   @override
-  String get dietTable10Avoid =>
-      'Tuz, dudlangan va yog\'li go\'sht, sariyog\', qovurilgan taomlar, shirinliklar, gazli ichimliklar.';
+  String get dietTable10Avoid => 'Tuz, dudlangan va yog\'li go\'sht, sariyog\', qovurilgan taomlar, shirinliklar, gazli ichimliklar.';
 
   @override
-  String get dietTable10SampleMenu =>
-      'Nonushta: suli bo\'tqasi va olma. Tushlik: bug\'da baliq va sabzavotli salat. Kechki ovqat: dukkakli sho\'rva va ozgina oq non.';
+  String get dietTable10SampleMenu => 'Nonushta: suli bo\'tqasi va olma. Tushlik: bug\'da baliq va sabzavotli salat. Kechki ovqat: dukkakli sho\'rva va ozgina oq non.';
 
   @override
   String get dietTable11Title => 'Nafas yo\'llari / bronxial astma';
 
   @override
-  String get dietTable11Desc =>
-      'Allergiya qo\'zg\'atuvchi mahsulotlarni cheklaydigan, immunitetni qo\'llab-quvvatlovchi ratsion.';
+  String get dietTable11Desc => 'Allergiya qo\'zg\'atuvchi mahsulotlarni cheklaydigan, immunitetni qo\'llab-quvvatlovchi ratsion.';
 
   @override
-  String get dietTable11Indications =>
-      'Bronxial astma, surunkali o\'pka kasalliklari, nafas yo\'llari allergiyasi.';
+  String get dietTable11Indications => 'Bronxial astma, surunkali o\'pka kasalliklari, nafas yo\'llari allergiyasi.';
 
   @override
-  String get dietTable11Allowed =>
-      'Yog\'siz sut mahsulotlari, tovuq, baliq, sabzavotlar, grechka, suli, pishirilgan mevalar.';
+  String get dietTable11Allowed => 'Yog\'siz sut mahsulotlari, tovuq, baliq, sabzavotlar, grechka, suli, pishirilgan mevalar.';
 
   @override
-  String get dietTable11Avoid =>
-      'Asal, yong\'oq, sitrus, achchiq ziravorlar, dudlangan va konservalangan mahsulotlar, gazli ichimliklar.';
+  String get dietTable11Avoid => 'Asal, yong\'oq, sitrus, achchiq ziravorlar, dudlangan va konservalangan mahsulotlar, gazli ichimliklar.';
 
   @override
-  String get dietTable11SampleMenu =>
-      'Nonushta: suli bo\'tqasi. Tushlik: bug\'da tovuq va grechka. Kechki ovqat: pishirilgan sabzavotlar va baliq.';
+  String get dietTable11SampleMenu => 'Nonushta: suli bo\'tqasi. Tushlik: bug\'da tovuq va grechka. Kechki ovqat: pishirilgan sabzavotlar va baliq.';
 
   @override
   String get dietTable12Title => 'Asab tizimi';
 
   @override
-  String get dietTable12Desc =>
-      'Magniyga boy, tinchlantiruvchi va uyquni yaxshilovchi ratsion.';
+  String get dietTable12Desc => 'Magniyga boy, tinchlantiruvchi va uyquni yaxshilovchi ratsion.';
 
   @override
-  String get dietTable12Indications =>
-      'Surunkali stress, asab tizimi kasalliklari, uyqu buzilishi.';
+  String get dietTable12Indications => 'Surunkali stress, asab tizimi kasalliklari, uyqu buzilishi.';
 
   @override
-  String get dietTable12Allowed =>
-      'Grechka, suli, yong\'oq (o\'lchovli), banan, sabzavotlar, yog\'siz sut mahsulotlari, baliq.';
+  String get dietTable12Allowed => 'Grechka, suli, yong\'oq (o\'lchovli), banan, sabzavotlar, yog\'siz sut mahsulotlari, baliq.';
 
   @override
-  String get dietTable12Avoid =>
-      'Kuchli choy va qahva, energetik ichimliklar, alkogol, achchiq va qovurilgan taomlar, shirinliklar.';
+  String get dietTable12Avoid => 'Kuchli choy va qahva, energetik ichimliklar, alkogol, achchiq va qovurilgan taomlar, shirinliklar.';
 
   @override
-  String get dietTable12SampleMenu =>
-      'Nonushta: suli va banan. Tushlik: grechka va bug\'da baliq. Kechki ovqat: tvorog va pishirilgan sabzavotlar.';
+  String get dietTable12SampleMenu => 'Nonushta: suli va banan. Tushlik: grechka va bug\'da baliq. Kechki ovqat: tvorog va pishirilgan sabzavotlar.';
 
   @override
   String get dietTable13Title => 'O\'tkir infeksiyalar';
 
   @override
-  String get dietTable13Desc =>
-      'Istmani tushiruvchi, suyuqlik va yengil hazm bo\'ladigan oziq-ovqatga boy ratsion.';
+  String get dietTable13Desc => 'Istmani tushiruvchi, suyuqlik va yengil hazm bo\'ladigan oziq-ovqatga boy ratsion.';
 
   @override
-  String get dietTable13Indications =>
-      'O\'tkir infeksion kasalliklar, istima, tiklanish davri.';
+  String get dietTable13Indications => 'O\'tkir infeksion kasalliklar, istima, tiklanish davri.';
 
   @override
-  String get dietTable13Allowed =>
-      'Suyuq bo\'tqalar, sabzavotli sho\'rvalar, qaynatilgan tovuq, kompot, meva pyuresi, ko\'p suv.';
+  String get dietTable13Allowed => 'Suyuq bo\'tqalar, sabzavotli sho\'rvalar, qaynatilgan tovuq, kompot, meva pyuresi, ko\'p suv.';
 
   @override
-  String get dietTable13Avoid =>
-      'Yog\'li, qovurilgan, dudlangan taomlar, achchiq ziravorlar, gazli ichimliklar, alkogol.';
+  String get dietTable13Avoid => 'Yog\'li, qovurilgan, dudlangan taomlar, achchiq ziravorlar, gazli ichimliklar, alkogol.';
 
   @override
-  String get dietTable13SampleMenu =>
-      'Nonushta: guruch bo\'tqasi. Tushlik: tovuqli sabzavotli sho\'rva. Kechki ovqat: sabzavot pyuresi va kompot.';
+  String get dietTable13SampleMenu => 'Nonushta: guruch bo\'tqasi. Tushlik: tovuqli sabzavotli sho\'rva. Kechki ovqat: sabzavot pyuresi va kompot.';
 
   @override
   String get dietTable14Title => 'Buyrak toshlari';
 
   @override
-  String get dietTable14Desc =>
-      'Siydik tarkibini yaxshilaydigan, ko\'p suyuqlik talab qiladigan va tosh hosil qiluvchi mahsulotlarni cheklaydigan ratsion.';
+  String get dietTable14Desc => 'Siydik tarkibini yaxshilaydigan, ko\'p suyuqlik talab qiladigan va tosh hosil qiluvchi mahsulotlarni cheklaydigan ratsion.';
 
   @override
-  String get dietTable14Indications =>
-      'Buyrak toshlari, urolitiaz, siydik kislotasi yuqori.';
+  String get dietTable14Indications => 'Buyrak toshlari, urolitiaz, siydik kislotasi yuqori.';
 
   @override
-  String get dietTable14Allowed =>
-      'Ko\'p suv (2-2,5 l), sabzavot va mevalar, guruch, grechka, kam yog\'li sut mahsulotlari.';
+  String get dietTable14Allowed => 'Ko\'p suv (2-2,5 l), sabzavot va mevalar, guruch, grechka, kam yog\'li sut mahsulotlari.';
 
   @override
-  String get dietTable14Avoid =>
-      'Oksalatga boy mahsulotlar (ispenak, shokolad), sho\'r va dudlangan taomlar, kuchli choy, ichki organlar.';
+  String get dietTable14Avoid => 'Oksalatga boy mahsulotlar (ispenak, shokolad), sho\'r va dudlangan taomlar, kuchli choy, ichki organlar.';
 
   @override
-  String get dietTable14SampleMenu =>
-      'Nonushta: suli bo\'tqasi va olma. Tushlik: sabzavotli sho\'rva va qaynatilgan tovuq. Kechki ovqat: guruch va bug\'langan sabzavotlar.';
+  String get dietTable14SampleMenu => 'Nonushta: suli bo\'tqasi va olma. Tushlik: sabzavotli sho\'rva va qaynatilgan tovuq. Kechki ovqat: guruch va bug\'langan sabzavotlar.';
 
   @override
   String get dietTable15Title => 'Umumiy sog\'lom ratsion';
 
   @override
-  String get dietTable15Desc =>
-      'Maxsus cheklovlarsiz, sog\'lom va muvozanatli ovqatlanish uchun umumiy ratsion.';
+  String get dietTable15Desc => 'Maxsus cheklovlarsiz, sog\'lom va muvozanatli ovqatlanish uchun umumiy ratsion.';
 
   @override
-  String get dietTable15Indications =>
-      'Salomatlikni saqlash, sog\'lom turmush tarzi, maxsus parhez talab qilinmagan holatlar.';
+  String get dietTable15Indications => 'Salomatlikni saqlash, sog\'lom turmush tarzi, maxsus parhez talab qilinmagan holatlar.';
 
   @override
-  String get dietTable15Allowed =>
-      'Sabzavot va mevalar, to\'liq don mahsulotlari, yog\'siz oqsil manbalari, sut mahsulotlari, sog\'lom yog\'lar.';
+  String get dietTable15Allowed => 'Sabzavot va mevalar, to\'liq don mahsulotlari, yog\'siz oqsil manbalari, sut mahsulotlari, sog\'lom yog\'lar.';
 
   @override
-  String get dietTable15Avoid =>
-      'Shirinliklar va gazli ichimliklarni haddan ortiq iste\'mol qilish, qovurilgan taomlar, alkogol.';
+  String get dietTable15Avoid => 'Shirinliklar va gazli ichimliklarni haddan ortiq iste\'mol qilish, qovurilgan taomlar, alkogol.';
 
   @override
-  String get dietTable15SampleMenu =>
-      'Nonushta: tvorog va meva. Tushlik: tovuq, grechka va salat. Kechki ovqat: baliq va bug\'langan sabzavotlar.';
+  String get dietTable15SampleMenu => 'Nonushta: tvorog va meva. Tushlik: tovuq, grechka va salat. Kechki ovqat: baliq va bug\'langan sabzavotlar.';
+
+  @override
+  String get restrictionDairy => 'Sut mahsulotlari';
+
+  @override
+  String get targetWeightRulerLabel => 'Maqsad vazn (kg)';
+
+  @override
+  String get bmiStatusUnderweight => 'Vazn yetishmaydi';
+
+  @override
+  String get bmiStatusNormal => 'Me\'yoriy vazn';
+
+  @override
+  String get bmiStatusOverweight => 'Ortiqcha vazn';
+
+  @override
+  String get bmiStatusObese => 'Semizlik darajasi';
+
+  @override
+  String suggestedPlanForYou(String goal) {
+    return 'BMI tahlili bo\'yicha tavsiya: $goal';
+  }
+
+  @override
+  String get noHealthConditionsLabel => 'Hech qanday muammo yo\'q';
+
+  @override
+  String get aiConclusionTitle => 'AI xulosa va parhez';
+
+  @override
+  String get aiAnalyzingLabel => 'AI sizning vazningiz, holatingiz va afzalliklaringizni tahlil qilmoqda...';
+
+  @override
+  String get aiMemoryTitle => 'AI xotira';
+
+  @override
+  String get aiMemorySubtitle => 'AI yodda tutadigan ma\'lumotlar va qaydlar';
+
+  @override
+  String get themeLabel => 'Mavzu';
+
+  @override
+  String get themeLight => 'Yorug\'';
+
+  @override
+  String get themeDark => 'Qora';
+
+  @override
+  String get themeSystem => 'Tizim';
+
+  @override
+  String get languageEnglish => 'English';
+
+  @override
+  String get languageRussian => 'Русский';
+
+  @override
+  String get chatClearHistory => 'Tarixni tozalash';
+
 }

@@ -16,6 +16,66 @@ const List<String> _uzMonths = [
   'dekabr',
 ];
 
+const List<String> _enMonths = [
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'May',
+  'Jun',
+  'Jul',
+  'Aug',
+  'Sep',
+  'Oct',
+  'Nov',
+  'Dec',
+];
+
+const List<String> _ruMonths = [
+  'января',
+  'февраля',
+  'марта',
+  'апреля',
+  'мая',
+  'июня',
+  'июля',
+  'августа',
+  'сентября',
+  'октября',
+  'ноября',
+  'декабря',
+];
+
+const List<String> _uzWeekdays = [
+  'dushanba',
+  'seshanba',
+  'chorshanba',
+  'payshanba',
+  'juma',
+  'shanba',
+  'yakshanba',
+];
+
+const List<String> _enWeekdays = [
+  'Monday',
+  'Tuesday',
+  'Wednesday',
+  'Thursday',
+  'Friday',
+  'Saturday',
+  'Sunday',
+];
+
+const List<String> _ruWeekdays = [
+  'понедельник',
+  'вторник',
+  'среда',
+  'четверг',
+  'пятница',
+  'суббота',
+  'воскресенье',
+];
+
 /// Formats integer UZS as `39 000 so'm`. Never accepts a double.
 String formatUzs(int amount) {
   final negative = amount < 0;
@@ -67,8 +127,26 @@ String formatKg(num value) {
   return '${value.toStringAsFixed(1)} kg';
 }
 
-String formatDayDate(DateTime date) {
-  return '${date.day} ${_uzMonths[date.month - 1]}';
+String formatDayDate(DateTime date, [String lang = 'uz']) {
+  final idx = (date.month - 1).clamp(0, 11);
+  if (lang == 'ru') {
+    return '${date.day} ${_ruMonths[idx]}';
+  }
+  if (lang == 'en') {
+    return '${date.day} ${_enMonths[idx]}';
+  }
+  return '${date.day} ${_uzMonths[idx]}';
+}
+
+String formatWeekday(int weekday, [String lang = 'uz']) {
+  final idx = (weekday - 1).clamp(0, 6);
+  if (lang == 'ru') {
+    return _ruWeekdays[idx];
+  }
+  if (lang == 'en') {
+    return _enWeekdays[idx];
+  }
+  return _uzWeekdays[idx];
 }
 
 String formatShortDate(DateTime date) {
@@ -77,8 +155,8 @@ String formatShortDate(DateTime date) {
   return '$day.$month.${date.year}';
 }
 
-String formatRange(DateTime start, DateTime end) {
-  return '${start.day}–${formatDayDate(end)}';
+String formatRange(DateTime start, DateTime end, [String lang = 'uz']) {
+  return '${start.day}–${formatDayDate(end, lang)}';
 }
 
 String formatGroceryAmount(double grams) {

@@ -35,7 +35,7 @@ class _B2cShellState extends State<B2cShell> {
           onOpenProfile: () => _select(3),
           onOpenDiary: () => _select(1),
         ),
-      1 => const DiaryScreen(),
+      1 => DiaryScreen(onOpenProfile: () => _select(3)),
       2 => const PlanScreen(),
       _ => const ProfileScreen(),
     };
@@ -128,16 +128,19 @@ class _B2cBottomBar extends StatelessWidget {
           Container(
             height: 70 + bottomInset,
             padding: EdgeInsets.only(bottom: bottomInset),
-            decoration: const BoxDecoration(
-              color: AppPalette.surface,
+            decoration: BoxDecoration(
+              color: context.colors.surface,
               border: Border(
-                top: BorderSide(color: Color(0xFFD9E5DD), width: 1),
+                top: BorderSide(
+                  color: context.colors.outline.withValues(alpha: 0.6),
+                  width: 1,
+                ),
               ),
               boxShadow: [
                 BoxShadow(
-                  color: Color(0x140F3D2E),
+                  color: context.colors.shadow.withValues(alpha: 0.08),
                   blurRadius: 14,
-                  offset: Offset(0, -3),
+                  offset: const Offset(0, -3),
                 ),
               ],
             ),
@@ -212,17 +215,17 @@ class _AiCenterButton extends StatelessWidget {
           height: size,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            gradient: const LinearGradient(
+            gradient: LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
-              colors: [AppPalette.secondary, AppPalette.primary],
+              colors: [context.colors.secondary, context.colors.primary],
             ),
-            border: Border.all(color: AppPalette.surface, width: 3.5),
-            boxShadow: const [
+            border: Border.all(color: context.colors.surface, width: 3.5),
+            boxShadow: [
               BoxShadow(
-                color: Color(0x330F3D2E),
+                color: context.colors.primary.withValues(alpha: 0.25),
                 blurRadius: 14,
-                offset: Offset(0, 6),
+                offset: const Offset(0, 6),
               ),
             ],
           ),
@@ -232,13 +235,13 @@ class _AiCenterButton extends StatelessWidget {
             clipBehavior: Clip.antiAlias,
             child: InkWell(
               onTap: onTap,
-              child: const Column(
+              child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Icon(
                     Icons.auto_awesome_rounded,
                     size: 22,
-                    color: AppPalette.onPrimary,
+                    color: context.colors.onPrimary,
                   ),
                   Text(
                     'AI',
@@ -246,7 +249,7 @@ class _AiCenterButton extends StatelessWidget {
                       fontSize: 9.5,
                       fontWeight: FontWeight.w800,
                       letterSpacing: 0.6,
-                      color: AppPalette.onPrimary,
+                      color: context.colors.onPrimary,
                       height: 1.0,
                     ),
                   ),
@@ -277,7 +280,7 @@ class _BarItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = selected ? AppPalette.primary : AppPalette.onSurfaceMuted;
+    final color = selected ? context.colors.primary : context.nutri.muted;
     return Expanded(
       child: Semantics(
         button: true,
@@ -297,7 +300,7 @@ class _BarItem extends StatelessWidget {
                   alignment: Alignment.center,
                   decoration: selected
                       ? BoxDecoration(
-                          color: AppPalette.primaryContainer,
+                          color: context.colors.primaryContainer,
                           borderRadius: BorderRadius.circular(16),
                         )
                       : null,

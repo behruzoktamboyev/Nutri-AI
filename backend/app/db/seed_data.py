@@ -458,7 +458,7 @@ def seed_uzbek_catalog_and_demo_users(db: Session, settings: Settings | None = N
         img_url = ingredient_image_url(norm, cfg.public_base_url)
         if norm in existing_ingredients:
             existing_ing = existing_ingredients[norm]
-            if not existing_ing.image_url:
+            if not existing_ing.image_url or existing_ing.image_url.endswith(".png"):
                 existing_ing.image_url = img_url
             continue
         ing = Ingredient(
@@ -486,7 +486,7 @@ def seed_uzbek_catalog_and_demo_users(db: Session, settings: Settings | None = N
         d_img_url = dish_image_url(slug, cfg.public_base_url)
         if slug in existing_dishes:
             existing_dish = existing_dishes[slug]
-            if not existing_dish.image_url:
+            if not existing_dish.image_url or existing_dish.image_url.endswith(".png"):
                 existing_dish.image_url = d_img_url
             continue
         name_uz = str(item["name_uz"])

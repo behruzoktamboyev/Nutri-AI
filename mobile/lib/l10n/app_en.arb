@@ -1,0 +1,1288 @@
+{
+  "@@locale": "en",
+  "appName": "Nutri AI",
+  "tagline": "Healthy living — with smarter choices!",
+  "retry": "Retry",
+  "cancel": "Cancel",
+  "save": "Save",
+  "continueLabel": "Continue",
+  "back": "Back",
+  "close": "Close",
+  "add": "Add",
+  "edit": "Edit",
+  "delete": "Delete",
+  "search": "Search",
+  "loading": "Loading...",
+  "saving": "Saving...",
+  "errorGeneric": "Something went wrong. Please try again.",
+  "networkError": "No internet connection. Please try again.",
+  "notFound": "Not found",
+  "emptyTitle": "Nothing here yet",
+  "logout": "Log out",
+  "login": "Sign in",
+  "register": "Sign up",
+  "premium": "Premium",
+  "free": "Free",
+  "verified": "Verified",
+  "viewAll": "View all",
+  "optional": "optional",
+  "requiredField": "This field is required",
+  "invalidEmail": "Invalid email address",
+  "invalidPhone": "Invalid phone number",
+  "passwordMin": "Password must be at least 6 characters",
+  "invalidCredentials": "Incorrect email/phone or password.",
+  "sessionExpired": "Session expired. Please sign in again.",
+  "forbiddenRole": "Access denied",
+  "inviteRequired": "An invite code is required for closed beta.",
+  "loginTitle": "Sign in to your account",
+  "loginSubtitle": "Continue with your email or phone number",
+  "identifierLabel": "Email or phone",
+  "passwordLabel": "Password",
+  "forgotPassword": "Forgot password?",
+  "loginButton": "Sign in",
+  "orDivider": "or",
+  "otpButton": "Get code via SMS",
+  "noAccount": "Don't have an account?",
+  "registerLink": "Sign up",
+  "registerTitle": "Create your account",
+  "fullNameLabel": "Full name",
+  "emailLabel": "Email",
+  "phoneLabel": "Phone number",
+  "inviteCodeLabel": "Invite code",
+  "consentLabel": "I agree to the Terms of Use",
+  "alreadyHave": "Already have an account?",
+  "loginLink": "Sign in",
+  "otpTitle": "Enter verification code",
+  "otpSubtitle": "6-digit code sent to {identifier}",
+  "@otpSubtitle": {
+    "placeholders": {
+      "identifier": {
+        "type": "String"
+      }
+    }
+  },
+  "otpLabel": "Verification code",
+  "otpDevHint": "Test code: {code}",
+  "@otpDevHint": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "sendCode": "Send code",
+  "verify": "Verify",
+  "resend": "Resend",
+  "pilotTitle": "Closed Beta",
+  "pilotBody": "Closed beta for Urgench. Join using an invite code or the waitlist.",
+  "waitlistButton": "Join waitlist",
+  "waitlistTitle": "Waitlist",
+  "waitlistSuccess": "You have been added to the waitlist.",
+  "cityLabel": "City",
+  "onboardingTitle": "About you",
+  "onboardingSubtitle": "A few quick details to personalize your plan",
+  "stepProgress": "{current}/{total}",
+  "@stepProgress": {
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "ageLabel": "Age",
+  "genderLabel": "Gender",
+  "genderMale": "Male",
+  "genderFemale": "Female",
+  "heightLabel": "Height (cm)",
+  "currentWeightLabel": "Current weight (kg)",
+  "targetWeightLabel": "Target weight (kg)",
+  "activityLabel": "Daily activity",
+  "activitySedentary": "Sedentary",
+  "activityLight": "Light",
+  "activityModerate": "Moderate",
+  "activityActive": "Active",
+  "activityVeryActive": "Very active",
+  "goalLabel": "Goal",
+  "goalLose": "Lose weight",
+  "goalMaintain": "Maintain weight",
+  "goalGain": "Gain weight",
+  "mealsPerDayLabel": "Meals per day",
+  "restrictionsLabel": "Dietary preferences",
+  "allergiesLabel": "Allergies",
+  "dislikedLabel": "Disliked foods",
+  "habitsTitle": "Habits & budget",
+  "homeCookingLabel": "Cooking preference",
+  "habitMostlyHome": "Mostly home",
+  "habitBalanced": "Balanced",
+  "habitMostlyOrder": "Mostly order",
+  "budgetLabel": "Budget",
+  "budgetEconomy": "Economy",
+  "budgetStandard": "Standard",
+  "budgetFlexible": "Flexible",
+  "householdLabel": "Household size",
+  "resultTitle": "Your daily targets",
+  "bmrLabel": "BMR",
+  "tdeeLabel": "TDEE",
+  "dailyKcal": "Daily calories",
+  "dailyWater": "Daily water",
+  "resultNote": "Estimated calculation; you can adjust anytime.",
+  "editManually": "Edit manually",
+  "startPlan": "Start my plan",
+  "greeting": "Hi, {name}",
+  "@greeting": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "todayLabel": "Today, {date}",
+  "@todayLabel": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "remainingKcal": "Calories left",
+  "ofKcal": "{consumed}/{target} kcal",
+  "@ofKcal": {
+    "placeholders": {
+      "consumed": {
+        "type": "String"
+      },
+      "target": {
+        "type": "String"
+      }
+    }
+  },
+  "protein": "Protein",
+  "fat": "Fat",
+  "carbs": "Carbs",
+  "addMeal": "Add meal",
+  "homeKcalLeft": "kcal left",
+  "homeViewStatistics": "View stats",
+  "homeEaten": "Eaten",
+  "homeAiCardTitle": "AI advisor",
+  "homeAiCardSubtitle": "Ask anything about diet & nutrition",
+  "chatTitle": "AI advisor",
+  "chatSubtitle": "Ask anything about diet & nutrition",
+  "chatInputHint": "Write your question...",
+  "chatSend": "Send",
+  "chatGreeting": "Hello! I'm your Nutri AI advisor. Ask me about your diet table, calories, or meal choices.",
+  "chatError": "AI could not respond. Please try again.",
+  "chatThinking": "AI is typing...",
+  "chatSuggestion1": "What should I eat for dinner?",
+  "chatSuggestion2": "Help me lose weight safely",
+  "chatSuggestion3": "How are my calories today?",
+  "kundalikTableBadge": "Diet Table #{number} — {title}",
+  "@kundalikTableBadge": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      },
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "kundalikWhy": "Why this diet table was assigned?",
+  "kundalikCanEat": "Recommended",
+  "kundalikLimit": "Limit",
+  "kundalikAvoid": "Avoid / Restricted",
+  "kundalikFoodChecker": "Check a food",
+  "kundalikFoodCheckerHint": "Dish or ingredient name...",
+  "kundalikCheck": "Check",
+  "kundalikReviewPending": "Clinical review pending",
+  "kundalikReviewNeeded": "Dietitian review recommended",
+  "kundalikIncomplete": "Finish setup first",
+  "kundalikEmptySlot": "Recommendations for this slot are being prepared",
+  "kundalikSuggestedTitle": "Suggested meals for you",
+  "kundalikSuggestedHint": "Swipe up to see more suggestions",
+  "bozor": "Order",
+  "deliveryPageTitle": "Delivery",
+  "water": "Water",
+  "weight": "Weight",
+  "streak": "Streak",
+  "waterAdd": "+250 ml",
+  "weightAdd": "Log weight",
+  "streakDays": "{days} days",
+  "@streakDays": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "streakStart": "Start your streak today",
+  "streakContinue": "Keep going today",
+  "todaysPlan": "Today's plan",
+  "ateAsPlanned": "Ate as planned",
+  "noPlanTitle": "Create a 7-day AI plan",
+  "recentMeals": "Recently logged",
+  "relog": "Re-log +",
+  "dailyScore": "Daily score",
+  "dailyScoreInfo": "Calculated from plan adherence, macro balance, and water.",
+  "diaryTitle": "Diary",
+  "remainingShort": "{kcal} left",
+  "@remainingShort": {
+    "placeholders": {
+      "kcal": {
+        "type": "String"
+      }
+    }
+  },
+  "breakfast": "Breakfast",
+  "lunch": "Lunch",
+  "dinner": "Dinner",
+  "snack": "Snack",
+  "addToSlot": "Add food",
+  "quickAdd": "Quick add",
+  "photoAi": "Photo AI",
+  "quickAddTitle": "Add meal",
+  "searchDishHint": "plov, soup, salad...",
+  "favorites": "Favorites",
+  "recent": "Recent",
+  "weightGrams": "Weight (g)",
+  "rawWeightG": "{grams} g",
+  "@rawWeightG": {
+    "placeholders": {
+      "grams": {
+        "type": "String"
+      }
+    }
+  },
+  "presetHalf": "0.5x",
+  "presetOne": "1x",
+  "presetOneHalf": "1.5x",
+  "customEntry": "Custom entry",
+  "entryName": "Dish name",
+  "entryKcal": "Calories (kcal)",
+  "entryProtein": "Protein (g)",
+  "entryFat": "Fat (g)",
+  "entryCarbs": "Carbs (g)",
+  "portionWeight": "Portion (g)",
+  "addToDiary": "Add to diary",
+  "entrySaved": "Added to diary",
+  "entryDeleted": "Entry removed",
+  "undo": "Undo",
+  "editEntry": "Edit entry",
+  "deleteEntry": "Delete entry",
+  "noEntries": "No entries for this meal",
+  "orderBadge": "Order",
+  "planBadge": "Plan",
+  "photoBadge": "Photo",
+  "manualBadge": "Manual",
+  "historyTitle": "History",
+  "historyEmpty": "No history yet",
+  "dishesTitle": "Dish database",
+  "searchDishesHint": "plov, soup, salad...",
+  "categoryAll": "All",
+  "categoryMain": "Main",
+  "categorySoup": "Soup",
+  "categorySalad": "Salad",
+  "categoryBreakfast": "Breakfast",
+  "categoryDrink": "Drink",
+  "kcalPerPortion": "{kcal} kcal",
+  "@kcalPerPortion": {
+    "placeholders": {
+      "kcal": {
+        "type": "String"
+      }
+    }
+  },
+  "portionDetails": "Portion details",
+  "ingredientsTitle": "Ingredients",
+  "stepsTitle": "Preparation",
+  "allergensTitle": "Allergens",
+  "noAllergens": "No allergens",
+  "nutritionPer100g": "Per 100 g",
+  "nutritionPerPortion": "Per portion",
+  "variantsTitle": "Variants",
+  "homeVariant": "Home",
+  "restaurantVariant": "Restaurant",
+  "noDishes": "No dishes found",
+  "photoTitle": "Photo analysis",
+  "photoCaptureTitle": "Snap your meal",
+  "photoCaptureBody": "Choose an image from camera or gallery",
+  "takePhoto": "Camera",
+  "chooseGallery": "Gallery",
+  "analyzing": "Analyzing photo...",
+  "noteLabel": "Note (optional)",
+  "analysisFailed": "Could not analyze image",
+  "manualEntry": "Enter manually",
+  "identified": "Detected: {name}",
+  "@identified": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "confidence": "{percent}% confidence",
+  "@confidence": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "chooseDish": "Choose dish",
+  "additions": "Add-ons",
+  "mealSlotLabel": "Meal slot",
+  "estimateNotice": "AI estimate — you can adjust before saving.",
+  "saveEntry": "Save",
+  "photoSaved": "Photo analysis saved to diary",
+  "imageRequired": "Select an image first",
+  "lowConfidenceTitle": "Other matches",
+  "candidateSelect": "Select dish",
+  "planTitle": "Plan",
+  "weekPlan": "7 days",
+  "oneDay": "1 day",
+  "planRange": "{start}–{end} · {kcal} kcal/day",
+  "@planRange": {
+    "placeholders": {
+      "start": {
+        "type": "String"
+      },
+      "end": {
+        "type": "String"
+      },
+      "kcal": {
+        "type": "String"
+      }
+    }
+  },
+  "dayLabel": "Day {n}",
+  "@dayLabel": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "swap": "Swap",
+  "swapTitle": "Swap meal",
+  "swapRandom": "Random swap",
+  "homeLabel": "Home",
+  "orderLabel": "Order",
+  "orderButton": "Order now",
+  "shoppingList": "Shopping list",
+  "planGeneratorTitle": "Plan type",
+  "planGeneratorBody": "Select duration and preferences",
+  "generatePlan": "Generate plan",
+  "generatingPlan": "Generating plan...",
+  "planLocked": "7-day plans, unlimited swaps, and grocery lists are included with Premium.",
+  "dayTotal": "Daily total: {actual} / {target} kcal",
+  "@dayTotal": {
+    "placeholders": {
+      "actual": {
+        "type": "String"
+      },
+      "target": {
+        "type": "String"
+      }
+    }
+  },
+  "withinTolerance": "Within ±5%",
+  "groceriesTitle": "Grocery list",
+  "groceriesProgress": "{checked}/{total} checked",
+  "@groceriesProgress": {
+    "placeholders": {
+      "checked": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "familyMultiplier": "Family mode ×{n}",
+  "@familyMultiplier": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "planUpdated": "Plan updated",
+  "noPlan": "No active plan",
+  "planPremiumCta": "Unlock Premium",
+  "marketTitle": "Delivery · Urgench",
+  "marketSearchHint": "Dish or kitchen...",
+  "filters": "Filters",
+  "allKitchens": "All kitchens",
+  "addToCart": "Add to cart",
+  "cartTitle": "Cart",
+  "emptyCart": "Cart is empty",
+  "subtotal": "Subtotal",
+  "deliveryFee": "Delivery",
+  "total": "Total",
+  "checkout": "Checkout",
+  "addressLabel": "Address",
+  "deliveryZone": "Delivery zone",
+  "deliveryWindow": "Delivery window",
+  "windowAsap": "ASAP",
+  "windowLunch": "Lunch",
+  "windowDinner": "Dinner",
+  "commentLabel": "Note",
+  "paymentMethod": "Payment method",
+  "payClick": "Click",
+  "payPayme": "Payme",
+  "payUzcard": "Uzcard",
+  "payHumo": "Humo",
+  "payCash": "Cash on delivery",
+  "confirmOrder": "Confirm order",
+  "orderPlaced": "Order placed",
+  "remainingStock": "Left: {count}",
+  "@remainingStock": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ordersTitle": "Orders",
+  "orderActive": "Active",
+  "orderDelivered": "Delivered",
+  "orderCancelled": "Cancelled",
+  "orderEmpty": "No orders found",
+  "statusPending": "Pending",
+  "statusConfirmed": "Confirmed",
+  "statusPreparing": "Preparing",
+  "statusReady": "Ready",
+  "statusOutForDelivery": "On the way",
+  "statusDelivered": "Delivered",
+  "statusCancelled": "Cancelled",
+  "statusRejected": "Rejected",
+  "profileTitle": "Profile",
+  "profileEdit": "Edit profile",
+  "subscriptionLabel": "Subscription",
+  "subscriptionPremium": "Premium active",
+  "subscriptionFree": "Free plan",
+  "upgradePremium": "Upgrade to Premium",
+  "dishesLabel": "Dish database",
+  "dietitiansLabel": "Dietitians",
+  "historyLabel": "History",
+  "ordersLabel": "Orders",
+  "languageLabel": "Language",
+  "languageUz": "O'zbekcha",
+  "premiumPrice": "39,000 UZS/mo",
+  "premiumBenefits": "7-day AI meal plans, unlimited swaps, smart grocery list, and family scaling.",
+  "premiumBillingNote": "Renews monthly. Cancel anytime.",
+  "premiumCta": "Start Premium",
+  "premiumMockSuccess": "Premium activated in test mode",
+  "paywallClose": "Maybe later",
+  "editTargetsTitle": "Daily targets",
+  "manualKcal": "Calories (kcal)",
+  "manualProtein": "Protein (g)",
+  "manualFat": "Fat (g)",
+  "manualCarbs": "Carbs (g)",
+  "manualWater": "Water (ml)",
+  "clearOverrides": "Reset to auto calculation",
+  "targetsSaved": "Targets saved",
+  "targetsInfo": "Manual overrides take priority over automatic calculations.",
+  "portalComingSoon": "This portal is coming in a future update.",
+  "roleKitchenOrders": "Orders",
+  "roleKitchenMenu": "Menu",
+  "roleKitchenReports": "Reports",
+  "roleDietitianClients": "Clients",
+  "roleDietitianConsultations": "Consultations",
+  "roleB2bEmployees": "Employees",
+  "roleB2bOrders": "Bulk orders",
+  "roleB2bHistory": "History",
+  "roleAdminAnalytics": "Analytics",
+  "roleAdminDishes": "Dishes",
+  "roleAdminPartners": "Partners",
+  "roleAdminSettings": "Settings",
+  "roleProfile": "Profile",
+  "orDividerLower": "or",
+  "resendIn": "Resend in {seconds}s",
+  "@resendIn": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "otpSent": "Code sent",
+  "loginWithPassword": "Sign in with password",
+  "phoneExample": "+998 90 123 45 67",
+  "consentRequired": "Please accept the Terms of Use",
+  "pilotInviteHint": "An invite code is required during beta.",
+  "demoAccessTitle": "Demo account",
+  "demoUse": "Use demo account",
+  "inviteHow": "No invite code?",
+  "waitlistSubtitle": "We will notify you when Urgench access opens.",
+  "step1Title": "Profile & Target Weight",
+  "step2Title": "Goal",
+  "step3Title": "Food Preferences",
+  "step4Title": "Habits & budget",
+  "step5Title": "Household",
+  "restrictionGluten": "Gluten",
+  "restrictionLactose": "Lactose",
+  "restrictionNuts": "Nuts",
+  "restrictionEggs": "Eggs",
+  "restrictionFish": "Fish",
+  "restrictionVegetarian": "Vegetarian",
+  "addDisliked": "Add food",
+  "activitySedentaryDesc": "Mostly sitting, minimal movement",
+  "activityLightDesc": "Light daily movement, desk work",
+  "activityModerateDesc": "Moderate daily activity",
+  "activityActiveDesc": "Physically active daily routine",
+  "activityVeryActiveDesc": "Very demanding daily activity",
+  "weeklyPace": "Approx. {kg} kg/week",
+  "@weeklyPace": {
+    "placeholders": {
+      "kg": {
+        "type": "String"
+      }
+    }
+  },
+  "invalidAge": "Age must be between 14 and 100",
+  "invalidHeight": "Height must be between 100 and 250 cm",
+  "invalidWeight": "Weight must be between 30 and 300 kg",
+  "householdHint": "Recipes and grocery lists scale to this size.",
+  "calculatedTargets": "Auto-calculated",
+  "favoriteAdded": "Added to favorites",
+  "removeFavorite": "Remove favorite",
+  "favoritesEmpty": "No favorite dishes yet",
+  "searchNoResults": "No results found",
+  "filtersTitle": "Filters",
+  "verifiedOnly": "Verified only",
+  "excludeAllergens": "Exclude allergens",
+  "applyFilters": "Apply",
+  "resetFilters": "Reset",
+  "categoryDessert": "Pastry / Dessert",
+  "categorySnack": "Snack",
+  "portion": "Portion",
+  "piece": "pcs",
+  "bowl": "bowl",
+  "slice": "slice",
+  "priceApprox": "Approx. price",
+  "localAvailable": "Locally available",
+  "seasonality": "Seasonality",
+  "chooseSlot": "Which meal?",
+  "dishNotFound": "Dish not found",
+  "searchIngredients": "Search ingredients",
+  "ingredientWeight": "Amount (g)",
+  "addIngredient": "Add ingredient",
+  "recipeName": "Recipe name",
+  "servings": "Servings",
+  "nutritionPreview": "Nutrition preview",
+  "perServing": "Per serving",
+  "saveRecipe": "Save recipe",
+  "recipeSaved": "Recipe saved",
+  "myRecipesTitle": "My recipes",
+  "noRecipes": "No personal recipes yet",
+  "createRecipe": "Create recipe",
+  "deleteRecipeConfirm": "Delete this recipe?",
+  "recipeStepsHint": "Write each step separately",
+  "addStep": "Add step",
+  "remove": "Remove",
+  "unitLabel": "Unit",
+  "photoTakeNew": "Retake photo",
+  "photoNoteHint": "e.g., low oil, 2 servings",
+  "cameraPermission": "Camera or gallery permission is required",
+  "imagePickFailed": "Could not pick image",
+  "photoTrialHint": "Premium includes unlimited photo analysis",
+  "confidenceLow": "Low confidence — please verify dish",
+  "dishSearchForPhoto": "Search dish",
+  "selected": "Selected",
+  "notSelected": "Not selected",
+  "planPreferencesTitle": "Plan preferences",
+  "regenerate": "Regenerate",
+  "regenerateConfirm": "Regenerate this day's plan?",
+  "noAlternatives": "No matching alternatives",
+  "orderSheetTitle": "Choose from kitchen menu",
+  "orderExternal": "Go to orders",
+  "groceryEmpty": "Grocery list is empty",
+  "groceryRemaining": "Remaining",
+  "familySize": "Family size",
+  "confirmTitle": "Confirm",
+  "confirm": "Confirm",
+  "yes": "Yes",
+  "no": "No",
+  "lockedFeature": "Available on Premium",
+  "cartItemAdded": "Added to cart",
+  "cartItemRemoved": "Removed from cart",
+  "checkoutTitle": "Checkout",
+  "orderSuccessTitle": "Order confirmed",
+  "orderSuccessBody": "Order number: {id}",
+  "@orderSuccessBody": {
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  },
+  "viewOrder": "View order",
+  "backToMarket": "Back to order",
+  "minProtein": "Min protein (g)",
+  "kcalRange": "Calories (per serving)",
+  "minPrice": "Min price (UZS)",
+  "maxPrice": "Max price (UZS)",
+  "sortBy": "Sort by",
+  "sortFit": "Best macro fit",
+  "sortPrice": "Price",
+  "sortTime": "Time",
+  "sortRating": "Rating",
+  "fitToday": "Fits remaining macros",
+  "budgetFit": "Within budget",
+  "deliveryTime": "Delivery time",
+  "minRating": "Min rating",
+  "kitchensTitle": "Partner kitchens",
+  "menuTitle": "Menu",
+  "itemDetails": "Item details",
+  "qtyLabel": "Quantity",
+  "addressHint": "Street, house, apartment",
+  "orderCommentHint": "e.g., no onions",
+  "orderTimeline": "Order timeline",
+  "orderCancelConfirm": "Cancel this order?",
+  "orderCancelledSuccess": "Order cancelled",
+  "orderSupportNote": "Report an issue",
+  "supportNoteSent": "Note sent",
+  "autoLogged": "Automatically logged to diary",
+  "rateOrder": "Rate order",
+  "portionAccuracy": "Portion accuracy matched nutrition label",
+  "reviewComment": "Comment (optional)",
+  "submitReview": "Submit review",
+  "reviewThanks": "Thank you for your review",
+  "orderItems": "Items",
+  "orderAddress": "Address",
+  "paymentLabel": "Payment",
+  "orderNotFound": "Order not found",
+  "activeOrders": "Active",
+  "pastOrders": "History",
+  "unavailable": "Unavailable",
+  "outOfStock": "Out of stock",
+  "ingredientsLabel": "Ingredients",
+  "personalInfo": "Body metrics",
+  "weightHistory": "Weight history",
+  "addWeight": "Log weight",
+  "weightKgLabel": "Weight (kg)",
+  "weightNote": "Note (optional)",
+  "weightSaved": "Weight logged",
+  "progressToGoal": "To goal",
+  "startWeight": "Starting weight",
+  "targetWeight": "Target weight",
+  "noWeights": "No weight entries yet",
+  "manageSubscription": "Manage subscription",
+  "cancelSubscription": "Cancel subscription",
+  "cancelSubscriptionConfirm": "Cancel Premium subscription?",
+  "subscriptionCancelled": "Subscription cancelled",
+  "renewsOn": "Next billing: {date}",
+  "@renewsOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "premiumActive": "Premium active",
+  "dietitianListTitle": "Dietitians",
+  "dietitianBooking": "Book consultation",
+  "dietitianPrice": "Fee: {price}",
+  "@dietitianPrice": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "consentLabelText": "I consent to sharing my biometrics and diary with this dietitian",
+  "consentRequiredError": "Please grant consent first",
+  "bookConsultation": "Book",
+  "consultationBooked": "Consultation booked",
+  "myConsultations": "My consultations",
+  "noConsultations": "No consultations",
+  "consentManagement": "Consents",
+  "revokeConsent": "Revoke",
+  "revokeConsentConfirm": "Revoke consent?",
+  "consentRevoked": "Consent revoked",
+  "activeConsents": "Active consents",
+  "noConsents": "No active consents",
+  "selectDate": "Select date",
+  "selectTime": "Select time",
+  "dietitianSpecialty": "Specialty",
+  "logoutConfirm": "Log out of your account?",
+  "languageEnglishSoon": "English (Coming soon)",
+  "profileSaved": "Profile updated",
+  "editProfileTitle": "Edit profile",
+  "settingsTitle": "Settings",
+  "autoTargets": "Auto targets",
+  "manualTargets": "Manual targets",
+  "minKcalWarning": "Keeping calories at least 1,200 kcal is recommended",
+  "invalidNumber": "Enter a valid number",
+  "roleLabel": "Role",
+  "memberSince": "Member since {date}",
+  "@memberSince": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "subscriptionUntil": "Valid until {date}",
+  "@subscriptionUntil": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "trialMockNote": "Payment is simulated in test mode.",
+  "payMethod": "Payment method",
+  "subscriptionSuccess": "Premium activated",
+  "kitchenQueue": "Queue",
+  "kitchenNew": "New",
+  "kitchenPreparing": "Preparing",
+  "kitchenReady": "Ready",
+  "kitchenDelivering": "Delivering",
+  "kitchenHistory": "History",
+  "acceptOrder": "Accept",
+  "rejectOrder": "Reject",
+  "rejectReason": "Rejection reason",
+  "rejectReasonRequired": "Enter a reason",
+  "startPreparing": "Start preparing",
+  "markReady": "Mark ready",
+  "handToDelivery": "Hand to courier",
+  "markDelivered": "Mark delivered",
+  "packingLabel": "Packing label",
+  "printShare": "Share / Print",
+  "customerLabel": "Customer",
+  "allergensWarning": "Allergens",
+  "noOrders": "No orders",
+  "menuItemsTitle": "Menu items",
+  "newDish": "New dish",
+  "editDish": "Edit dish",
+  "dishName": "Dish name",
+  "kcalLabel": "Calories",
+  "ingredientsList": "Ingredients (comma separated)",
+  "allergensList": "Allergens (comma separated)",
+  "priceUzsLabel": "Price (UZS)",
+  "dailyStock": "Daily stock",
+  "activeToggle": "Active",
+  "cloneFromDb": "Clone from catalog",
+  "cloneDish": "Select dish",
+  "mandatoryFieldsError": "Fill in all required fields",
+  "dishSaved": "Dish saved",
+  "archived": "Archived",
+  "activeLabel": "Active",
+  "reportsTitle": "Reports",
+  "dateRange": "Date range",
+  "completedOrders": "Completed orders",
+  "grossSales": "Gross revenue",
+  "commission": "Platform fee",
+  "netPayout": "Net payout",
+  "orderBreakdown": "Order breakdown",
+  "noReportData": "No data in this range",
+  "clientsTitle": "Clients",
+  "clientsEmpty": "No consented clients yet",
+  "clientDetail": "Client",
+  "adherence": "Adherence",
+  "diaryTab": "Diary",
+  "plansTab": "Plans",
+  "sendPersonalPlan": "Send custom plan",
+  "planTitleLabel": "Plan title",
+  "planDaysLabel": "Days / meals",
+  "sendPlan": "Send plan",
+  "planSent": "Plan sent to client",
+  "consultationsTitle": "Consultations",
+  "upcoming": "Upcoming",
+  "completed": "Completed",
+  "completeConsultation": "Complete",
+  "cancelConsultation": "Cancel",
+  "consultationCompleted": "Consultation completed",
+  "consultationCancelled": "Consultation cancelled",
+  "pricing": "Pricing & bio",
+  "employeesTitle": "Employees",
+  "seatsUsed": "{used}/{total} seats used",
+  "@seatsUsed": {
+    "placeholders": {
+      "used": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "budgetPerMember": "{budget}/mo per member",
+  "@budgetPerMember": {
+    "placeholders": {
+      "budget": {
+        "type": "String"
+      }
+    }
+  },
+  "addEmployee": "Add employee",
+  "editEmployee": "Edit employee",
+  "employeeName": "Employee name",
+  "monthlyBudget": "Monthly budget (UZS)",
+  "removeEmployee": "Remove employee",
+  "removeEmployeeConfirm": "Remove this employee?",
+  "employeeSaved": "Employee saved",
+  "noEmployees": "No employees yet",
+  "bulkOrderTitle": "Bulk order",
+  "chooseKitchen": "Choose kitchen",
+  "quantity": "Quantity",
+  "deliveryDate": "Delivery date",
+  "recurrence": "Recurrence",
+  "recurOnce": "Once",
+  "recurDaily": "Daily",
+  "recurWeekly": "Weekly",
+  "costPreview": "Estimated cost",
+  "budgetWarning": "Exceeds budget",
+  "placeBulkOrder": "Place order",
+  "bulkOrderPlaced": "Bulk order scheduled",
+  "schedulesTitle": "Schedules",
+  "noSchedules": "No schedules",
+  "downloadInvoice": "Download CSV invoice",
+  "invoiceReady": "Invoice ready",
+  "analyticsTitle": "Analytics",
+  "registeredUsers": "Registered users",
+  "mau": "Monthly active users (MAU)",
+  "activePremium": "Active Premium",
+  "mrr": "MRR",
+  "mrrBreakdown": "MRR breakdown",
+  "subscriptionsRevenue": "Subscriptions",
+  "commissionRevenue": "Commission",
+  "b2bRevenue": "B2B",
+  "consultationsRevenue": "Consultations",
+  "completedOrdersKpi": "Completed orders",
+  "gmv": "GMV",
+  "avgOrderValue": "Average order value",
+  "retentionTitle": "Retention cohorts",
+  "planAdherence": "Plan adherence",
+  "photoCorrectionRate": "AI photo correction rate",
+  "portionAccuracyRate": "Portion accuracy",
+  "canonicalDishes": "Canonical dishes",
+  "addDishAdmin": "Add dish",
+  "searchDishesAdmin": "Search dishes",
+  "addAliases": "Synonyms (comma separated)",
+  "prepMinutes": "Prep time (min)",
+  "categoryLabel": "Category",
+  "kcalPer100Label": "Kcal per 100 g",
+  "proteinPer100": "Protein per 100 g",
+  "fatPer100": "Fat per 100 g",
+  "carbsPer100": "Carbs per 100 g",
+  "portionUnitLabel": "Portion unit",
+  "portionGramsLabel": "Portion weight (g)",
+  "verifiedToggle": "Dietitian verified",
+  "tagsLabel": "Tags",
+  "approve": "Approve",
+  "archive": "Archive",
+  "exportJson": "Export JSON",
+  "exportCsv": "Export CSV",
+  "importFile": "Import",
+  "moderationQueue": "Moderation queue",
+  "partnersTitle": "Partners",
+  "suspend": "Suspend",
+  "suspendConfirm": "Suspend this partner?",
+  "statusActive": "Active",
+  "statusPendingAdmin": "Pending",
+  "statusSuspended": "Suspended",
+  "commissionBps": "Commission (bps)",
+  "commissionPreview": "Rate: {percent}%",
+  "@commissionPreview": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "suspiciousItems": "Flagged menu items",
+  "deliveryZonesTitle": "Delivery zones",
+  "addZone": "Add zone",
+  "zoneName": "Zone name",
+  "deliveryFeeLabel": "Delivery fee (UZS)",
+  "adminSettingsTitle": "Platform settings",
+  "premiumPriceLabel": "Premium price (UZS)",
+  "pilotGateToggle": "Closed beta mode",
+  "inviteCodesTitle": "Invite codes",
+  "createInvite": "Create invite code",
+  "inviteCode": "Code",
+  "maxUses": "Max uses",
+  "usedCount": "Used",
+  "activeInvite": "Active",
+  "saveSettings": "Save settings",
+  "settingsSaved": "Settings saved",
+  "overviewTitle": "Overview",
+  "subscriptionsCount": "Subscriptions",
+  "consultationsCount": "Consultations",
+  "b2bAccounts": "B2B accounts",
+  "noData": "No data",
+  "confirmAction": "Confirm this action?",
+  "deleteConfirm": "Delete this item?",
+  "savedSuccess": "Saved",
+  "comingSoon": "Coming soon",
+  "invalidCode": "Invalid code",
+  "contactRequired": "Enter an email or phone number",
+  "forgotPasswordInfo": "Password reset is coming soon.",
+  "showPassword": "Show password",
+  "hidePassword": "Hide password",
+  "sending": "Sending...",
+  "phoneOrEmail": "Phone or email",
+  "verifying": "Verifying...",
+  "yourDetails": "Your details",
+  "notProvided": "Not provided",
+  "historyDays7": "7 days",
+  "historyDays14": "14 days",
+  "historyDays30": "30 days",
+  "historyChartKcal": "Calories",
+  "historyChartWater": "Water",
+  "historyChartWeight": "Weight",
+  "averageKcal": "Average",
+  "targetShort": "Target",
+  "noWaterLogs": "No water logs yet",
+  "editGrams": "Edit amount",
+  "savedEntry": "Entry updated",
+  "quickAddDishTab": "Dishes",
+  "quickAddManualTab": "Manual",
+  "chooseFromRecent": "Choose from recent",
+  "noRecent": "No recent entries",
+  "allergenFilterHint": "e.g., Nuts, Dairy, Eggs",
+  "allergenTag": "Allergen",
+  "fiber": "Fiber",
+  "recipeIngredients": "Ingredients",
+  "recipePreview": "Nutrition summary",
+  "noIngredientsYet": "No ingredients added yet",
+  "stepHint": "Step description",
+  "optionalNote": "Note (optional)",
+  "photoAnalyze": "Analyze",
+  "photoRetry": "Retry",
+  "photoManualFallback": "Enter manually",
+  "photoSourceNote": "Added via Photo AI",
+  "goToPlan": "Go to plan",
+  "todayPlanEmpty": "No planned meals for today",
+  "mealPlanAdd": "Add to plan",
+  "planItemSwapped": "Meal swapped",
+  "planSourceToggled": "Source updated",
+  "planSourceLabel": "Source",
+  "basketTitle": "Cart",
+  "cartEmptyCta": "Go to orders",
+  "addMoreItems": "Add more items",
+  "orderConfirmedBody": "Your order was received and sent to the kitchen.",
+  "deliveryFeeFrom": "Delivery: {price}",
+  "@deliveryFeeFrom": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "loginDemoFill": "Fill with demo account",
+  "todayButton": "Today",
+  "noDiaryForDay": "No entries for this day",
+  "overKcal": "{kcal} over target",
+  "@overKcal": {
+    "placeholders": {
+      "kcal": {
+        "type": "String"
+      }
+    }
+  },
+  "seasonAllYear": "Year-round",
+  "seasonSummer": "Summer",
+  "seasonWinter": "Winter",
+  "seasonSpring": "Spring",
+  "localSeasonal": "Seasonal ingredient",
+  "addFavorite": "Add to favorites",
+  "planDayRegenerate": "Regenerate day",
+  "kcalPer100g": "Per 100 g",
+  "cartOtherKitchen": "Your cart has items from another kitchen. Replace with this item?",
+  "emptyCartTitle": "Cart is empty",
+  "emptyCartBody": "Explore healthy meals from partner kitchens.",
+  "browseMenu": "Browse menu",
+  "clearCart": "Clear cart",
+  "orderDetails": "Order details",
+  "orderNumber": "Order number",
+  "orderDate": "Date",
+  "orderTotal": "Total paid",
+  "orderSupportTitle": "Contact kitchen",
+  "orderSupportHint": "Write your question or issue",
+  "sendNote": "Send",
+  "zoneFee": "Delivery fee",
+  "deliveryEta": "Estimated delivery",
+  "reviewTitle": "Rate order",
+  "ratingLabel": "Rating",
+  "reviewDone": "Review submitted",
+  "orderDeliveredTitle": "Order delivered",
+  "orderActiveTitle": "Order on the way",
+  "orderCancelledTitle": "Order cancelled",
+  "orderRejectedTitle": "Kitchen rejected the order",
+  "orderLineQty": "{qty} pcs",
+  "@orderLineQty": {
+    "placeholders": {
+      "qty": {
+        "type": "int"
+      }
+    }
+  },
+  "orderMetaAddress": "Address",
+  "orderMetaWindow": "Delivery window",
+  "orderMetaPayment": "Payment method",
+  "profileDishes": "Dish database",
+  "profileMyRecipes": "My recipes",
+  "profileOrders": "My orders",
+  "profileWeight": "Weight history",
+  "profileTargets": "Daily targets",
+  "profileDietitians": "Dietitians",
+  "profileSubscription": "Subscription",
+  "subscriptionFreeDesc": "1-day plan and core nutrition diary.",
+  "subscriptionPremiumDesc": "All Premium features active.",
+  "aboutAge": "Age",
+  "aboutGender": "Gender",
+  "aboutHeight": "Height",
+  "aboutWeight": "Weight",
+  "aboutGoal": "Goal",
+  "aboutActivity": "Activity",
+  "aboutHousehold": "Household",
+  "yearsShort": "{n} yrs",
+  "@yearsShort": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "cmShort": "{n} cm",
+  "@cmShort": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "kgShort": "{value} kg",
+  "@kgShort": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "waterTargetLabel": "Target: {value}",
+  "@waterTargetLabel": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "weightLatest": "Latest weight",
+  "weightTrendDown": "Down {value} kg",
+  "@weightTrendDown": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "weightTrendUp": "Up {value} kg",
+  "@weightTrendUp": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "weightTrendFlat": "Steady",
+  "dateRangeHint": "Date range",
+  "apply": "Apply",
+  "invalidDate": "Cannot select a past date",
+  "roleNameB2c": "User",
+  "roleNameKitchen": "Kitchen",
+  "roleNameDietitian": "Dietitian",
+  "roleNameB2b": "B2B organization",
+  "roleNameAdmin": "Administrator",
+  "targetsSummary": "Daily targets",
+  "accountInfo": "Account details",
+  "navHome": "Home",
+  "stepHealthTitle": "Health conditions",
+  "healthStepTitle": "Health conditions",
+  "rolePortalUnavailable": "This role portal is not available in the mobile app yet.",
+  "healthStepSubtitle": "Select conditions below to tailor your recommended diet table.",
+  "healthConditionsLabel": "Select any conditions you have",
+  "healthConditionsHint": "Select all that apply, or pick none.",
+  "medicationsLabel": "Medications",
+  "medicationsHint": "Optional: name and dosage",
+  "healthNotesLabel": "Additional notes",
+  "healthNotesHint": "Optional: operations or other health notes",
+  "healthProfileTitle": "Health profile",
+  "healthProfileEditTitle": "Edit health details",
+  "healthConditionsEmpty": "No chronic conditions reported",
+  "healthSaved": "Health details saved",
+  "healthInfoLabel": "Health & body profile",
+  "noChronicConditions": "No chronic conditions",
+  "medicationsShort": "Medications",
+  "notesShort": "Notes",
+  "dietTableTitle": "Diet tables",
+  "dietTableSectionTitle": "Your recommended diet table",
+  "dietTableRecommended": "Recommended",
+  "dietTableAll": "All diet tables",
+  "dietTablePreviewTitle": "15 Pevzner Diet Tables",
+  "dietTablePreviewSubtitle": "Tap a block to inspect allowed and avoided foods.",
+  "dietTableIndications": "Who it is recommended for",
+  "dietTableAllowed": "Allowed foods",
+  "dietTableAvoid": "Foods to avoid / limit",
+  "dietTableSampleMenu": "Sample daily menu",
+  "dietTableNumber": "Diet Table #{number}",
+  "@dietTableNumber": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "dietTableSubtitle": "15 clinical Pevzner therapeutic diet tables",
+  "dietTableDisclaimer": "For general guidance only; confirm medical diets with your physician or dietitian.",
+  "dietTableBasedOn": "Based on your profile",
+  "dietTableFitForYou": "Best match for you",
+  "dietTableCodeLabel": "#{number}",
+  "@dietTableCodeLabel": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "dietTableOpen": "Details",
+  "dietTableAssignedToYou": "Assigned to you",
+  "dietTableAllBlocks": "All table blocks",
+  "healthConditionDiabetes": "Diabetes",
+  "healthConditionHypertension": "Hypertension / Cardiovascular",
+  "healthConditionUlcer": "Peptic / Duodenal Ulcer",
+  "healthConditionGastritis": "Gastritis",
+  "healthConditionLiver": "Liver or Gallbladder disease",
+  "healthConditionKidney": "Chronic Kidney disease",
+  "healthConditionKidneyFailure": "Kidney insufficiency",
+  "healthConditionKidneyStones": "Kidney stones",
+  "healthConditionConstipation": "Constipation",
+  "healthConditionDiarrhea": "Diarrhea / Acute bowel issue",
+  "healthConditionRespiratory": "Asthma / Lung condition",
+  "healthConditionNervous": "Nervous system / Stress",
+  "healthConditionInfection": "Acute infection / Fever",
+  "healthConditionObesity": "Obesity / Overweight",
+  "healthConditionOther": "Other condition",
+  "dietTable1Title": "Peptic Ulcer & Acid Gastritis",
+  "dietTable1Desc": "Gentle, low-irritation nutrition protecting the stomach lining.",
+  "dietTable1Indications": "Stomach or duodenal ulcer, acute/acid gastritis.",
+  "dietTable1Allowed": "Soft porridges, steamed chicken & fish, egg whites, mashed cooked vegetables, low-fat dairy, white toast.",
+  "dietTable1Avoid": "Spicy, fried, smoked foods, strong tea, coffee, fizzy drinks, raw vegetables, citrus.",
+  "dietTable1SampleMenu": "Breakfast: milk rice porridge. Lunch: steamed chicken & veg puree. Dinner: fish patties & mashed potato.",
+  "dietTable2Title": "Gastritis (Low Acidity)",
+  "dietTable2Desc": "Supports gentle digestion and mild gastric stimulation.",
+  "dietTable2Indications": "Chronic low-acid gastritis, sluggish digestion.",
+  "dietTable2Allowed": "Boiled lean meat & fish, vegetable soups, cottage cheese, kefir, eggs, mild cheese, fruit purees.",
+  "dietTable2Avoid": "Very fatty or fried foods, smoked meats, hot spices, fresh rich pastries, alcohol.",
+  "dietTable2SampleMenu": "Breakfast: cottage cheese & banana. Lunch: vegetable soup & boiled chicken. Dinner: steamed fish & buckwheat.",
+  "dietTable3Title": "Constipation & Motility",
+  "dietTable3Desc": "High-fiber plan supporting gut motility and hydration.",
+  "dietTable3Indications": "Chronic constipation, slow bowel transit.",
+  "dietTable3Allowed": "Whole-grain bread, buckwheat, oats, vegetables, fruits, apricots, prunes, kefir, vegetable oils.",
+  "dietTable3Avoid": "White bread, sweets, excessive strong tea/coffee, fried & greasy foods.",
+  "dietTable3SampleMenu": "Breakfast: oatmeal & apple. Lunch: buckwheat, veg salad & boiled meat. Dinner: kefir & greens.",
+  "dietTable4Title": "Diarrhea / Acute Bowel Rest",
+  "dietTable4Desc": "Short-term soothing, low-fiber plan calming intestinal irritation.",
+  "dietTable4Indications": "Acute enterocolitis, diarrhea, upset stomach.",
+  "dietTable4Allowed": "Water-cooked rice porridge, boiled chicken, eggs, toast, baked apple, low-fat yogurt.",
+  "dietTable4Avoid": "Fatty, spicy, fried foods, whole milk, raw vegetables, fruit juices, smoked meats.",
+  "dietTable4SampleMenu": "Breakfast: plain rice porridge. Lunch: boiled chicken & toast. Dinner: baked apple & low-fat yogurt.",
+  "dietTable5Title": "Liver & Gallbladder Care",
+  "dietTable5Desc": "Low-fat, gently cooked meals easing load on the liver and bile ducts.",
+  "dietTable5Indications": "Chronic hepatitis, cholecystitis, gallbladder conditions.",
+  "dietTable5Allowed": "Vegetable soups, lean meat & fish, cottage cheese, mild porridges, steamed/baked vegetables, fruits.",
+  "dietTable5Avoid": "Fried, fatty, spicy dishes, organ meats, excess egg yolks, carbonated drinks.",
+  "dietTable5SampleMenu": "Breakfast: buckwheat with milk. Lunch: vegetable soup & steamed chicken. Dinner: cottage cheese & baked apple.",
+  "dietTable6Title": "Kidney Insufficiency",
+  "dietTable6Desc": "Protein- and sodium-controlled diet reducing renal workload.",
+  "dietTable6Indications": "Chronic renal insufficiency, severe nephritis.",
+  "dietTable6Allowed": "Low-protein vegetables, fruits, rice, potato, measured vegetable oil, doctor-approved dairy.",
+  "dietTable6Avoid": "Salt, smoked or canned foods, heavy meat/fish intake, excess dried fruit.",
+  "dietTable6SampleMenu": "Breakfast: apple & low-salt porridge. Lunch: vegetable soup & rice. Dinner: baked potato & vegetables.",
+  "dietTable7Title": "Chronic Kidney Support",
+  "dietTable7Desc": "Salt-restricted, balanced plan supporting kidney function.",
+  "dietTable7Indications": "Chronic nephritis, pyelonephritis without failure.",
+  "dietTable7Allowed": "Lean meat & fish, cottage cheese, vegetables & fruits, rice, buckwheat, low-salt bread.",
+  "dietTable7Avoid": "Salty, smoked, canned, spicy foods, heavy red meat, carbonated drinks.",
+  "dietTable7SampleMenu": "Breakfast: cottage cheese & baked apple. Lunch: buckwheat & boiled chicken. Dinner: veg salad & fish.",
+  "dietTable8Title": "Weight Loss & Obesity Care",
+  "dietTable8Desc": "Calorie-controlled, protein-sufficient, fiber-rich nutrition.",
+  "dietTable8Indications": "Overweight, obesity, safe fat-loss goals.",
+  "dietTable8Allowed": "Lean meat & fish, eggs, non-starchy vegetables, berries, whole grains, low-fat dairy.",
+  "dietTable8Avoid": "Sweets, sugary sodas, fried foods, fast food, white bread and rich pastries.",
+  "dietTable8SampleMenu": "Breakfast: eggs & fresh veg salad. Lunch: steamed chicken & buckwheat. Dinner: fish & steamed veggies.",
+  "dietTable9Title": "Diabetes & Blood Sugar Control",
+  "dietTable9Desc": "Low-glycemic, slow-digesting carbohydrate plan stabilizing blood sugar.",
+  "dietTable9Indications": "Type 2 diabetes, insulin resistance, prediabetes.",
+  "dietTable9Allowed": "Vegetables, whole grains, lean meat & fish, eggs, measured nuts, low-sugar fruits.",
+  "dietTable9Avoid": "Sugar, sweets, sweet drinks, white bread, pastries, fried foods, alcohol.",
+  "dietTable9SampleMenu": "Breakfast: cottage cheese & berries. Lunch: steamed chicken, buckwheat & salad. Dinner: fish & veggies.",
+  "dietTable10Title": "Cardiovascular & Blood Pressure",
+  "dietTable10Desc": "Heart-healthy nutrition reducing sodium, saturated fat, and cholesterol.",
+  "dietTable10Indications": "Hypertension, coronary heart disease, atherosclerosis.",
+  "dietTable10Allowed": "Fruits & vegetables, lean fish, poultry, legumes, olive/vegetable oil, whole grains.",
+  "dietTable10Avoid": "Table salt, smoked & fatty meats, butter, fried dishes, sweets, sodas.",
+  "dietTable10SampleMenu": "Breakfast: oatmeal & apple. Lunch: steamed fish & salad. Dinner: lentil soup & a slice of whole bread.",
+  "dietTable11Title": "Respiratory / Asthma Care",
+  "dietTable11Desc": "Immune-supporting plan avoiding common histamine/allergy triggers.",
+  "dietTable11Indications": "Bronchial asthma, chronic lung conditions, airway sensitivities.",
+  "dietTable11Allowed": "Low-fat dairy, poultry, fish, vegetables, buckwheat, oats, baked fruits.",
+  "dietTable11Avoid": "Honey, nuts, citrus triggers, hot spices, smoked & canned products, fizzy drinks.",
+  "dietTable11SampleMenu": "Breakfast: oatmeal. Lunch: steamed chicken & buckwheat. Dinner: baked vegetables & fish.",
+  "dietTable12Title": "Nervous System & Recovery",
+  "dietTable12Desc": "Magnesium-rich, calming nutrition supporting focus and sleep.",
+  "dietTable12Indications": "Chronic stress, nervous fatigue, sleep disturbances.",
+  "dietTable12Allowed": "Buckwheat, oats, measured nuts, banana, greens, low-fat dairy, fish.",
+  "dietTable12Avoid": "Strong tea & coffee, energy drinks, alcohol, spicy & fried dishes, sweets.",
+  "dietTable12SampleMenu": "Breakfast: oats & banana. Lunch: buckwheat & steamed fish. Dinner: cottage cheese & baked vegetables.",
+  "dietTable13Title": "Acute Infection & Recovery",
+  "dietTable13Desc": "Hydrating, easily digestible meals supporting fever recovery.",
+  "dietTable13Indications": "Acute infections, fever, post-illness recovery.",
+  "dietTable13Allowed": "Soft porridges, light broths & veg soups, boiled chicken, compote, fruit puree, plenty of water.",
+  "dietTable13Avoid": "Fatty, fried, smoked foods, hot spices, fizzy drinks, alcohol.",
+  "dietTable13SampleMenu": "Breakfast: rice porridge. Lunch: chicken veg soup. Dinner: veg puree & fruit compote.",
+  "dietTable14Title": "Kidney Stones & Urolithiasis",
+  "dietTable14Desc": "Hydration-focused diet balancing urine pH and limiting stone formers.",
+  "dietTable14Indications": "Kidney stones, urolithiasis, elevated uric acid.",
+  "dietTable14Allowed": "Plentiful water (2–2.5 L), vegetables, fruits, rice, buckwheat, low-fat dairy.",
+  "dietTable14Avoid": "High-oxalate foods (spinach, chocolate), salty & smoked foods, strong tea, organ meats.",
+  "dietTable14SampleMenu": "Breakfast: oatmeal & apple. Lunch: veg soup & boiled chicken. Dinner: rice & steamed vegetables.",
+  "dietTable15Title": "General Balanced Nutrition",
+  "dietTable15Desc": "Balanced everyday diet for healthy adults with no special restrictions.",
+  "dietTable15Indications": "General wellness, healthy lifestyle, maintenance.",
+  "dietTable15Allowed": "Vegetables, fruits, whole grains, lean proteins, dairy, healthy plant oils.",
+  "dietTable15Avoid": "Excessive sugar, sugary sodas, deep-fried foods, alcohol.",
+  "dietTable15SampleMenu": "Breakfast: cottage cheese & fruit. Lunch: chicken, buckwheat & salad. Dinner: fish & steamed vegetables.",
+  "restrictionDairy": "Dairy",
+  "targetWeightRulerLabel": "Target weight (kg)",
+  "bmiStatusUnderweight": "Underweight",
+  "bmiStatusNormal": "Normal weight",
+  "bmiStatusOverweight": "Overweight",
+  "bmiStatusObese": "Obesity range",
+  "suggestedPlanForYou": "Suggested plan from your BMI: {goal}",
+  "@suggestedPlanForYou": {
+    "placeholders": {
+      "goal": {
+        "type": "String"
+      }
+    }
+  },
+  "noHealthConditionsLabel": "No health issues",
+  "aiConclusionTitle": "AI conclusion & diet",
+  "aiAnalyzingLabel": "AI is analyzing your weight, conditions, and preferences...",
+  "aiMemoryTitle": "AI Memory",
+  "aiMemorySubtitle": "Facts and preferences the AI remembers",
+  "themeLabel": "Theme",
+  "themeLight": "Light",
+  "themeDark": "Black",
+  "themeSystem": "System",
+  "languageEnglish": "English",
+  "languageRussian": "Русский",
+  "chatClearHistory": "Clear chat"
+}

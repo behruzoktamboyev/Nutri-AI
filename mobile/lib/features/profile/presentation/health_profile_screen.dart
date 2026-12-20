@@ -566,13 +566,13 @@ class _HealthProfileScreenState extends State<HealthProfileScreen> {
                                     width: 30,
                                     height: 30,
                                     decoration: BoxDecoration(
-                                      color: AppPalette.primaryContainer,
+                                      color: context.colors.primaryContainer,
                                       borderRadius: BorderRadius.circular(10),
                                     ),
-                                    child: const Icon(
+                                    child: Icon(
                                       Icons.timeline_rounded,
                                       size: 16,
-                                      color: AppPalette.primary,
+                                      color: context.colors.primary,
                                     ),
                                   ),
                                   const SizedBox(width: 10),
@@ -584,7 +584,7 @@ class _HealthProfileScreenState extends State<HealthProfileScreen> {
                                         Text(
                                           formatShortDate(snap.loggedAt),
                                           style: text.labelSmall?.copyWith(
-                                            color: AppPalette.onSurfaceMuted,
+                                            color: context.nutri.muted,
                                             fontWeight: FontWeight.w600,
                                           ),
                                         ),
@@ -593,7 +593,7 @@ class _HealthProfileScreenState extends State<HealthProfileScreen> {
                                           (line) => Text(
                                             line,
                                             style: text.bodySmall?.copyWith(
-                                              color: AppPalette.onSurface,
+                                              color: context.colors.onSurface,
                                             ),
                                           ),
                                         ),

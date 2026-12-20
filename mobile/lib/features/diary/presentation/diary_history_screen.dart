@@ -260,8 +260,11 @@ class _DiaryHistoryScreenState extends State<DiaryHistoryScreen> {
         child: ListTile(
           title: Text(
             daysAgo == 0
-                ? '${l10n.todayButton}, ${formatDayDate(point.date)}'
-                : formatDayDate(point.date),
+                ? '${l10n.todayButton}, ${formatDayDate(point.date, Localizations.localeOf(context).languageCode)}'
+                : formatDayDate(
+                    point.date,
+                    Localizations.localeOf(context).languageCode,
+                  ),
             style: text.bodyLarge,
           ),
           subtitle: Text(

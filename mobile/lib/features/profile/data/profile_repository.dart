@@ -19,6 +19,9 @@ abstract class ProfileRepository {
   });
   Future<WaterSummary> getWaterSummary({DateTime? date});
   Future<ProfileProgress> getProgress();
+  Future<OnboardingConclusion> getOnboardingAiConclusion(
+    OnboardingConclusionRequest request,
+  );
 }
 
 class ApiProfileRepository implements ProfileRepository {
@@ -124,6 +127,17 @@ class ApiProfileRepository implements ProfileRepository {
   Future<ProfileProgress> getProgress() async {
     final json = await _client.get('/api/v1/profile/progress');
     return ProfileProgress.fromJson(json as Map<String, dynamic>);
+  }
+
+  @override
+  Future<OnboardingConclusion> getOnboardingAiConclusion(
+    OnboardingConclusionRequest request,
+  ) async {
+    final json = await _client.post(
+      '/api/v1/onboarding/ai-conclusion',
+      body: request.toJson(),
+    );
+    return OnboardingConclusion.fromJson(json as Map<String, dynamic>);
   }
 
   String _isoDate(DateTime date) {

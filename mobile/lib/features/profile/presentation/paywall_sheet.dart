@@ -171,7 +171,7 @@ class _PaywallSheetState extends State<_PaywallSheet> {
                   color: context.nutri.accentContainer,
                   borderRadius: BorderRadius.circular(14),
                   border: Border.all(
-                    color: AppPalette.accent.withValues(alpha: 0.45),
+                    color: context.nutri.accent.withValues(alpha: 0.45),
                   ),
                 ),
                 child: Column(

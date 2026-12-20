@@ -61,21 +61,22 @@ class MealThumbnail extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     final fallback = Container(
       width: width,
       height: height,
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
+        gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [AppPalette.accentContainer, AppPalette.primaryContainer],
+          colors: [context.nutri.accentContainer, colors.primaryContainer],
         ),
       ),
       alignment: Alignment.center,
       child: Icon(
         icon,
         size: width * 0.36,
-        color: AppPalette.primary,
+        color: colors.primary,
         semanticLabel: label,
       ),
     );

@@ -429,13 +429,46 @@ class _QuickAddSheetState extends State<QuickAddSheet> {
                     ],
                   ),
                   const SizedBox(height: 12),
-                  Text(formatKcal(kcal), style: text.headlineSmall),
-                  const SizedBox(height: 2),
-                  Text(
-                    'O ${formatGrams(selected.proteinForGrams(_grams))} · '
-                    'Y ${formatGrams(selected.fatForGrams(_grams))} · '
-                    'U ${formatGrams(selected.carbsForGrams(_grams))}',
-                    style: text.bodySmall,
+                  Row(
+                    children: [
+                      Text(
+                        formatKcal(kcal),
+                        style: text.headlineSmall?.copyWith(
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _EmphasizedMacroPill(
+                          label: l10n.protein,
+                          value: formatGrams(selected.proteinForGrams(_grams)),
+                          background: context.colors.primaryContainer,
+                          foreground: context.colors.primary,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: _EmphasizedMacroPill(
+                          label: l10n.fat,
+                          value: formatGrams(selected.fatForGrams(_grams)),
+                          background: context.nutri.warningContainer,
+                          foreground: context.nutri.fat,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: _EmphasizedMacroPill(
+                          label: l10n.carbs,
+                          value: formatGrams(selected.carbsForGrams(_grams)),
+                          background: context.nutri.accentContainer,
+                          foreground: context.colors.secondary,
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),
@@ -520,7 +553,7 @@ class _QuickAddSheetState extends State<QuickAddSheet> {
                             crossAxisCount: 2,
                             mainAxisSpacing: 10,
                             crossAxisSpacing: 10,
-                            mainAxisExtent: 184,
+                            mainAxisExtent: 194,
                           ),
                           itemCount: _dishes.length,
                           itemBuilder: (context, index) {
@@ -649,25 +682,25 @@ class _DishBlockCard extends StatelessWidget {
                     child: Container(
                       width: 28,
                       height: 28,
-                      decoration: const BoxDecoration(
-                        color: AppPalette.primary,
+                      decoration: BoxDecoration(
+                        color: context.colors.primary,
                         shape: BoxShape.circle,
                       ),
-                      child: const Icon(
+                      child: Icon(
                         Icons.add_rounded,
                         size: 17,
-                        color: AppPalette.onPrimary,
+                        color: context.colors.onPrimary,
                       ),
                     ),
                   ),
                   if (dish.verifiedByDietitian)
-                    const Positioned(
+                    Positioned(
                       left: 6,
                       top: 6,
                       child: Icon(
                         Icons.verified_rounded,
                         size: 16,
-                        color: AppPalette.primary,
+                        color: context.colors.primary,
                       ),
                     ),
                 ],
@@ -684,31 +717,91 @@ class _DishBlockCard extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: text.titleSmall,
                   ),
-                  const SizedBox(height: 2),
+                  const SizedBox(height: 3),
                   Text(
                     '${formatGrams(dish.defaultPortionG)} · '
                     '${formatKcal(dish.defaultPortionKcal)}',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: text.labelSmall?.copyWith(
-                      color: AppPalette.primary,
-                      fontWeight: FontWeight.w600,
+                      color: context.colors.primary,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
-                  const SizedBox(height: 1),
-                  Text(
-                    'O ${formatGrams(dish.proteinGPer100g)} · '
-                    'Y ${formatGrams(dish.fatGPer100g)} · '
-                    'U ${formatGrams(dish.carbsGPer100g)}',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: text.labelSmall?.copyWith(fontSize: 9),
+                  const SizedBox(height: 4),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 7,
+                      vertical: 3,
+                    ),
+                    decoration: BoxDecoration(
+                      color: context.colors.primaryContainer,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Text(
+                      '${context.l10n.protein}: ${formatGrams(dish.proteinForGrams(dish.defaultPortionG.toDouble()))}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: text.labelSmall?.copyWith(
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w700,
+                        color: context.colors.onPrimaryContainer,
+                      ),
+                    ),
                   ),
                 ],
               ),
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _EmphasizedMacroPill extends StatelessWidget {
+  const _EmphasizedMacroPill({
+    required this.label,
+    required this.value,
+    required this.background,
+    required this.foreground,
+  });
+
+  final String label;
+  final String value;
+  final Color background;
+  final Color foreground;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: text.labelSmall?.copyWith(
+              color: foreground,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            value,
+            style: text.titleSmall?.copyWith(
+              color: context.colors.onSurface,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+        ],
       ),
     );
   }

@@ -8,12 +8,12 @@ def ingredient_image_slug(name_normalized: str) -> str:
 
 
 def dish_image_url(slug: str, public_base_url: str) -> str:
-    """Return the absolute raster PNG URL for a seeded dish."""
+    """Return the absolute raster JPEG URL for a seeded dish."""
     base = public_base_url.rstrip("/")
-    return f"{base}/static/images/dishes/{slug}.png"
+    return f"{base}/static/images/dishes/{slug}.jpg"
 
 
 def ingredient_image_url(name_normalized: str, public_base_url: str) -> str:
-    """Return the absolute raster PNG URL for a seeded ingredient."""
+    """Return the absolute raster JPEG URL for a seeded ingredient."""
     base = public_base_url.rstrip("/")
-    return f"{base}/static/images/ingredients/{ingredient_image_slug(name_normalized)}.png"
+    return f"{base}/static/images/ingredients/{ingredient_image_slug(name_normalized)}.jpg"

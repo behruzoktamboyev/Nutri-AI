@@ -30,6 +30,36 @@ abstract final class AppPalette {
   static const Color scrim = Color(0x730A2A20);
 }
 
+/// Pure AMOLED Black dark palette for Nutri AI.
+abstract final class AppDarkPalette {
+  static const Color primary = Color(0xFF52B788);
+  static const Color onPrimary = Color(0xFF041D11);
+  static const Color primaryContainer = Color(0xFF123626);
+  static const Color onPrimaryContainer = Color(0xFFCFF3DF);
+  static const Color secondary = Color(0xFF74C69D);
+  static const Color onSecondary = Color(0xFF062114);
+  static const Color accent = Color(0xFF52B788);
+  static const Color onAccent = Color(0xFF041D11);
+  static const Color accentContainer = Color(0xFF113324);
+  static const Color onAccentContainer = Color(0xFFCFF3DF);
+  static const Color background = Color(0xFF000000);
+  static const Color surface = Color(0xFF0D110F);
+  static const Color surfaceVariant = Color(0xFF17201B);
+  static const Color outline = Color(0xFF28362F);
+  static const Color onSurface = Color(0xFFF1F7F3);
+  static const Color onSurfaceMuted = Color(0xFF93A89D);
+  static const Color error = Color(0xFFE56B66);
+  static const Color errorContainer = Color(0xFF3A1616);
+  static const Color warning = Color(0xFFF4B740);
+  static const Color warningContainer = Color(0xFF382809);
+  static const Color info = Color(0xFF74A8E0);
+  static const Color infoContainer = Color(0xFF13263B);
+  static const Color delivery = Color(0xFFE8C15A);
+  static const Color fat = Color(0xFFD5BF72);
+  static const Color cancelledSurface = Color(0xFF1B1F1D);
+  static const Color scrim = Color(0x99000000);
+}
+
 @immutable
 class NutriColors extends ThemeExtension<NutriColors> {
   const NutriColors({
@@ -73,6 +103,21 @@ class NutriColors extends ThemeExtension<NutriColors> {
     delivery: AppPalette.delivery,
     fat: AppPalette.fat,
     cancelledSurface: AppPalette.cancelledSurface,
+  );
+
+  static const NutriColors dark = NutriColors(
+    accent: AppDarkPalette.accent,
+    onAccent: AppDarkPalette.onAccent,
+    accentContainer: AppDarkPalette.accentContainer,
+    onAccentContainer: AppDarkPalette.onAccentContainer,
+    muted: AppDarkPalette.onSurfaceMuted,
+    warning: AppDarkPalette.warning,
+    warningContainer: AppDarkPalette.warningContainer,
+    info: AppDarkPalette.info,
+    infoContainer: AppDarkPalette.infoContainer,
+    delivery: AppDarkPalette.delivery,
+    fat: AppDarkPalette.fat,
+    cancelledSurface: AppDarkPalette.cancelledSurface,
   );
 
   @override

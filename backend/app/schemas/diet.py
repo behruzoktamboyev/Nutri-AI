@@ -240,3 +240,40 @@ class FoodCheckOut(BaseModel):
     safe_portion_uz: str | None = None
     table_id: int | None = None
     verified_by_dietitian: bool = False
+
+
+class OnboardingConclusionIn(BaseModel):
+    """Pre-completion onboarding metrics, symptoms, and preferences for AI summary."""
+
+    age: int = Field(ge=14, le=100)
+    gender: Literal["male", "female"]
+    height_cm: float = Field(ge=100.0, le=250.0)
+    current_weight_kg: float = Field(ge=30.0, le=300.0)
+    target_weight_kg: float = Field(ge=30.0, le=300.0)
+    goal: Literal["lose", "maintain", "gain"] | None = None
+    health_conditions: list[str] = Field(default_factory=list)
+    allergies: list[str] = Field(default_factory=list)
+    disliked_foods: list[str] = Field(default_factory=list)
+    dietary_restrictions: list[str] = Field(default_factory=list)
+
+
+class OnboardingConclusionOut(BaseModel):
+    """AI-assisted onboarding conclusion combined with deterministic Parhez stoli."""
+
+    bmi: float
+    bmi_category: Literal["underweight", "normal", "overweight", "obese"]
+    inferred_goal: Literal["lose", "maintain", "gain"]
+    recommended_table_id: int
+    recommended_table_code: str
+    recommended_table_title_uz: str
+    target_kcal: int
+    protein_g: int
+    fat_g: int
+    carbs_g: int
+    water_ml: int
+    needs_dietitian_review: bool
+    review_reasons: list[str] = Field(default_factory=list)
+    conclusion_text: str
+    key_focus_points: list[str] = Field(default_factory=list)
+    provider: str
+    fallback_used: bool = False

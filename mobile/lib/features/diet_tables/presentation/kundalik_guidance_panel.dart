@@ -82,10 +82,10 @@ class KundalikGuidancePanel extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: AppPalette.warningContainer,
+              color: context.nutri.warningContainer,
               borderRadius: BorderRadius.circular(14),
               border: Border.all(
-                color: AppPalette.warning.withValues(alpha: 0.4),
+                color: context.nutri.warning.withValues(alpha: 0.4),
               ),
             ),
             child: Column(
@@ -93,17 +93,17 @@ class KundalikGuidancePanel extends StatelessWidget {
               children: [
                 Row(
                   children: [
-                    const Icon(
+                    Icon(
                       Icons.health_and_safety_outlined,
                       size: 18,
-                      color: AppPalette.warning,
+                      color: context.nutri.warning,
                     ),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
                         l10n.kundalikReviewNeeded,
                         style: text.titleSmall?.copyWith(
-                          color: AppPalette.warning,
+                          color: context.nutri.warning,
                         ),
                       ),
                     ),
@@ -116,7 +116,7 @@ class KundalikGuidancePanel extends StatelessWidget {
                     child: Text(
                       '• $reason',
                       style: text.bodySmall?.copyWith(
-                        color: AppPalette.onSurface,
+                        color: context.colors.onSurface,
                       ),
                     ),
                   ),
@@ -131,7 +131,7 @@ class KundalikGuidancePanel extends StatelessWidget {
           final logged = diary.entriesFor(mealSlot);
           final activeOrder = _orderForSlot(activeOrders, mealSlot);
           return Padding(
-            padding: const EdgeInsets.only(bottom: 18),
+            padding: const EdgeInsets.only(bottom: 12),
             child: _SlotSuggestionCarousel(
               slot: slot,
               mealSlot: mealSlot,
@@ -154,7 +154,7 @@ class KundalikGuidancePanel extends StatelessWidget {
             child: Text(
               data.noticeUz,
               style: text.labelSmall?.copyWith(
-                color: AppPalette.onSurfaceMuted,
+                color: context.nutri.muted,
               ),
               textAlign: TextAlign.center,
             ),
@@ -191,7 +191,7 @@ class _SlotSuggestionCarousel extends StatefulWidget {
 }
 
 class _SlotSuggestionCarouselState extends State<_SlotSuggestionCarousel> {
-  static const double _viewportFraction = 0.80;
+  static const double _viewportFraction = 0.93;
   late PageController _controller;
   double _page = 0;
 
@@ -314,14 +314,16 @@ class _SlotSuggestionCarouselState extends State<_SlotSuggestionCarousel> {
                 height: 30,
                 decoration: BoxDecoration(
                   color: _isLocked
-                      ? AppPalette.accentContainer
-                      : AppPalette.primaryContainer,
+                      ? context.nutri.accentContainer
+                      : context.colors.primaryContainer,
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Icon(
                   _isLocked ? Icons.lock_rounded : _slotIcon(),
                   size: 16,
-                  color: _isLocked ? AppPalette.secondary : AppPalette.primary,
+                  color: _isLocked
+                      ? context.colors.secondary
+                      : context.colors.primary,
                 ),
               ),
               const SizedBox(width: 8),
@@ -334,7 +336,7 @@ class _SlotSuggestionCarouselState extends State<_SlotSuggestionCarousel> {
                       Text(
                         widget.slot.timeWindow,
                         style: text.labelSmall?.copyWith(
-                          color: AppPalette.onSurfaceMuted,
+                          color: context.nutri.muted,
                           fontSize: 10.5,
                         ),
                       ),
@@ -344,8 +346,8 @@ class _SlotSuggestionCarouselState extends State<_SlotSuggestionCarousel> {
               if (_isLocked)
                 AppPill(
                   label: _primaryEntry != null ? 'Yeyildi' : 'Buyurtma',
-                  background: AppPalette.accentContainer,
-                  foreground: AppPalette.secondary,
+                  background: context.nutri.accentContainer,
+                  foreground: context.colors.secondary,
                   icon: _primaryEntry != null
                       ? Icons.check_circle_rounded
                       : Icons.delivery_dining_rounded,
@@ -357,13 +359,13 @@ class _SlotSuggestionCarouselState extends State<_SlotSuggestionCarousel> {
                     Icon(
                       Icons.swipe_rounded,
                       size: 15,
-                      color: AppPalette.onSurfaceMuted,
+                      color: context.nutri.muted,
                     ),
                     const SizedBox(width: 4),
                     Text(
                       '${items.length}',
                       style: text.labelSmall?.copyWith(
-                        color: AppPalette.onSurfaceMuted,
+                        color: context.nutri.muted,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -394,7 +396,7 @@ class _SlotSuggestionCarouselState extends State<_SlotSuggestionCarousel> {
                     child: Text(
                       l10n.kundalikEmptySlot,
                       style: text.bodySmall?.copyWith(
-                        color: AppPalette.onSurfaceMuted,
+                        color: context.nutri.muted,
                       ),
                     ),
                   ),
@@ -410,7 +412,7 @@ class _SlotSuggestionCarouselState extends State<_SlotSuggestionCarousel> {
           )
         else
           SizedBox(
-            height: 170,
+            height: 118,
             child: PageView.builder(
               controller: _controller,
               physics: _isLocked
@@ -441,6 +443,23 @@ class _SlotSuggestionCarouselState extends State<_SlotSuggestionCarousel> {
                         lockedEntry: isThisLocked ? _primaryEntry : null,
                         lockedByOrder:
                             isThisLocked && _primaryEntry == null,
+                        onTap: () => _showKundalikFoodDetails(
+                          context,
+                          item: items[index],
+                          locked: isThisLocked,
+                          lockedByOrder:
+                              isThisLocked && _primaryEntry == null,
+                          entry: isThisLocked ? _primaryEntry : null,
+                          onLog: _isLocked || widget.onLogSuggested == null
+                              ? null
+                              : () => widget.onLogSuggested!(items[index]),
+                          onEdit: isThisLocked && _primaryEntry != null
+                              ? widget.onEditEntry
+                              : null,
+                          onDelete: isThisLocked && _primaryEntry != null
+                              ? widget.onDeleteEntry
+                              : null,
+                        ),
                         onLog: _isLocked || widget.onLogSuggested == null
                             ? null
                             : () => widget.onLogSuggested!(items[index]),
@@ -469,6 +488,7 @@ class _SuggestedMealCard extends StatelessWidget {
     required this.locked,
     this.lockedEntry,
     this.lockedByOrder = false,
+    this.onTap,
     this.onLog,
     this.onEdit,
     this.onDelete,
@@ -479,6 +499,7 @@ class _SuggestedMealCard extends StatelessWidget {
   final bool locked;
   final FoodLogEntry? lockedEntry;
   final bool lockedByOrder;
+  final VoidCallback? onTap;
   final VoidCallback? onLog;
   final ValueChanged<FoodLogEntry>? onEdit;
   final ValueChanged<FoodLogEntry>? onDelete;
@@ -492,150 +513,147 @@ class _SuggestedMealCard extends StatelessWidget {
         formatGrams(item.portionG!),
       if (item.kcal != null && item.kcal! > 0) formatKcal(item.kcal!),
     ];
-    return Container(
-      decoration: BoxDecoration(
-        color: locked ? const Color(0xFFF3FAF6) : AppPalette.surface,
+    final colors = context.colors;
+    return Material(
+      color: locked
+          ? context.nutri.accentContainer.withValues(alpha: 0.45)
+          : colors.surface,
+      shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(
+        side: BorderSide(
           color: locked
-              ? AppPalette.accent
+              ? context.nutri.accent
               : focused
-                  ? AppPalette.primary.withValues(alpha: 0.28)
-                  : const Color(0x88C9D8CF),
+                  ? colors.primary.withValues(alpha: 0.35)
+                  : colors.outline.withValues(alpha: 0.55),
           width: locked ? 1.5 : 1,
         ),
-        boxShadow: focused || locked
-            ? const [
-                BoxShadow(
-                  color: Color(0x140F3D2E),
-                  blurRadius: 12,
-                  offset: Offset(0, 4),
-                ),
-              ]
-            : null,
       ),
       clipBehavior: Clip.antiAlias,
-      child: Padding(
-        padding: const EdgeInsets.all(10),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            MealThumbnail(
-              label: item.foodNameUz,
-              imageUrl: item.imageUrl,
-              width: 98,
-              height: 138,
-              radius: 13,
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(
-                        child: Text(
-                          item.foodNameUz,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: text.titleSmall,
-                        ),
-                      ),
-                      if (locked && lockedEntry != null)
-                        _EntryPopupMenu(
-                          entry: lockedEntry!,
-                          onEdit: onEdit,
-                          onDelete: onDelete,
-                        ),
-                    ],
-                  ),
-                  const SizedBox(height: 3),
-                  if (stats.isNotEmpty)
-                    Text(
-                      stats.join(' · '),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: text.labelSmall?.copyWith(
-                        color: AppPalette.primary,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  if (item.proteinG != null ||
-                      item.fatG != null ||
-                      item.carbsG != null) ...[
-                    const SizedBox(height: 2),
-                    Text(
-                      'O ${formatGrams(item.proteinG ?? 0)} · '
-                      'Y ${formatGrams(item.fatG ?? 0)} · '
-                      'U ${formatGrams(item.carbsG ?? 0)}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: text.labelSmall?.copyWith(fontSize: 10),
-                    ),
-                  ],
-                  const SizedBox(height: 4),
-                  Expanded(
-                    child: Text(
-                      item.reasonUz,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: text.labelSmall?.copyWith(
-                        color: AppPalette.onSurfaceMuted,
-                        height: 1.25,
-                      ),
-                    ),
-                  ),
-                  Row(
-                    children: [
-                      if (item.cookingMethod != null &&
-                          item.cookingMethod!.isNotEmpty)
-                        Flexible(
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(10),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              MealThumbnail(
+                label: item.foodNameUz,
+                imageUrl: item.imageUrl,
+                width: 88,
+                height: 88,
+                radius: 12,
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
                           child: Text(
-                            item.cookingMethod!,
-                            maxLines: 1,
+                            item.foodNameUz,
+                            maxLines: 2,
                             overflow: TextOverflow.ellipsis,
-                            style: text.labelSmall?.copyWith(
-                              color: AppPalette.secondary,
-                              fontSize: 10.5,
-                            ),
+                            style: text.titleSmall?.copyWith(height: 1.2),
                           ),
                         ),
-                      const Spacer(),
-                      if (locked)
-                        AppPill(
-                          label: lockedByOrder ? 'Buyurtma' : l10n.homeEaten,
-                          background: AppPalette.accentContainer,
-                          foreground: AppPalette.secondary,
-                          icon: lockedByOrder
-                              ? Icons.delivery_dining_rounded
-                              : Icons.check_rounded,
-                        )
-                      else if (onLog != null)
-                        Material(
-                          color: AppPalette.primary,
-                          shape: const CircleBorder(),
-                          clipBehavior: Clip.antiAlias,
-                          child: InkWell(
-                            onTap: onLog,
-                            child: const SizedBox(
-                              width: 30,
-                              height: 30,
-                              child: Icon(
-                                Icons.add_rounded,
-                                size: 18,
-                                color: AppPalette.onPrimary,
+                        if (locked && lockedEntry != null)
+                          _EntryPopupMenu(
+                            entry: lockedEntry!,
+                            onEdit: onEdit,
+                            onDelete: onDelete,
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    if (stats.isNotEmpty)
+                      Text(
+                        stats.join(' · '),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: text.labelSmall?.copyWith(
+                          color: colors.primary,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    const Spacer(),
+                    Row(
+                      children: [
+                        if (item.proteinG != null && item.proteinG! > 0)
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 7,
+                              vertical: 2.5,
+                            ),
+                            decoration: BoxDecoration(
+                              color: colors.primaryContainer,
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: Text(
+                              '${l10n.protein} ${formatGrams(item.proteinG!)}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: text.labelSmall?.copyWith(
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w700,
+                                color: colors.onPrimaryContainer,
+                              ),
+                            ),
+                          )
+                        else if (item.cookingMethod != null &&
+                            item.cookingMethod!.isNotEmpty)
+                          Flexible(
+                            child: Text(
+                              item.cookingMethod!,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: text.labelSmall?.copyWith(
+                                color: colors.secondary,
+                                fontSize: 11,
                               ),
                             ),
                           ),
-                        ),
-                    ],
-                  ),
-                ],
+                        const Spacer(),
+                        if (locked)
+                          AppPill(
+                            label: lockedByOrder
+                                ? l10n.orderBadge
+                                : l10n.homeEaten,
+                            background: context.nutri.accentContainer,
+                            foreground: colors.secondary,
+                            icon: lockedByOrder
+                                ? Icons.delivery_dining_rounded
+                                : Icons.check_rounded,
+                          )
+                        else if (onLog != null)
+                          Material(
+                            color: colors.primary,
+                            shape: const CircleBorder(),
+                            clipBehavior: Clip.antiAlias,
+                            child: InkWell(
+                              onTap: onLog,
+                              child: SizedBox(
+                                width: 30,
+                                height: 30,
+                                child: Icon(
+                                  Icons.add_rounded,
+                                  size: 18,
+                                  color: colors.onPrimary,
+                                ),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -673,78 +691,415 @@ class _LockedCustomCard extends StatelessWidget {
             '${extraCount > 0 ? ' (+$extraCount taom)' : ''}'
         : '${order?.kitchenName ?? ''} · ${formatUzs(order?.totalUzs ?? 0)}';
 
-    return Container(
-      decoration: BoxDecoration(
-        color: const Color(0xFFF3FAF6),
+    return Material(
+      color: context.nutri.accentContainer.withValues(alpha: 0.45),
+      shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: AppPalette.accent, width: 1.5),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x120F3D2E),
-            blurRadius: 10,
-            offset: Offset(0, 4),
-          ),
-        ],
+        side: BorderSide(color: context.nutri.accent, width: 1.5),
       ),
-      padding: const EdgeInsets.all(14),
-      child: Row(
-        children: [
-          Container(
-            width: 44,
-            height: 44,
-            decoration: BoxDecoration(
-              color: AppPalette.accentContainer,
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Icon(
-              isEntry
-                  ? Icons.check_circle_rounded
-                  : Icons.delivery_dining_rounded,
-              color: AppPalette.secondary,
-              size: 24,
-            ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () => _showLockedCustomDetails(
+          context,
+          title: title,
+          subtitle: subtitle,
+          entry: entry,
+          order: order,
+          onEdit: onEdit,
+          onDelete: onDelete,
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Row(
+            children: [
+              Container(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(
+                  color: context.nutri.accentContainer,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(
+                  isEntry
+                      ? Icons.check_circle_rounded
+                      : Icons.delivery_dining_rounded,
+                  color: context.colors.secondary,
+                  size: 22,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: text.titleSmall,
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      subtitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: text.bodySmall?.copyWith(
+                        color: context.nutri.muted,
+                      ),
+                    ),
+                    if (isEntry) ...[
+                      const SizedBox(height: 3),
+                      Text(
+                        '${context.l10n.protein}: ${formatGrams(entry!.proteinG)} · '
+                        '${context.l10n.carbs}: ${formatGrams(entry!.carbsG)}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: text.labelSmall?.copyWith(
+                          color: context.colors.primary,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              if (isEntry)
+                _EntryPopupMenu(
+                  entry: entry!,
+                  onEdit: onEdit,
+                  onDelete: onDelete,
+                ),
+            ],
           ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: text.titleSmall,
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  subtitle,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: text.bodySmall?.copyWith(
-                    color: AppPalette.onSurfaceMuted,
+        ),
+      ),
+    );
+  }
+}
+
+void _showKundalikFoodDetails(
+  BuildContext context, {
+  required KundalikItem item,
+  required bool locked,
+  required bool lockedByOrder,
+  FoodLogEntry? entry,
+  VoidCallback? onLog,
+  ValueChanged<FoodLogEntry>? onEdit,
+  ValueChanged<FoodLogEntry>? onDelete,
+}) {
+  final l10n = context.l10n;
+  final text = Theme.of(context).textTheme;
+  final colors = context.colors;
+  showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    builder: (sheetContext) {
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+        child: SingleChildScrollView(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  MealThumbnail(
+                    label: item.foodNameUz,
+                    imageUrl: item.imageUrl,
+                    width: 88,
+                    height: 88,
+                    radius: 14,
                   ),
-                ),
-                if (isEntry) ...[
-                  const SizedBox(height: 3),
-                  Text(
-                    'O ${formatGrams(entry!.proteinG)} · '
-                    'Y ${formatGrams(entry!.fatG)} · '
-                    'U ${formatGrams(entry!.carbsG)}',
-                    style: text.labelSmall?.copyWith(
-                      color: AppPalette.primary,
-                      fontWeight: FontWeight.w600,
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(item.foodNameUz, style: text.titleMedium),
+                        const SizedBox(height: 6),
+                        Wrap(
+                          spacing: 6,
+                          runSpacing: 6,
+                          children: [
+                            if (item.portionG != null && item.portionG! > 0)
+                              AppPill(
+                                label:
+                                    '${formatGrams(item.portionG!)} · ${formatKcal(item.kcal ?? 0)}',
+                                background: colors.primaryContainer,
+                                foreground: colors.primary,
+                              ),
+                            if (locked)
+                              AppPill(
+                                label: lockedByOrder
+                                    ? l10n.orderBadge
+                                    : l10n.homeEaten,
+                                background: sheetContext.nutri.accentContainer,
+                                foreground: colors.secondary,
+                              ),
+                          ],
+                        ),
+                      ],
                     ),
                   ),
                 ],
+              ),
+              if (item.reasonUz.isNotEmpty) ...[
+                const SizedBox(height: 14),
+                Text(
+                  item.reasonUz,
+                  style: text.bodyMedium?.copyWith(height: 1.45),
+                ),
               ],
+              if (item.cookingMethod != null &&
+                  item.cookingMethod!.isNotEmpty) ...[
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    Icon(
+                      Icons.soup_kitchen_outlined,
+                      size: 16,
+                      color: colors.secondary,
+                    ),
+                    const SizedBox(width: 6),
+                    Text(
+                      item.cookingMethod!,
+                      style: text.labelLarge?.copyWith(color: colors.secondary),
+                    ),
+                  ],
+                ),
+              ],
+              if (item.proteinG != null ||
+                  item.fatG != null ||
+                  item.carbsG != null) ...[
+                const SizedBox(height: 14),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _DetailMacroTile(
+                        label: l10n.protein,
+                        value: formatGrams(item.proteinG ?? 0),
+                        background: colors.primaryContainer,
+                        foreground: colors.primary,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: _DetailMacroTile(
+                        label: l10n.fat,
+                        value: formatGrams(item.fatG ?? 0),
+                        background: sheetContext.nutri.warningContainer,
+                        foreground: sheetContext.nutri.fat,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: _DetailMacroTile(
+                        label: l10n.carbs,
+                        value: formatGrams(item.carbsG ?? 0),
+                        background: sheetContext.nutri.accentContainer,
+                        foreground: colors.secondary,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+              const SizedBox(height: 16),
+              if (!locked && onLog != null)
+                FilledButton.icon(
+                  onPressed: () {
+                    Navigator.of(sheetContext).pop();
+                    onLog();
+                  },
+                  icon: const Icon(Icons.add_rounded),
+                  label: Text(l10n.addToDiary),
+                )
+              else if (locked && entry != null)
+                Row(
+                  children: [
+                    if (onEdit != null)
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: () {
+                            Navigator.of(sheetContext).pop();
+                            onEdit(entry);
+                          },
+                          icon: const Icon(Icons.edit_outlined),
+                          label: Text(l10n.edit),
+                        ),
+                      ),
+                    if (onEdit != null && onDelete != null)
+                      const SizedBox(width: 10),
+                    if (onDelete != null)
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: () {
+                            Navigator.of(sheetContext).pop();
+                            onDelete(entry);
+                          },
+                          icon: Icon(
+                            Icons.delete_outline_rounded,
+                            color: colors.error,
+                          ),
+                          label: Text(
+                            l10n.delete,
+                            style: TextStyle(color: colors.error),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+            ],
+          ),
+        ),
+      );
+    },
+  );
+}
+
+void _showLockedCustomDetails(
+  BuildContext context, {
+  required String title,
+  required String subtitle,
+  FoodLogEntry? entry,
+  FoodOrder? order,
+  ValueChanged<FoodLogEntry>? onEdit,
+  ValueChanged<FoodLogEntry>? onDelete,
+}) {
+  final l10n = context.l10n;
+  final text = Theme.of(context).textTheme;
+  final colors = context.colors;
+  showModalBottomSheet<void>(
+    context: context,
+    useSafeArea: true,
+    builder: (sheetContext) {
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(title, style: text.titleMedium),
+            const SizedBox(height: 6),
+            Text(subtitle, style: text.bodyMedium?.copyWith(color: sheetContext.nutri.muted)),
+            if (entry != null) ...[
+              const SizedBox(height: 14),
+              Row(
+                children: [
+                  Expanded(
+                    child: _DetailMacroTile(
+                      label: l10n.protein,
+                      value: formatGrams(entry.proteinG),
+                      background: colors.primaryContainer,
+                      foreground: colors.primary,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: _DetailMacroTile(
+                      label: l10n.fat,
+                      value: formatGrams(entry.fatG),
+                      background: sheetContext.nutri.warningContainer,
+                      foreground: sheetContext.nutri.fat,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: _DetailMacroTile(
+                      label: l10n.carbs,
+                      value: formatGrams(entry.carbsG),
+                      background: sheetContext.nutri.accentContainer,
+                      foreground: colors.secondary,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              Row(
+                children: [
+                  if (onEdit != null)
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: () {
+                          Navigator.of(sheetContext).pop();
+                          onEdit(entry);
+                        },
+                        icon: const Icon(Icons.edit_outlined),
+                        label: Text(l10n.edit),
+                      ),
+                    ),
+                  if (onEdit != null && onDelete != null)
+                    const SizedBox(width: 10),
+                  if (onDelete != null)
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: () {
+                          Navigator.of(sheetContext).pop();
+                          onDelete(entry);
+                        },
+                        icon: Icon(Icons.delete_outline_rounded, color: colors.error),
+                        label: Text(l10n.delete, style: TextStyle(color: colors.error)),
+                      ),
+                    ),
+                ],
+              ),
+            ] else if (order != null) ...[
+              const SizedBox(height: 12),
+              Text(
+                order.items.map((i) => '${i.nameUz} ×${i.quantity}').join(', '),
+                style: text.bodyMedium,
+              ),
+            ],
+          ],
+        ),
+      );
+    },
+  );
+}
+
+class _DetailMacroTile extends StatelessWidget {
+  const _DetailMacroTile({
+    required this.label,
+    required this.value,
+    required this.background,
+    required this.foreground,
+  });
+
+  final String label;
+  final String value;
+  final Color background;
+  final Color foreground;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: text.labelSmall?.copyWith(
+              color: foreground,
+              fontWeight: FontWeight.w700,
             ),
           ),
-          if (isEntry)
-            _EntryPopupMenu(
-              entry: entry!,
-              onEdit: onEdit,
-              onDelete: onDelete,
+          const SizedBox(height: 2),
+          Text(
+            value,
+            style: text.titleSmall?.copyWith(
+              color: context.colors.onSurface,
+              fontWeight: FontWeight.w800,
             ),
+          ),
         ],
       ),
     );

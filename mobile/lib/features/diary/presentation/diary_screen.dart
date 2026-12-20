@@ -16,7 +16,9 @@ import 'diary_history_screen.dart';
 import 'quick_add_sheet.dart';
 
 class DiaryScreen extends StatefulWidget {
-  const DiaryScreen({super.key});
+  const DiaryScreen({super.key, this.onOpenProfile});
+
+  final VoidCallback? onOpenProfile;
 
   @override
   State<DiaryScreen> createState() => _DiaryScreenState();
@@ -354,48 +356,54 @@ class _DiaryScreenState extends State<DiaryScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final profile = AppScope.of(context).session.profile;
+    final session = AppScope.of(context).session;
+    final profile = session.profile;
     final targetKcal = (profile?.effectiveTargetKcal ?? 2000).toDouble();
     final targetProtein = (profile?.effectiveProteinG ?? 120).toDouble();
     final targetFat = (profile?.effectiveFatG ?? 70).toDouble();
     final targetCarbs = (profile?.effectiveCarbsG ?? 250).toDouble();
     final text = Theme.of(context).textTheme;
     final diary = _diary ?? DailyDiary(date: _date, entries: const []);
+    final displayName = session.user?.displayName ?? '';
+    final trimmedName = displayName.trim();
+    final initial =
+        trimmedName.isEmpty ? 'D' : trimmedName.substring(0, 1).toUpperCase();
+
     return Scaffold(
-      appBar: AppBar(
-        centerTitle: true,
-        title: Text(l10n.diaryTitle),
-        actions: [
-          IconButton(
-            tooltip: l10n.historyTitle,
-            onPressed: _openHistory,
-            icon: const Icon(Icons.calendar_month_outlined),
-          ),
-        ],
-      ),
-      body: _loading
-          ? const CardSkeletonList(count: 4)
-          : _error != null
-              ? AppErrorView(message: _error!, onRetry: _load)
-              : RefreshIndicator(
-                  onRefresh: _load,
-                  child: ListView(
-                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-                    children: [
-                      _buildGoalCard(
-                        context,
-                        diary,
-                        targetKcal,
-                      ),
-                      const SizedBox(height: 10),
-                      _buildMacrosCard(
-                        context,
-                        diary,
-                        targetProtein,
-                        targetFat,
-                        targetCarbs,
-                      ),
-                      const SizedBox(height: 16),
+      body: SafeArea(
+        bottom: false,
+        child: _loading
+            ? const CardSkeletonList(count: 4)
+            : _error != null
+                ? AppErrorView(message: _error!, onRetry: _load)
+                : RefreshIndicator(
+                    onRefresh: _load,
+                    child: ListView(
+                      padding: const EdgeInsets.fromLTRB(12, 8, 12, 20),
+                      children: [
+                        _DiaryTopHeader(
+                          date: _date,
+                          isToday: _daysAgo == 0,
+                          initial: initial,
+                          calendarTooltip: l10n.historyTitle,
+                          onOpenCalendar: _openHistory,
+                          onOpenProfile: widget.onOpenProfile,
+                        ),
+                        const SizedBox(height: 10),
+                        _buildGoalCard(
+                          context,
+                          diary,
+                          targetKcal,
+                        ),
+                        const SizedBox(height: 8),
+                        _buildMacrosCard(
+                          context,
+                          diary,
+                          targetProtein,
+                          targetFat,
+                          targetCarbs,
+                        ),
+                        const SizedBox(height: 12),
                       if (_kundalik != null) ...[
                         KundalikGuidancePanel(
                           data: _kundalik!,
@@ -453,9 +461,10 @@ class _DiaryScreenState extends State<DiaryScreen> {
                     ],
                   ),
                 ),
+      ),
       bottomNavigationBar: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+          padding: const EdgeInsets.fromLTRB(12, 6, 12, 10),
           child: FilledButton.icon(
             onPressed: () => _quickAdd(null),
             icon: const Icon(Icons.add_rounded),
@@ -478,12 +487,12 @@ class _DiaryScreenState extends State<DiaryScreen> {
         targetKcal <= 0 ? 0.0 : (consumed / targetKcal).clamp(0.0, 1.0);
     return Card(
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
         child: Center(
           child: _RingStat(
             progress: kcalProgress,
-            size: 138,
-            strokeWidth: 10,
+            size: 108,
+            strokeWidth: 9,
             color: remaining >= 0
                 ? context.colors.primary
                 : context.nutri.warning,
@@ -508,7 +517,7 @@ class _DiaryScreenState extends State<DiaryScreen> {
     final l10n = context.l10n;
     return Card(
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(12, 14, 12, 14),
+        padding: const EdgeInsets.fromLTRB(10, 10, 10, 10),
         child: Row(
           children: [
             _MacroRingStat(
@@ -527,7 +536,7 @@ class _DiaryScreenState extends State<DiaryScreen> {
               label: l10n.carbs,
               value: diary.consumedCarbs,
               target: targetCarbs,
-              color: AppPalette.accent,
+              color: context.nutri.accent,
             ),
           ],
         ),
@@ -571,7 +580,7 @@ class _RingStat extends StatelessWidget {
                 child: CircularProgressIndicator(
                   value: 1,
                   strokeWidth: strokeWidth,
-                  color: AppPalette.surfaceVariant,
+                  color: context.colors.surfaceContainerHighest,
                 ),
               ),
               SizedBox.expand(
@@ -611,7 +620,7 @@ class _RingStat extends StatelessWidget {
           label,
           style: text.labelMedium?.copyWith(
             fontSize: size >= 100 ? 11 : 10,
-            color: AppPalette.onSurfaceMuted,
+            color: context.nutri.muted,
           ),
         ),
       ],
@@ -650,7 +659,7 @@ class _MacroRingStat extends StatelessWidget {
                   child: CircularProgressIndicator(
                     value: 1,
                     strokeWidth: 6,
-                    color: AppPalette.surfaceVariant,
+                    color: context.colors.surfaceContainerHighest,
                   ),
                 ),
                 SizedBox.expand(
@@ -667,7 +676,7 @@ class _MacroRingStat extends StatelessWidget {
                   style: text.labelSmall?.copyWith(
                     fontSize: 9,
                     fontWeight: FontWeight.w700,
-                    color: AppPalette.onSurface,
+                    color: context.colors.onSurface,
                   ),
                 ),
               ],
@@ -688,6 +697,107 @@ class _MacroRingStat extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _DiaryTopHeader extends StatelessWidget {
+  const _DiaryTopHeader({
+    required this.date,
+    required this.isToday,
+    required this.initial,
+    required this.calendarTooltip,
+    required this.onOpenCalendar,
+    this.onOpenProfile,
+  });
+
+  final DateTime date;
+  final bool isToday;
+  final String initial;
+  final String calendarTooltip;
+  final VoidCallback onOpenCalendar;
+  final VoidCallback? onOpenProfile;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final lang = Localizations.localeOf(context).languageCode;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                isToday ? l10n.todayButton : formatDayDate(date, lang),
+                style: TextStyle(
+                  fontSize: 24,
+                  fontWeight: FontWeight.w700,
+                  color: context.colors.onSurface,
+                  height: 1.1,
+                ),
+              ),
+              const SizedBox(height: 3),
+              Text(
+                '${formatDayDate(date, lang)}, ${formatWeekday(date.weekday, lang)}',
+                style: TextStyle(
+                  fontSize: 11.5,
+                  color: context.nutri.muted,
+                  height: 1.2,
+                ),
+              ),
+            ],
+          ),
+        ),
+        Tooltip(
+          message: calendarTooltip,
+          child: InkWell(
+            onTap: onOpenCalendar,
+            customBorder: const CircleBorder(),
+            child: Container(
+              width: 36,
+              height: 36,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: context.colors.surface,
+                border: Border.all(
+                  color: context.colors.outline.withValues(alpha: 0.55),
+                ),
+              ),
+              child: Icon(
+                Icons.calendar_month_outlined,
+                size: 19,
+                color: context.colors.primary,
+              ),
+            ),
+          ),
+        ),
+        if (onOpenProfile != null) ...[
+          const SizedBox(width: 8),
+          InkWell(
+            onTap: onOpenProfile,
+            customBorder: const CircleBorder(),
+            child: Container(
+              width: 36,
+              height: 36,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: context.colors.primaryContainer,
+              ),
+              child: Text(
+                initial,
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                  color: context.colors.primary,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ],
     );
   }
 }

@@ -730,6 +730,42 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
       security:
       - HTTPBearer: []
+  /api/v1/onboarding/ai-conclusion:
+    post:
+      tags:
+      - Onboarding
+      summary: Vazn, alomatlar va cheklovlar asosida AI xulosa hamda Parhez stoli
+        tavsiyasi
+      description: Compute BMI, clinical Parhez stoli table, and AI-authored conclusion
+        summary.
+      operationId: get_onboarding_ai_conclusion_api_v1_onboarding_ai_conclusion_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OnboardingConclusionIn'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OnboardingConclusionOut'
+        '401':
+          description: Autentifikatsiya talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Tekshiruv xatosi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security:
+      - HTTPBearer: []
   /api/v1/conditions:
     get:
       tags:
@@ -11791,6 +11827,159 @@ components:
       title: OTPVerifyIn
       description: Verify OTP code and optionally apply a pilot invite code for new
         registration.
+    OnboardingConclusionIn:
+      properties:
+        age:
+          type: integer
+          maximum: 100.0
+          minimum: 14.0
+          title: Age
+        gender:
+          type: string
+          enum:
+          - male
+          - female
+          title: Gender
+        height_cm:
+          type: number
+          maximum: 250.0
+          minimum: 100.0
+          title: Height Cm
+        current_weight_kg:
+          type: number
+          maximum: 300.0
+          minimum: 30.0
+          title: Current Weight Kg
+        target_weight_kg:
+          type: number
+          maximum: 300.0
+          minimum: 30.0
+          title: Target Weight Kg
+        goal:
+          anyOf:
+          - type: string
+            enum:
+            - lose
+            - maintain
+            - gain
+          - type: 'null'
+          title: Goal
+        health_conditions:
+          items:
+            type: string
+          type: array
+          title: Health Conditions
+        allergies:
+          items:
+            type: string
+          type: array
+          title: Allergies
+        disliked_foods:
+          items:
+            type: string
+          type: array
+          title: Disliked Foods
+        dietary_restrictions:
+          items:
+            type: string
+          type: array
+          title: Dietary Restrictions
+      type: object
+      required:
+      - age
+      - gender
+      - height_cm
+      - current_weight_kg
+      - target_weight_kg
+      title: OnboardingConclusionIn
+      description: Pre-completion onboarding metrics, symptoms, and preferences for
+        AI summary.
+    OnboardingConclusionOut:
+      properties:
+        bmi:
+          type: number
+          title: Bmi
+        bmi_category:
+          type: string
+          enum:
+          - underweight
+          - normal
+          - overweight
+          - obese
+          title: Bmi Category
+        inferred_goal:
+          type: string
+          enum:
+          - lose
+          - maintain
+          - gain
+          title: Inferred Goal
+        recommended_table_id:
+          type: integer
+          title: Recommended Table Id
+        recommended_table_code:
+          type: string
+          title: Recommended Table Code
+        recommended_table_title_uz:
+          type: string
+          title: Recommended Table Title Uz
+        target_kcal:
+          type: integer
+          title: Target Kcal
+        protein_g:
+          type: integer
+          title: Protein G
+        fat_g:
+          type: integer
+          title: Fat G
+        carbs_g:
+          type: integer
+          title: Carbs G
+        water_ml:
+          type: integer
+          title: Water Ml
+        needs_dietitian_review:
+          type: boolean
+          title: Needs Dietitian Review
+        review_reasons:
+          items:
+            type: string
+          type: array
+          title: Review Reasons
+        conclusion_text:
+          type: string
+          title: Conclusion Text
+        key_focus_points:
+          items:
+            type: string
+          type: array
+          title: Key Focus Points
+        provider:
+          type: string
+          title: Provider
+        fallback_used:
+          type: boolean
+          title: Fallback Used
+          default: false
+      type: object
+      required:
+      - bmi
+      - bmi_category
+      - inferred_goal
+      - recommended_table_id
+      - recommended_table_code
+      - recommended_table_title_uz
+      - target_kcal
+      - protein_g
+      - fat_g
+      - carbs_g
+      - water_ml
+      - needs_dietitian_review
+      - conclusion_text
+      - provider
+      title: OnboardingConclusionOut
+      description: AI-assisted onboarding conclusion combined with deterministic Parhez
+        stoli.
     OnboardingStatusOut:
       properties:
         user_id:

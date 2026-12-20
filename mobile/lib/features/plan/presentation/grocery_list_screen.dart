@@ -226,7 +226,7 @@ class _GroceryBlockCard extends StatelessWidget {
     final text = Theme.of(context).textTheme;
     final checked = item.checked;
     return Card(
-      color: checked ? AppPalette.surfaceVariant : AppPalette.surface,
+      color: checked ? context.colors.surfaceContainerHighest : context.colors.surface,
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: busy ? null : onTap,
@@ -251,8 +251,8 @@ class _GroceryBlockCard extends StatelessWidget {
                         ? Icons.check_circle_rounded
                         : Icons.check_box_outline_blank_rounded,
                     color: checked
-                        ? AppPalette.secondary
-                        : AppPalette.onSurfaceMuted,
+                        ? context.colors.secondary
+                        : context.nutri.muted,
                     size: 20,
                   ),
                 ],
@@ -266,15 +266,15 @@ class _GroceryBlockCard extends StatelessWidget {
                   height: 1.15,
                   decoration: checked ? TextDecoration.lineThrough : null,
                   color: checked
-                      ? AppPalette.onSurfaceMuted
-                      : AppPalette.onSurface,
+                      ? context.nutri.muted
+                      : context.colors.onSurface,
                 ),
               ),
               const Spacer(),
               Text(
                 amount,
                 style: text.labelSmall?.copyWith(
-                  color: checked ? AppPalette.onSurfaceMuted : AppPalette.primary,
+                  color: checked ? context.nutri.muted : context.colors.primary,
                   fontWeight: FontWeight.w700,
                 ),
               ),

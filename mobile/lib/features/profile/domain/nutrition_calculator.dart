@@ -68,4 +68,51 @@ abstract final class NutritionCalculator {
     if (dailyDelta < 100) return 0;
     return ((dailyDelta * 7) / 7700).round().clamp(0, 2);
   }
+
+  static double calculateBmi({
+    required double heightCm,
+    required double currentWeightKg,
+  }) {
+    if (heightCm <= 0) return 0.0;
+    final hMeters = heightCm / 100.0;
+    return double.parse((currentWeightKg / (hMeters * hMeters)).toStringAsFixed(1));
+  }
+
+  static String bmiCategory(double bmi) {
+    if (bmi < 18.5) return 'underweight';
+    if (bmi < 25.0) return 'normal';
+    if (bmi < 30.0) return 'overweight';
+    return 'obese';
+  }
+
+  static double suggestedTargetWeight({
+    required double heightCm,
+    required double currentWeightKg,
+  }) {
+    if (heightCm <= 0) return currentWeightKg;
+    final hMeters = heightCm / 100.0;
+    final bmi = calculateBmi(heightCm: heightCm, currentWeightKg: currentWeightKg);
+    double raw;
+    if (bmi < 18.5) {
+      raw = 20.5 * hMeters * hMeters;
+    } else if (bmi >= 25.0) {
+      raw = 22.8 * hMeters * hMeters;
+    } else {
+      raw = currentWeightKg;
+    }
+    return ((raw * 2).round() / 2.0).clamp(35.0, 250.0);
+  }
+
+  static NutritionGoal inferGoal({
+    required double currentWeightKg,
+    required double targetWeightKg,
+    required double bmi,
+  }) {
+    final delta = targetWeightKg - currentWeightKg;
+    if (delta < -0.5) return NutritionGoal.lose;
+    if (delta > 0.5) return NutritionGoal.gain;
+    if (bmi < 18.5) return NutritionGoal.gain;
+    if (bmi >= 25.0) return NutritionGoal.lose;
+    return NutritionGoal.maintain;
+  }
 }

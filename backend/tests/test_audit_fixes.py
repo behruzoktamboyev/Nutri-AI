@@ -688,13 +688,13 @@ def test_static_images_kundalik_suggested_meals_and_grocery_images() -> None:
         # Static asset serving + APP_CLIENT_KEY exemption for Image.network
         dishes = client.get("/api/v1/dishes?limit=60").json()["items"]
         assert len(dishes) == 53
-        assert all(d["image_url"] and d["image_url"].endswith(".png") for d in dishes)
+        assert all(d["image_url"] and d["image_url"].endswith(".jpg") for d in dishes)
 
         first_url = dishes[0]["image_url"]
         rel_path = "/" + first_url.split("://", 1)[1].split("/", 1)[1]
         img_res = client.get(rel_path)
         assert img_res.status_code == 200
-        assert img_res.content[:8] == b"\x89PNG\r\n\x1a\n"
+        assert img_res.content[:3] == b"\xff\xd8\xff"
 
         gated_app = create_app(Settings(app_client_key="secret-apk-key"))
         with TestClient(gated_app) as gated_client:
@@ -703,7 +703,7 @@ def test_static_images_kundalik_suggested_meals_and_grocery_images() -> None:
 
         ingredients = client.get("/api/v1/ingredients?limit=100").json()
         assert len(ingredients) == 51
-        assert all(ing["image_url"] and ing["image_url"].endswith(".png") for ing in ingredients)
+        assert all(ing["image_url"] and ing["image_url"].endswith(".jpg") for ing in ingredients)
         ing_rel = "/" + ingredients[0]["image_url"].split("://", 1)[1].split("/", 1)[1]
         assert client.get(ing_rel).status_code == 200
 
@@ -714,7 +714,7 @@ def test_static_images_kundalik_suggested_meals_and_grocery_images() -> None:
         for meal in kundalik["suggested_meals"]:
             assert meal["dish_id"] is not None
             assert meal["name_uz"] == meal["food_name_uz"]
-            assert meal["image_url"] and meal["image_url"].endswith(".png")
+            assert meal["image_url"] and meal["image_url"].endswith(".jpg")
             assert "yong" not in meal["food_name_uz"].lower()
 
         slot_items = [
@@ -733,9 +733,9 @@ def test_static_images_kundalik_suggested_meals_and_grocery_images() -> None:
             json={"days": 1, "default_mode": "home_cook"},
         ).json()
         assert len(plan["grocery_items"]) > 0
-        assert any(g["image_url"] and g["image_url"].endswith(".png") for g in plan["grocery_items"])
+        assert any(g["image_url"] and g["image_url"].endswith(".jpg") for g in plan["grocery_items"])
         g_list = client.get(f"/api/v1/meal-plans/{plan['id']}/grocery-list", headers=prem_h).json()
-        assert any(g["image_url"] and g["image_url"].endswith(".png") for g in g_list)
+        assert any(g["image_url"] and g["image_url"].endswith(".jpg") for g in g_list)
 
 
 def test_chat_ai_memory_crud_and_safety_precedence() -> None:
@@ -871,4 +871,51 @@ def test_profile_metric_history_and_alembic_0002_idempotent(tmp_path) -> None:
     assert "body_metric_snapshots" in insp.get_table_names()
     assert "image_url" in {c["name"] for c in insp.get_columns("ingredients")}
     eng.dispose()
+
+
+def test_onboarding_ai_conclusion_bmi_symptoms_and_markdown_newlines() -> None:
+    with TestClient(app) as client:
+        free_h = _login(client, "free@nutriai.uz")
+        res = client.post(
+            "/api/v1/onboarding/ai-conclusion",
+            headers=free_h,
+            json={
+                "age": 32,
+                "gender": "male",
+                "height_cm": 175.0,
+                "current_weight_kg": 92.0,
+                "target_weight_kg": 78.0,
+                "health_conditions": ["gastritis"],
+                "allergies": ["Yong'oq"],
+                "disliked_foods": ["Qovoq"],
+            },
+        )
+        assert res.status_code == 200, res.text
+        data = res.json()
+        assert data["bmi"] == 30.0
+        assert data["bmi_category"] == "obese"
+        assert data["inferred_goal"] == "lose"
+        assert data["recommended_table_id"] == 1
+        assert data["recommended_table_code"] == "№1"
+        assert len(data["key_focus_points"]) == 3
+        assert "\n" in data["conclusion_text"]
+        assert "Yong'oq" in data["conclusion_text"]
+
+        # Overweight without specific chronic disease picks stol_8
+        res2 = client.post(
+            "/api/v1/onboarding/ai-conclusion",
+            headers=free_h,
+            json={
+                "age": 28,
+                "gender": "female",
+                "height_cm": 165.0,
+                "current_weight_kg": 76.0,
+                "target_weight_kg": 62.0,
+                "health_conditions": [],
+            },
+        )
+        assert res2.status_code == 200
+        assert res2.json()["recommended_table_id"] == 8
+        assert res2.json()["inferred_goal"] == "lose"
+
 

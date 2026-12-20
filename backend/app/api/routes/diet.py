@@ -32,9 +32,12 @@ from app.schemas.diet import (
     MedicalConditionCreateIn,
     MedicalConditionOut,
     MedicalConditionPatchIn,
+    OnboardingConclusionIn,
+    OnboardingConclusionOut,
     OnboardingStatusOut,
     OnboardingStepIn,
 )
+from app.core.config import Settings, get_settings
 from app.services.diet_engine import (
     STEP_KEYS,
     _merge_medical_step,
@@ -42,6 +45,7 @@ from app.services.diet_engine import (
     _validate_step,
     assignment_to_payload,
     build_kundalik,
+    build_onboarding_ai_conclusion,
     check_food,
     evaluate_assignment,
     get_active_assignment,
@@ -139,6 +143,23 @@ def complete_onboarding(
         db.rollback()
         raise
     return onboarding_status_payload(db, user)
+
+
+@onboarding_router.post(
+    "/ai-conclusion",
+    response_model=OnboardingConclusionOut,
+    summary="Vazn, alomatlar va cheklovlar asosida AI xulosa hamda Parhez stoli tavsiyasi",
+    responses=error_responses(401, 422),
+)
+def get_onboarding_ai_conclusion(
+    payload: OnboardingConclusionIn,
+    _user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+    settings: Settings = Depends(get_settings),
+) -> OnboardingConclusionOut:
+    """Compute BMI, clinical Parhez stoli table, and AI-authored conclusion summary."""
+    result = build_onboarding_ai_conclusion(db, payload, settings)
+    return OnboardingConclusionOut(**result)
 
 
 @diet_router.get(

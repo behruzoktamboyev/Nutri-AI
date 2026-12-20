@@ -241,8 +241,14 @@ class _PlanScreenState extends State<PlanScreen> {
               Expanded(
                 child: Text(
                   l10n.planRange(
-                    formatDayDate(start),
-                    formatDayDate(end),
+                    formatDayDate(
+                      start,
+                      Localizations.localeOf(context).languageCode,
+                    ),
+                    formatDayDate(
+                      end,
+                      Localizations.localeOf(context).languageCode,
+                    ),
                     formatInt(plan.targetKcalPerDay),
                   ),
                   style: text.bodyMedium?.copyWith(
@@ -405,7 +411,7 @@ class _DaySummaryCard extends StatelessWidget {
         actual >= targetKcal * 0.95 &&
         actual <= targetKcal * 1.05;
     return Card(
-      color: AppPalette.primaryContainer,
+      color: context.colors.primaryContainer,
       child: Padding(
         padding: const EdgeInsets.all(12),
         child: Row(
@@ -431,7 +437,7 @@ class _DaySummaryCard extends StatelessWidget {
             if (within)
               AppPill(
                 label: l10n.withinTolerance,
-                background: AppPalette.surface,
+                background: context.colors.surface,
                 foreground: context.colors.secondary,
                 icon: Icons.check_circle_outline_rounded,
               ),

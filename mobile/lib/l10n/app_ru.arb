@@ -1,0 +1,1288 @@
+{
+  "@@locale": "ru",
+  "appName": "Nutri AI",
+  "tagline": "Здоровая жизнь — с умным выбором!",
+  "retry": "Повторить",
+  "cancel": "Отмена",
+  "save": "Сохранить",
+  "continueLabel": "Продолжить",
+  "back": "Назад",
+  "close": "Закрыть",
+  "add": "Добавить",
+  "edit": "Изменить",
+  "delete": "Удалить",
+  "search": "Поиск",
+  "loading": "Загрузка...",
+  "saving": "Сохранение...",
+  "errorGeneric": "Произошла ошибка. Попробуйте ещё раз.",
+  "networkError": "Нет подключения к интернету. Попробуйте ещё раз.",
+  "notFound": "Данные не найдены",
+  "emptyTitle": "Пока пусто",
+  "logout": "Выйти",
+  "login": "Войти",
+  "register": "Регистрация",
+  "premium": "Premium",
+  "free": "Бесплатно",
+  "verified": "Проверено",
+  "viewAll": "Все",
+  "optional": "необязательно",
+  "requiredField": "Обязательное поле",
+  "invalidEmail": "Неверный формат email",
+  "invalidPhone": "Неверный номер телефона",
+  "passwordMin": "Пароль должен содержать минимум 6 символов",
+  "invalidCredentials": "Неверный email/телефон или пароль.",
+  "sessionExpired": "Сессия истекла. Войдите снова.",
+  "forbiddenRole": "Нет доступа",
+  "inviteRequired": "Для закрытой беты требуется инвайт-код.",
+  "loginTitle": "Вход в аккаунт",
+  "loginSubtitle": "Продолжите с email или номером телефона",
+  "identifierLabel": "Email или телефон",
+  "passwordLabel": "Пароль",
+  "forgotPassword": "Забыли пароль?",
+  "loginButton": "Войти",
+  "orDivider": "или",
+  "otpButton": "Получить код по SMS",
+  "noAccount": "Нет аккаунта?",
+  "registerLink": "Регистрация",
+  "registerTitle": "Создать аккаунт",
+  "fullNameLabel": "Полное имя",
+  "emailLabel": "Email",
+  "phoneLabel": "Номер телефона",
+  "inviteCodeLabel": "Инвайт-код",
+  "consentLabel": "Я согласен с Условиями использования",
+  "alreadyHave": "Уже есть аккаунт?",
+  "loginLink": "Войти",
+  "otpTitle": "Введите код",
+  "otpSubtitle": "6-значный код отправлен на {identifier}",
+  "@otpSubtitle": {
+    "placeholders": {
+      "identifier": {
+        "type": "String"
+      }
+    }
+  },
+  "otpLabel": "Код подтверждения",
+  "otpDevHint": "Тестовый код: {code}",
+  "@otpDevHint": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "sendCode": "Отправить код",
+  "verify": "Подтвердить",
+  "resend": "Отправить снова",
+  "pilotTitle": "Закрытая бета",
+  "pilotBody": "Закрытая бета для Ургенча. Присоединяйтесь по инвайт-коду или через лист ожидания.",
+  "waitlistButton": "Записаться в лист ожидания",
+  "waitlistTitle": "Лист ожидания",
+  "waitlistSuccess": "Вы добавлены в лист ожидания.",
+  "cityLabel": "Город",
+  "onboardingTitle": "О вас",
+  "onboardingSubtitle": "Несколько вопросов для расчёта вашего плана",
+  "stepProgress": "{current}/{total}",
+  "@stepProgress": {
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "ageLabel": "Возраст",
+  "genderLabel": "Пол",
+  "genderMale": "Мужской",
+  "genderFemale": "Женский",
+  "heightLabel": "Рост (см)",
+  "currentWeightLabel": "Текущий вес (кг)",
+  "targetWeightLabel": "Целевой вес (кг)",
+  "activityLabel": "Дневная активность",
+  "activitySedentary": "Сидячий",
+  "activityLight": "Лёгкая",
+  "activityModerate": "Умеренная",
+  "activityActive": "Активная",
+  "activityVeryActive": "Очень активная",
+  "goalLabel": "Цель",
+  "goalLose": "Похудение",
+  "goalMaintain": "Поддержание веса",
+  "goalGain": "Набор веса",
+  "mealsPerDayLabel": "Приёмов пищи в день",
+  "restrictionsLabel": "Пищевые предпочтения",
+  "allergiesLabel": "Аллергии",
+  "dislikedLabel": "Нелюбимые продукты",
+  "habitsTitle": "Привычки и бюджет",
+  "homeCookingLabel": "Готовка дома",
+  "habitMostlyHome": "В основном дома",
+  "habitBalanced": "Смешанный",
+  "habitMostlyOrder": "В основном заказы",
+  "budgetLabel": "Бюджет",
+  "budgetEconomy": "Эконом",
+  "budgetStandard": "Средний",
+  "budgetFlexible": "Комфорт",
+  "householdLabel": "Членов семьи",
+  "resultTitle": "Ваша дневная норма",
+  "bmrLabel": "BMR",
+  "tdeeLabel": "TDEE",
+  "dailyKcal": "Калории в день",
+  "dailyWater": "Вода в день",
+  "resultNote": "Ориентировочный расчёт; можно изменить в любое время.",
+  "editManually": "Изменить вручную",
+  "startPlan": "Начать план",
+  "greeting": "Привет, {name}",
+  "@greeting": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "todayLabel": "Сегодня, {date}",
+  "@todayLabel": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "remainingKcal": "Осталось калорий",
+  "ofKcal": "{consumed}/{target} ккал",
+  "@ofKcal": {
+    "placeholders": {
+      "consumed": {
+        "type": "String"
+      },
+      "target": {
+        "type": "String"
+      }
+    }
+  },
+  "protein": "Белки",
+  "fat": "Жиры",
+  "carbs": "Углеводы",
+  "addMeal": "Добавить еду",
+  "homeKcalLeft": "ккал осталось",
+  "homeViewStatistics": "Статистика",
+  "homeEaten": "Съедено",
+  "homeAiCardTitle": "AI-консультант",
+  "homeAiCardSubtitle": "Задайте вопрос о диете и питании",
+  "chatTitle": "AI-консультант",
+  "chatSubtitle": "Спрашивайте о диете и питании",
+  "chatInputHint": "Напишите ваш вопрос...",
+  "chatSend": "Отправить",
+  "chatGreeting": "Здравствуйте! Я ваш консультант Nutri AI. Спросите меня о вашем лечебном столе, калориях или выборе блюд.",
+  "chatError": "AI не смог ответить. Попробуйте ещё раз.",
+  "chatThinking": "AI печатает...",
+  "chatSuggestion1": "Что мне съесть на ужин?",
+  "chatSuggestion2": "Помогите безопасно похудеть",
+  "chatSuggestion3": "Как мои калории сегодня?",
+  "kundalikTableBadge": "Диетический стол №{number} — {title}",
+  "@kundalikTableBadge": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      },
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "kundalikWhy": "Почему назначен этот стол?",
+  "kundalikCanEat": "Можно",
+  "kundalikLimit": "Ограничить",
+  "kundalikAvoid": "Исключить",
+  "kundalikFoodChecker": "Проверить продукт",
+  "kundalikFoodCheckerHint": "Название блюда или продукта...",
+  "kundalikCheck": "Проверить",
+  "kundalikReviewPending": "Ожидает клинической проверки",
+  "kundalikReviewNeeded": "Рекомендуется консультация диетолога",
+  "kundalikIncomplete": "Сначала завершите настройку",
+  "kundalikEmptySlot": "Рекомендации для этого раздела готовятся",
+  "kundalikSuggestedTitle": "Рекомендуемые блюда для вас",
+  "kundalikSuggestedHint": "Смахните вверх, чтобы увидеть больше вариантов",
+  "bozor": "Заказы",
+  "deliveryPageTitle": "Доставка",
+  "water": "Вода",
+  "weight": "Вес",
+  "streak": "Серия",
+  "waterAdd": "+250 мл",
+  "weightAdd": "Записать вес",
+  "streakDays": "{days} дн.",
+  "@streakDays": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "streakStart": "Начните серию сегодня",
+  "streakContinue": "Продолжайте сегодня",
+  "todaysPlan": "План на сегодня",
+  "ateAsPlanned": "Съедено по плану",
+  "noPlanTitle": "Создайте AI-план на 7 дней",
+  "recentMeals": "Недавние",
+  "relog": "Повторить +",
+  "dailyScore": "Дневной балл",
+  "dailyScoreInfo": "Рассчитывается по соблюдению плана, балансу макросов и воде.",
+  "diaryTitle": "Дневник",
+  "remainingShort": "Осталось {kcal}",
+  "@remainingShort": {
+    "placeholders": {
+      "kcal": {
+        "type": "String"
+      }
+    }
+  },
+  "breakfast": "Завтрак",
+  "lunch": "Обед",
+  "dinner": "Ужин",
+  "snack": "Перекус",
+  "addToSlot": "Добавить блюдо",
+  "quickAdd": "Быстро добавить",
+  "photoAi": "Фото AI",
+  "quickAddTitle": "Добавить блюдо",
+  "searchDishHint": "плов, шурпа, салат...",
+  "favorites": "Избранное",
+  "recent": "Недавние",
+  "weightGrams": "Вес (г)",
+  "rawWeightG": "{grams} г",
+  "@rawWeightG": {
+    "placeholders": {
+      "grams": {
+        "type": "String"
+      }
+    }
+  },
+  "presetHalf": "0.5x",
+  "presetOne": "1x",
+  "presetOneHalf": "1.5x",
+  "customEntry": "Вручную",
+  "entryName": "Название блюда",
+  "entryKcal": "Калории (ккал)",
+  "entryProtein": "Белки (г)",
+  "entryFat": "Жиры (г)",
+  "entryCarbs": "Углеводы (г)",
+  "portionWeight": "Порция (г)",
+  "addToDiary": "Добавить в дневник",
+  "entrySaved": "Добавлено в дневник",
+  "entryDeleted": "Запись удалена",
+  "undo": "Отменить",
+  "editEntry": "Изменить",
+  "deleteEntry": "Удалить",
+  "noEntries": "В этом приёме пищи пока нет записей",
+  "orderBadge": "Заказ",
+  "planBadge": "План",
+  "photoBadge": "Фото",
+  "manualBadge": "Вручную",
+  "historyTitle": "История",
+  "historyEmpty": "История пуста",
+  "dishesTitle": "База блюд",
+  "searchDishesHint": "плов, шурпа, салат...",
+  "categoryAll": "Все",
+  "categoryMain": "Основные",
+  "categorySoup": "Супы",
+  "categorySalad": "Салаты",
+  "categoryBreakfast": "Завтраки",
+  "categoryDrink": "Напитки",
+  "kcalPerPortion": "{kcal} ккал",
+  "@kcalPerPortion": {
+    "placeholders": {
+      "kcal": {
+        "type": "String"
+      }
+    }
+  },
+  "portionDetails": "О порции",
+  "ingredientsTitle": "Ингредиенты",
+  "stepsTitle": "Приготовление",
+  "allergensTitle": "Аллергены",
+  "noAllergens": "Без аллергенов",
+  "nutritionPer100g": "На 100 г",
+  "nutritionPerPortion": "На порцию",
+  "variantsTitle": "Варианты",
+  "homeVariant": "Домашний",
+  "restaurantVariant": "Ресторан",
+  "noDishes": "Блюда не найдены",
+  "photoTitle": "Анализ по фото",
+  "photoCaptureTitle": "Сфотографируйте блюдо",
+  "photoCaptureBody": "Выберите снимок с камеры или из галереи",
+  "takePhoto": "Камера",
+  "chooseGallery": "Галерея",
+  "analyzing": "Анализ фото...",
+  "noteLabel": "Примечание (необязательно)",
+  "analysisFailed": "Не удалось распознать фото",
+  "manualEntry": "Ввести вручную",
+  "identified": "Распознано: {name}",
+  "@identified": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "confidence": "Точность {percent}%",
+  "@confidence": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "chooseDish": "Выбрать блюдо",
+  "additions": "Добавки",
+  "mealSlotLabel": "Приём пищи",
+  "estimateNotice": "Оценка AI — можно скорректировать перед сохранением.",
+  "saveEntry": "Сохранить",
+  "photoSaved": "Анализ фото сохранён в дневник",
+  "imageRequired": "Сначала выберите фото",
+  "lowConfidenceTitle": "Другие варианты",
+  "candidateSelect": "Выбрать блюдо",
+  "planTitle": "План",
+  "weekPlan": "7 дней",
+  "oneDay": "1 день",
+  "planRange": "{start}–{end} · {kcal} ккал/день",
+  "@planRange": {
+    "placeholders": {
+      "start": {
+        "type": "String"
+      },
+      "end": {
+        "type": "String"
+      },
+      "kcal": {
+        "type": "String"
+      }
+    }
+  },
+  "dayLabel": "День {n}",
+  "@dayLabel": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "swap": "Заменить",
+  "swapTitle": "Заменить блюдо",
+  "swapRandom": "Случайная замена",
+  "homeLabel": "Дома",
+  "orderLabel": "Заказ",
+  "orderButton": "Заказать",
+  "shoppingList": "Список покупок",
+  "planGeneratorTitle": "Тип плана",
+  "planGeneratorBody": "Выберите длительность и предпочтения",
+  "generatePlan": "Составить план",
+  "generatingPlan": "Составляем план...",
+  "planLocked": "7-дневный план, безлимитные замены и список покупок доступны с Premium.",
+  "dayTotal": "За день: {actual} / {target} ккал",
+  "@dayTotal": {
+    "placeholders": {
+      "actual": {
+        "type": "String"
+      },
+      "target": {
+        "type": "String"
+      }
+    }
+  },
+  "withinTolerance": "В пределах ±5%",
+  "groceriesTitle": "Список покупок",
+  "groceriesProgress": "Куплено {checked}/{total}",
+  "@groceriesProgress": {
+    "placeholders": {
+      "checked": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "familyMultiplier": "Семья ×{n}",
+  "@familyMultiplier": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "planUpdated": "План обновлён",
+  "noPlan": "Нет активного плана",
+  "planPremiumCta": "Открыть Premium",
+  "marketTitle": "Доставка · Ургенч",
+  "marketSearchHint": "Блюдо или кухня...",
+  "filters": "Фильтры",
+  "allKitchens": "Все кухни",
+  "addToCart": "В корзину",
+  "cartTitle": "Корзина",
+  "emptyCart": "Корзина пуста",
+  "subtotal": "Блюда",
+  "deliveryFee": "Доставка",
+  "total": "Итого",
+  "checkout": "Оформить",
+  "addressLabel": "Адрес",
+  "deliveryZone": "Зона доставки",
+  "deliveryWindow": "Время доставки",
+  "windowAsap": "Как можно скорее",
+  "windowLunch": "Обед",
+  "windowDinner": "Ужин",
+  "commentLabel": "Комментарий",
+  "paymentMethod": "Способ оплаты",
+  "payClick": "Click",
+  "payPayme": "Payme",
+  "payUzcard": "Uzcard",
+  "payHumo": "Humo",
+  "payCash": "Оплата при получении",
+  "confirmOrder": "Подтвердить заказ",
+  "orderPlaced": "Заказ принят",
+  "remainingStock": "Осталось: {count}",
+  "@remainingStock": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ordersTitle": "Заказы",
+  "orderActive": "Активные",
+  "orderDelivered": "Доставленные",
+  "orderCancelled": "Отменённые",
+  "orderEmpty": "Заказы не найдены",
+  "statusPending": "Ожидает",
+  "statusConfirmed": "Подтверждён",
+  "statusPreparing": "Готовится",
+  "statusReady": "Готов",
+  "statusOutForDelivery": "В пути",
+  "statusDelivered": "Доставлен",
+  "statusCancelled": "Отменён",
+  "statusRejected": "Отклонён",
+  "profileTitle": "Профиль",
+  "profileEdit": "Редактировать профиль",
+  "subscriptionLabel": "Подписка",
+  "subscriptionPremium": "Premium активен",
+  "subscriptionFree": "Бесплатный тариф",
+  "upgradePremium": "Перейти на Premium",
+  "dishesLabel": "База блюд",
+  "dietitiansLabel": "Диетологи",
+  "historyLabel": "История",
+  "ordersLabel": "Заказы",
+  "languageLabel": "Язык",
+  "languageUz": "O'zbekcha",
+  "premiumPrice": "39 000 сум/мес",
+  "premiumBenefits": "AI-план на 7 дней, безлимитные замены, умный список покупок и семейный режим.",
+  "premiumBillingNote": "Продлевается ежемесячно. Отмена в любой момент.",
+  "premiumCta": "Подключить Premium",
+  "premiumMockSuccess": "Premium активирован в тестовом режиме",
+  "paywallClose": "Позже",
+  "editTargetsTitle": "Дневная норма",
+  "manualKcal": "Калории (ккал)",
+  "manualProtein": "Белки (г)",
+  "manualFat": "Жиры (г)",
+  "manualCarbs": "Углеводы (г)",
+  "manualWater": "Вода (мл)",
+  "clearOverrides": "Вернуть авто-расчёт",
+  "targetsSaved": "Норма сохранена",
+  "targetsInfo": "Значения, введённые вручную, имеют приоритет над авто-расчётом.",
+  "portalComingSoon": "Этот раздел станет доступен в следующем обновлении.",
+  "roleKitchenOrders": "Заказы",
+  "roleKitchenMenu": "Меню",
+  "roleKitchenReports": "Отчёты",
+  "roleDietitianClients": "Клиенты",
+  "roleDietitianConsultations": "Консультации",
+  "roleB2bEmployees": "Сотрудники",
+  "roleB2bOrders": "Массовый заказ",
+  "roleB2bHistory": "История",
+  "roleAdminAnalytics": "Аналитика",
+  "roleAdminDishes": "Блюда",
+  "roleAdminPartners": "Партнёры",
+  "roleAdminSettings": "Настройки",
+  "roleProfile": "Профиль",
+  "orDividerLower": "или",
+  "resendIn": "Повторно через {seconds}с",
+  "@resendIn": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "otpSent": "Код отправлен",
+  "loginWithPassword": "Войти по паролю",
+  "phoneExample": "+998 90 123 45 67",
+  "consentRequired": "Примите Условия использования",
+  "pilotInviteHint": "Во время беты требуется инвайт-код.",
+  "demoAccessTitle": "Демо-аккаунт",
+  "demoUse": "Использовать демо-аккаунт",
+  "inviteHow": "Нет инвайт-кода?",
+  "waitlistSubtitle": "Мы сообщим вам, когда откроется доступ в Ургенче.",
+  "step1Title": "Профиль и целевой вес",
+  "step2Title": "Цель",
+  "step3Title": "Предпочтения в еде",
+  "step4Title": "Привычки и бюджет",
+  "step5Title": "Семья",
+  "restrictionGluten": "Глютен",
+  "restrictionLactose": "Лактоза",
+  "restrictionNuts": "Орехи",
+  "restrictionEggs": "Яйца",
+  "restrictionFish": "Рыба",
+  "restrictionVegetarian": "Вегетарианство",
+  "addDisliked": "Добавить продукт",
+  "activitySedentaryDesc": "Сидячая работа, минимум движения",
+  "activityLightDesc": "Лёгкая активность, офисная работа",
+  "activityModerateDesc": "Умеренная ежедневная активность",
+  "activityActiveDesc": "Физически активный распорядок дня",
+  "activityVeryActiveDesc": "Высокая ежедневная нагрузка",
+  "weeklyPace": "Около {kg} кг/нед",
+  "@weeklyPace": {
+    "placeholders": {
+      "kg": {
+        "type": "String"
+      }
+    }
+  },
+  "invalidAge": "Возраст должен быть от 14 до 100",
+  "invalidHeight": "Рост должен быть от 100 до 250 см",
+  "invalidWeight": "Вес должен быть от 30 до 300 кг",
+  "householdHint": "Рецепты и список покупок масштабируются под размер семьи.",
+  "calculatedTargets": "Рассчитано автоматически",
+  "favoriteAdded": "Добавлено в избранное",
+  "removeFavorite": "Удалить из избранного",
+  "favoritesEmpty": "Избранных блюд пока нет",
+  "searchNoResults": "Ничего не найдено",
+  "filtersTitle": "Фильтры",
+  "verifiedOnly": "Только проверенные",
+  "excludeAllergens": "Исключить аллергены",
+  "applyFilters": "Применить",
+  "resetFilters": "Сбросить",
+  "categoryDessert": "Выпечка / Десерт",
+  "categorySnack": "Перекус",
+  "portion": "Порция",
+  "piece": "шт",
+  "bowl": "пиала",
+  "slice": "ломтик",
+  "priceApprox": "Примерная цена",
+  "localAvailable": "Есть в наличии",
+  "seasonality": "Сезонность",
+  "chooseSlot": "Куда добавить?",
+  "dishNotFound": "Блюдо не найдено",
+  "searchIngredients": "Поиск ингредиентов",
+  "ingredientWeight": "Количество (г)",
+  "addIngredient": "Добавить ингредиент",
+  "recipeName": "Название рецепта",
+  "servings": "Порций",
+  "nutritionPreview": "Пищевая ценность",
+  "perServing": "На 1 порцию",
+  "saveRecipe": "Сохранить рецепт",
+  "recipeSaved": "Рецепт сохранён",
+  "myRecipesTitle": "Мои рецепты",
+  "noRecipes": "Личных рецептов пока нет",
+  "createRecipe": "Создать рецепт",
+  "deleteRecipeConfirm": "Удалить этот рецепт?",
+  "recipeStepsHint": "Опишите каждый шаг отдельно",
+  "addStep": "Добавить шаг",
+  "remove": "Удалить",
+  "unitLabel": "Единица",
+  "photoTakeNew": "Переснять фото",
+  "photoNoteHint": "Например: мало масла, 2 порции",
+  "cameraPermission": "Нужен доступ к камере или галерее",
+  "imagePickFailed": "Не удалось выбрать изображение",
+  "photoTrialHint": "Premium открывает безлимитный анализ фото",
+  "confidenceLow": "Низкая точность — проверьте блюдо",
+  "dishSearchForPhoto": "Найти блюдо",
+  "selected": "Выбрано",
+  "notSelected": "Не выбрано",
+  "planPreferencesTitle": "Настройки плана",
+  "regenerate": "Пересобрать",
+  "regenerateConfirm": "Пересобрать план на этот день?",
+  "noAlternatives": "Нет подходящих альтернатив",
+  "orderSheetTitle": "Выбрать из меню кухни",
+  "orderExternal": "Перейти к заказам",
+  "groceryEmpty": "Список покупок пуст",
+  "groceryRemaining": "Осталось",
+  "familySize": "Размер семьи",
+  "confirmTitle": "Подтверждение",
+  "confirm": "Подтвердить",
+  "yes": "Да",
+  "no": "Нет",
+  "lockedFeature": "Доступно на Premium",
+  "cartItemAdded": "Добавлено в корзину",
+  "cartItemRemoved": "Удалено из корзины",
+  "checkoutTitle": "Оформление",
+  "orderSuccessTitle": "Заказ подтверждён",
+  "orderSuccessBody": "Номер заказа: {id}",
+  "@orderSuccessBody": {
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  },
+  "viewOrder": "Посмотреть заказ",
+  "backToMarket": "Вернуться к заказам",
+  "minProtein": "Мин. белка (г)",
+  "kcalRange": "Калории (порция)",
+  "minPrice": "Мин. цена (сум)",
+  "maxPrice": "Макс. цена (сум)",
+  "sortBy": "Сортировка",
+  "sortFit": "Лучшее совпадение макросов",
+  "sortPrice": "Цена",
+  "sortTime": "Время",
+  "sortRating": "Рейтинг",
+  "fitToday": "Подходит к моим остаткам макросов",
+  "budgetFit": "В рамках бюджета",
+  "deliveryTime": "Время доставки",
+  "minRating": "Мин. рейтинг",
+  "kitchensTitle": "Кухни-партнёры",
+  "menuTitle": "Меню",
+  "itemDetails": "О блюде",
+  "qtyLabel": "Количество",
+  "addressHint": "Улица, дом, квартира",
+  "orderCommentHint": "Например: без лука",
+  "orderTimeline": "Статус заказа",
+  "orderCancelConfirm": "Отменить этот заказ?",
+  "orderCancelledSuccess": "Заказ отменён",
+  "orderSupportNote": "Сообщить о проблеме",
+  "supportNoteSent": "Сообщение отправлено",
+  "autoLogged": "Автоматически записано в дневник",
+  "rateOrder": "Оценить заказ",
+  "portionAccuracy": "Точность порции и БЖУ соответствует описанию",
+  "reviewComment": "Отзыв (необязательно)",
+  "submitReview": "Отправить отзыв",
+  "reviewThanks": "Спасибо за ваш отзыв",
+  "orderItems": "Блюда",
+  "orderAddress": "Адрес",
+  "paymentLabel": "Оплата",
+  "orderNotFound": "Заказ не найден",
+  "activeOrders": "Активные",
+  "pastOrders": "История",
+  "unavailable": "Недоступно",
+  "outOfStock": "Закончилось",
+  "ingredientsLabel": "Состав",
+  "personalInfo": "Биометрия",
+  "weightHistory": "История веса",
+  "addWeight": "Записать вес",
+  "weightKgLabel": "Вес (кг)",
+  "weightNote": "Заметка (необязательно)",
+  "weightSaved": "Вес записан",
+  "progressToGoal": "До цели",
+  "startWeight": "Начальный вес",
+  "targetWeight": "Целевой вес",
+  "noWeights": "Записей веса пока нет",
+  "manageSubscription": "Управление подпиской",
+  "cancelSubscription": "Отменить подписку",
+  "cancelSubscriptionConfirm": "Отменить подписку Premium?",
+  "subscriptionCancelled": "Подписка отменена",
+  "renewsOn": "Следующее списание: {date}",
+  "@renewsOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "premiumActive": "Premium активен",
+  "dietitianListTitle": "Диетологи",
+  "dietitianBooking": "Запись на консультацию",
+  "dietitianPrice": "Стоимость: {price}",
+  "@dietitianPrice": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "consentLabelText": "Я согласен делиться биометрией и дневником питания с этим диетологом",
+  "consentRequiredError": "Сначала подтвердите согласие",
+  "bookConsultation": "Записаться",
+  "consultationBooked": "Консультация забронирована",
+  "myConsultations": "Мои консультации",
+  "noConsultations": "Консультаций нет",
+  "consentManagement": "Согласия",
+  "revokeConsent": "Отозвать",
+  "revokeConsentConfirm": "Отозвать согласие?",
+  "consentRevoked": "Согласие отозвано",
+  "activeConsents": "Активные согласия",
+  "noConsents": "Нет активных согласий",
+  "selectDate": "Выберите дату",
+  "selectTime": "Выберите время",
+  "dietitianSpecialty": "Специализация",
+  "logoutConfirm": "Выйти из аккаунта?",
+  "languageEnglishSoon": "English (Скоро)",
+  "profileSaved": "Профиль обновлён",
+  "editProfileTitle": "Редактировать профиль",
+  "settingsTitle": "Настройки",
+  "autoTargets": "Авто-норма",
+  "manualTargets": "Вручную",
+  "minKcalWarning": "Рекомендуется не опускаться ниже 1 200 ккал",
+  "invalidNumber": "Введите корректное число",
+  "roleLabel": "Роль",
+  "memberSince": "С нами с {date}",
+  "@memberSince": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "subscriptionUntil": "Действует до: {date}",
+  "@subscriptionUntil": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "trialMockNote": "В тестовом режиме оплата симулируется.",
+  "payMethod": "Способ оплаты",
+  "subscriptionSuccess": "Premium активирован",
+  "kitchenQueue": "Очередь",
+  "kitchenNew": "Новые",
+  "kitchenPreparing": "Готовятся",
+  "kitchenReady": "Готовые",
+  "kitchenDelivering": "Доставляются",
+  "kitchenHistory": "История",
+  "acceptOrder": "Принять",
+  "rejectOrder": "Отклонить",
+  "rejectReason": "Причина отказа",
+  "rejectReasonRequired": "Укажите причину",
+  "startPreparing": "Начать готовку",
+  "markReady": "Готово",
+  "handToDelivery": "Передать курьеру",
+  "markDelivered": "Доставлено",
+  "packingLabel": "Этикетка упаковки",
+  "printShare": "Поделиться / Печать",
+  "customerLabel": "Клиент",
+  "allergensWarning": "Аллергены",
+  "noOrders": "Заказов нет",
+  "menuItemsTitle": "Позиции меню",
+  "newDish": "Новое блюдо",
+  "editDish": "Изменить блюдо",
+  "dishName": "Название блюда",
+  "kcalLabel": "Калории",
+  "ingredientsList": "Ингредиенты (через запятую)",
+  "allergensList": "Аллергены (через запятую)",
+  "priceUzsLabel": "Цена (сум)",
+  "dailyStock": "Дневной запас",
+  "activeToggle": "Активно",
+  "cloneFromDb": "Копировать из базы",
+  "cloneDish": "Выбрать блюдо",
+  "mandatoryFieldsError": "Заполните все обязательные поля",
+  "dishSaved": "Блюдо сохранено",
+  "archived": "В архиве",
+  "activeLabel": "Активно",
+  "reportsTitle": "Отчёты",
+  "dateRange": "Период",
+  "completedOrders": "Выполненные заказы",
+  "grossSales": "Общая выручка",
+  "commission": "Комиссия платформы",
+  "netPayout": "Чистая выплата",
+  "orderBreakdown": "Разбивка заказов",
+  "noReportData": "Нет данных за этот период",
+  "clientsTitle": "Клиенты",
+  "clientsEmpty": "Нет клиентов с активным согласием",
+  "clientDetail": "Клиент",
+  "adherence": "Соблюдение",
+  "diaryTab": "Дневник",
+  "plansTab": "Планы",
+  "sendPersonalPlan": "Отправить личный план",
+  "planTitleLabel": "Название плана",
+  "planDaysLabel": "Дни / блюда",
+  "sendPlan": "Отправить план",
+  "planSent": "План отправлен клиенту",
+  "consultationsTitle": "Консультации",
+  "upcoming": "Предстоящие",
+  "completed": "Завершённые",
+  "completeConsultation": "Завершить",
+  "cancelConsultation": "Отменить",
+  "consultationCompleted": "Консультация завершена",
+  "consultationCancelled": "Консультация отменена",
+  "pricing": "Стоимость и о себе",
+  "employeesTitle": "Сотрудники",
+  "seatsUsed": "Занято {used}/{total} мест",
+  "@seatsUsed": {
+    "placeholders": {
+      "used": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "budgetPerMember": "{budget}/мес на сотрудника",
+  "@budgetPerMember": {
+    "placeholders": {
+      "budget": {
+        "type": "String"
+      }
+    }
+  },
+  "addEmployee": "Добавить сотрудника",
+  "editEmployee": "Изменить сотрудника",
+  "employeeName": "Имя сотрудника",
+  "monthlyBudget": "Месячный бюджет (сум)",
+  "removeEmployee": "Удалить сотрудника",
+  "removeEmployeeConfirm": "Удалить этого сотрудника?",
+  "employeeSaved": "Сотрудник сохранён",
+  "noEmployees": "Сотрудников пока нет",
+  "bulkOrderTitle": "Массовый заказ",
+  "chooseKitchen": "Выберите кухню",
+  "quantity": "Количество",
+  "deliveryDate": "Дата доставки",
+  "recurrence": "Повторение",
+  "recurOnce": "Один раз",
+  "recurDaily": "Ежедневно",
+  "recurWeekly": "Еженедельно",
+  "costPreview": "Ориентировочная стоимость",
+  "budgetWarning": "Превышает бюджет",
+  "placeBulkOrder": "Оформить заказ",
+  "bulkOrderPlaced": "Массовый заказ запланирован",
+  "schedulesTitle": "Расписания",
+  "noSchedules": "Расписаний нет",
+  "downloadInvoice": "Скачать CSV-счёт",
+  "invoiceReady": "Счёт готов",
+  "analyticsTitle": "Аналитика",
+  "registeredUsers": "Зарегистрировано",
+  "mau": "Активные за месяц (MAU)",
+  "activePremium": "Активный Premium",
+  "mrr": "MRR",
+  "mrrBreakdown": "Структура MRR",
+  "subscriptionsRevenue": "Подписки",
+  "commissionRevenue": "Комиссии",
+  "b2bRevenue": "B2B",
+  "consultationsRevenue": "Консультации",
+  "completedOrdersKpi": "Завершённые заказы",
+  "gmv": "GMV",
+  "avgOrderValue": "Средний чек",
+  "retentionTitle": "Когорты удержания",
+  "planAdherence": "Соблюдение плана",
+  "photoCorrectionRate": "Частота правок фото AI",
+  "portionAccuracyRate": "Точность порций",
+  "canonicalDishes": "Базовые блюда",
+  "addDishAdmin": "Добавить блюдо",
+  "searchDishesAdmin": "Поиск блюд",
+  "addAliases": "Синонимы (через запятую)",
+  "prepMinutes": "Время готовки (мин)",
+  "categoryLabel": "Категория",
+  "kcalPer100Label": "Ккал на 100 г",
+  "proteinPer100": "Белки на 100 г",
+  "fatPer100": "Жиры на 100 г",
+  "carbsPer100": "Углеводы на 100 г",
+  "portionUnitLabel": "Единица порции",
+  "portionGramsLabel": "Вес порции (г)",
+  "verifiedToggle": "Проверено диетологом",
+  "tagsLabel": "Теги",
+  "approve": "Одобрить",
+  "archive": "В архив",
+  "exportJson": "Экспорт JSON",
+  "exportCsv": "Экспорт CSV",
+  "importFile": "Импорт",
+  "moderationQueue": "Очередь модерации",
+  "partnersTitle": "Партнёры",
+  "suspend": "Приостановить",
+  "suspendConfirm": "Приостановить этого партнёра?",
+  "statusActive": "Активен",
+  "statusPendingAdmin": "Ожидает",
+  "statusSuspended": "Приостановлен",
+  "commissionBps": "Комиссия (б.п.)",
+  "commissionPreview": "Ставка: {percent}%",
+  "@commissionPreview": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "suspiciousItems": "Подозрительные позиции меню",
+  "deliveryZonesTitle": "Зоны доставки",
+  "addZone": "Добавить зону",
+  "zoneName": "Название зоны",
+  "deliveryFeeLabel": "Стоимость доставки (сум)",
+  "adminSettingsTitle": "Настройки платформы",
+  "premiumPriceLabel": "Цена Premium (сум)",
+  "pilotGateToggle": "Режим закрытой беты",
+  "inviteCodesTitle": "Инвайт-коды",
+  "createInvite": "Создать инвайт-код",
+  "inviteCode": "Код",
+  "maxUses": "Макс. использований",
+  "usedCount": "Использовано",
+  "activeInvite": "Активен",
+  "saveSettings": "Сохранить настройки",
+  "settingsSaved": "Настройки сохранены",
+  "overviewTitle": "Обзор",
+  "subscriptionsCount": "Подписки",
+  "consultationsCount": "Консультации",
+  "b2bAccounts": "B2B-аккаунты",
+  "noData": "Нет данных",
+  "confirmAction": "Подтвердить действие?",
+  "deleteConfirm": "Удалить эту запись?",
+  "savedSuccess": "Сохранено",
+  "comingSoon": "Скоро",
+  "invalidCode": "Неверный код",
+  "contactRequired": "Введите email или номер телефона",
+  "forgotPasswordInfo": "Сброс пароля скоро появится.",
+  "showPassword": "Показать пароль",
+  "hidePassword": "Скрыть пароль",
+  "sending": "Отправка...",
+  "phoneOrEmail": "Телефон или email",
+  "verifying": "Проверка...",
+  "yourDetails": "Ваши данные",
+  "notProvided": "Не указано",
+  "historyDays7": "7 дней",
+  "historyDays14": "14 дней",
+  "historyDays30": "30 дней",
+  "historyChartKcal": "Калории",
+  "historyChartWater": "Вода",
+  "historyChartWeight": "Вес",
+  "averageKcal": "Среднее",
+  "targetShort": "Норма",
+  "noWaterLogs": "Записей о воде нет",
+  "editGrams": "Изменить количество",
+  "savedEntry": "Запись обновлена",
+  "quickAddDishTab": "Блюда",
+  "quickAddManualTab": "Вручную",
+  "chooseFromRecent": "Выбрать из недавних",
+  "noRecent": "Нет недавних записей",
+  "allergenFilterHint": "Напр.: Орехи, Молоко, Яйца",
+  "allergenTag": "Аллерген",
+  "fiber": "Клетчатка",
+  "recipeIngredients": "Ингредиенты",
+  "recipePreview": "Сводка БЖУ",
+  "noIngredientsYet": "Ингредиенты ещё не добавлены",
+  "stepHint": "Описание шага",
+  "optionalNote": "Примечание (необязательно)",
+  "photoAnalyze": "Анализировать",
+  "photoRetry": "Повторить",
+  "photoManualFallback": "Ввести вручную",
+  "photoSourceNote": "Добавлено через Фото AI",
+  "goToPlan": "К плану",
+  "todayPlanEmpty": "На сегодня нет запланированных блюд",
+  "mealPlanAdd": "Добавить в план",
+  "planItemSwapped": "Блюдо заменено",
+  "planSourceToggled": "Источник обновлён",
+  "planSourceLabel": "Источник",
+  "basketTitle": "Корзина",
+  "cartEmptyCta": "К заказам",
+  "addMoreItems": "Добавить ещё",
+  "orderConfirmedBody": "Ваш заказ получен и передан на кухню.",
+  "deliveryFeeFrom": "Доставка: {price}",
+  "@deliveryFeeFrom": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "loginDemoFill": "Заполнить демо-данными",
+  "todayButton": "Сегодня",
+  "noDiaryForDay": "Нет записей за этот день",
+  "overKcal": "Превышение на {kcal}",
+  "@overKcal": {
+    "placeholders": {
+      "kcal": {
+        "type": "String"
+      }
+    }
+  },
+  "seasonAllYear": "Круглый год",
+  "seasonSummer": "Летний",
+  "seasonWinter": "Зимний",
+  "seasonSpring": "Весенний",
+  "localSeasonal": "Сезонный продукт",
+  "addFavorite": "В избранное",
+  "planDayRegenerate": "Пересобрать день",
+  "kcalPer100g": "На 100 г",
+  "cartOtherKitchen": "В корзине есть блюда из другой кухни. Заменить?",
+  "emptyCartTitle": "Корзина пуста",
+  "emptyCartBody": "Откройте для себя полезные блюда от кухонь-партнёров.",
+  "browseMenu": "Открыть меню",
+  "clearCart": "Очистить корзину",
+  "orderDetails": "Детали заказа",
+  "orderNumber": "Номер заказа",
+  "orderDate": "Дата",
+  "orderTotal": "Итого оплачено",
+  "orderSupportTitle": "Связаться с кухней",
+  "orderSupportHint": "Опишите ваш вопрос или проблему",
+  "sendNote": "Отправить",
+  "zoneFee": "Стоимость доставки",
+  "deliveryEta": "Время доставки",
+  "reviewTitle": "Оценить заказ",
+  "ratingLabel": "Оценка",
+  "reviewDone": "Отзыв отправлен",
+  "orderDeliveredTitle": "Заказ доставлен",
+  "orderActiveTitle": "Заказ в пути",
+  "orderCancelledTitle": "Заказ отменён",
+  "orderRejectedTitle": "Кухня отклонила заказ",
+  "orderLineQty": "{qty} шт",
+  "@orderLineQty": {
+    "placeholders": {
+      "qty": {
+        "type": "int"
+      }
+    }
+  },
+  "orderMetaAddress": "Адрес",
+  "orderMetaWindow": "Время доставки",
+  "orderMetaPayment": "Способ оплаты",
+  "profileDishes": "База блюд",
+  "profileMyRecipes": "Мои рецепты",
+  "profileOrders": "Мои заказы",
+  "profileWeight": "История веса",
+  "profileTargets": "Дневная норма",
+  "profileDietitians": "Диетологи",
+  "profileSubscription": "Подписка",
+  "subscriptionFreeDesc": "План на 1 день и базовый дневник питания.",
+  "subscriptionPremiumDesc": "Все функции Premium активны.",
+  "aboutAge": "Возраст",
+  "aboutGender": "Пол",
+  "aboutHeight": "Рост",
+  "aboutWeight": "Вес",
+  "aboutGoal": "Цель",
+  "aboutActivity": "Активность",
+  "aboutHousehold": "Семья",
+  "yearsShort": "{n} лет",
+  "@yearsShort": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "cmShort": "{n} см",
+  "@cmShort": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "kgShort": "{value} кг",
+  "@kgShort": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "waterTargetLabel": "Норма: {value}",
+  "@waterTargetLabel": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "weightLatest": "Последний вес",
+  "weightTrendDown": "Минус {value} кг",
+  "@weightTrendDown": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "weightTrendUp": "Плюс {value} кг",
+  "@weightTrendUp": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "weightTrendFlat": "Стабильно",
+  "dateRangeHint": "Период",
+  "apply": "Применить",
+  "invalidDate": "Нельзя выбрать прошедшую дату",
+  "roleNameB2c": "Пользователь",
+  "roleNameKitchen": "Кухня",
+  "roleNameDietitian": "Диетолог",
+  "roleNameB2b": "B2B-организация",
+  "roleNameAdmin": "Администратор",
+  "targetsSummary": "Дневная норма",
+  "accountInfo": "Данные аккаунта",
+  "navHome": "Главная",
+  "stepHealthTitle": "Показатели здоровья",
+  "healthStepTitle": "Показатели здоровья",
+  "rolePortalUnavailable": "Портал для этой роли пока недоступен в мобильном приложении.",
+  "healthStepSubtitle": "Выберите состояния ниже для подбора лечебного стола.",
+  "healthConditionsLabel": "Выберите имеющиеся состояния",
+  "healthConditionsHint": "Можно выбрать несколько или пропустить.",
+  "medicationsLabel": "Лекарства",
+  "medicationsHint": "Необязательно: название и дозировка",
+  "healthNotesLabel": "Дополнительно",
+  "healthNotesHint": "Необязательно: операции или важные заметки",
+  "healthProfileTitle": "Профиль здоровья",
+  "healthProfileEditTitle": "Редактировать здоровье",
+  "healthConditionsEmpty": "Хронических состояний не указано",
+  "healthSaved": "Данные о здоровье сохранены",
+  "healthInfoLabel": "Профиль здоровья и тела",
+  "noChronicConditions": "Хронических заболеваний нет",
+  "medicationsShort": "Лекарства",
+  "notesShort": "Заметки",
+  "dietTableTitle": "Диетические столы",
+  "dietTableSectionTitle": "Ваш рекомендуемый стол",
+  "dietTableRecommended": "Рекомендуется",
+  "dietTableAll": "Все диетические столы",
+  "dietTablePreviewTitle": "15 столов Певзнера",
+  "dietTablePreviewSubtitle": "Нажмите на блок, чтобы посмотреть разрешённые и запрещённые продукты.",
+  "dietTableIndications": "Показания к применению",
+  "dietTableAllowed": "Разрешённые продукты",
+  "dietTableAvoid": "Исключить / ограничить",
+  "dietTableSampleMenu": "Пример меню на день",
+  "dietTableNumber": "Диетический стол №{number}",
+  "@dietTableNumber": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "dietTableSubtitle": "15 клинических лечебных столов по Певзнеру",
+  "dietTableDisclaimer": "Только для общей информации; лечебную диету согласуйте с врачом или диетологом.",
+  "dietTableBasedOn": "На основе вашего профиля",
+  "dietTableFitForYou": "Оптимальный выбор для вас",
+  "dietTableCodeLabel": "№{number}",
+  "@dietTableCodeLabel": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "dietTableOpen": "Подробнее",
+  "dietTableAssignedToYou": "Назначен вам",
+  "dietTableAllBlocks": "Все столы",
+  "healthConditionDiabetes": "Сахарный диабет",
+  "healthConditionHypertension": "Гипертония / Сердце и сосуды",
+  "healthConditionUlcer": "Язва желудка / 12-перстной кишки",
+  "healthConditionGastritis": "Гастрит (сниженная кислотность)",
+  "healthConditionLiver": "Болезни печени или желчного пузыря",
+  "healthConditionKidney": "Хроническая болезнь почек",
+  "healthConditionKidneyFailure": "Почечная недостаточность",
+  "healthConditionKidneyStones": "Мочекаменная болезнь",
+  "healthConditionConstipation": "Запоры",
+  "healthConditionDiarrhea": "Диарея / острое расстройство кишечника",
+  "healthConditionRespiratory": "Астма / болезни лёгких",
+  "healthConditionNervous": "Нервная система / стресс",
+  "healthConditionInfection": "Острая инфекция / температура",
+  "healthConditionObesity": "Ожирение / избыточный вес",
+  "healthConditionOther": "Другое состояние",
+  "dietTable1Title": "Язвенная болезнь и гиперацидный гастрит",
+  "dietTable1Desc": "Щадящее питание без раздражителей для защиты слизистой желудка.",
+  "dietTable1Indications": "Язва желудка или 12-перстной кишки, острый и гиперацидный гастрит.",
+  "dietTable1Allowed": "Протёртые каши, курица и рыба на пару, яичный белок, овощные пюре, нежирные молочные продукты, подсушенный белый хлеб.",
+  "dietTable1Avoid": "Острое, жареное, копчёное, крепкий чай, кофе, газированные напитки, сырые овощи, цитрусовые.",
+  "dietTable1SampleMenu": "Завтрак: молочная рисовая каша. Обед: курица на пару и овощное пюре. Ужин: рыбные котлеты и картофельное пюре.",
+  "dietTable2Title": "Гастрит (пониженная кислотность)",
+  "dietTable2Desc": "Питание для мягкой стимуляции желудочной секреции и лёгкого пищеварения.",
+  "dietTable2Indications": "Хронический гастрит с пониженной кислотностью, вялое пищеварение.",
+  "dietTable2Allowed": "Отварное нежирное мясо и рыба, овощные супы, творог, кефир, яйца, мягкий сыр, фруктовые пюре.",
+  "dietTable2Avoid": "Очень жирные и жареные блюда, копчёности, острые специи, свежая сдоба, алкоголь.",
+  "dietTable2SampleMenu": "Завтрак: творог с бананом. Обед: овощной суп и отварная курица. Ужин: рыба на пару и гречка.",
+  "dietTable3Title": "Запоры и атония кишечника",
+  "dietTable3Desc": "Рацион с высоким содержанием клетчатки и жидкости для перистальтики кишечника.",
+  "dietTable3Indications": "Хронические запоры, замедленный транзит кишечника.",
+  "dietTable3Allowed": "Цельнозерновой хлеб, гречка, овсянка, овощи и фрукты, курага, чернослив, кефир, растительные масла.",
+  "dietTable3Avoid": "Белый хлеб, сладости, избыток крепкого чая и кофе, жареная и жирная пища.",
+  "dietTable3SampleMenu": "Завтрак: овсянка с яблоком. Обед: гречка, овощной салат и отварное мясо. Ужин: кефир и зелень.",
+  "dietTable4Title": "Диарея / покой кишечника",
+  "dietTable4Desc": "Краткосрочный мягкий рацион с низким содержанием клетчатки при раздражении кишечника.",
+  "dietTable4Indications": "Острый энтероколит, диарея, расстройство пищеварения.",
+  "dietTable4Allowed": "Рисовая каша на воде, отварная курица, яйца, подсушенный белый хлеб, печёное яблоко, нежирный йогурт.",
+  "dietTable4Avoid": "Жирное, острое, жареное, цельное молоко, сырые овощи, соки, копчёности.",
+  "dietTable4SampleMenu": "Завтрак: рисовая каша на воде. Обед: отварная курица и тост. Ужин: печёное яблоко и нежирный йогурт.",
+  "dietTable5Title": "Заболевания печени и желчного пузыря",
+  "dietTable5Desc": "Маложирные щадящие блюда, снижающие нагрузку на печень и желчевыводящие пути.",
+  "dietTable5Indications": "Хронический гепатит, холецистит, дискинезия желчных путей.",
+  "dietTable5Allowed": "Овощные супы, постное мясо и рыба, творог, лёгкие каши, тушёные и запечённые овощи, фрукты.",
+  "dietTable5Avoid": "Жареное, жирное, острое, субпродукты, избыток желтков, газированные напитки.",
+  "dietTable5SampleMenu": "Завтрак: гречка на молоке. Обед: овощной суп и курица на пару. Ужин: творог и печёное яблоко.",
+  "dietTable6Title": "Почечная недостаточность",
+  "dietTable6Desc": "Питание с контролем белка и натрия для снижения нагрузки на почки.",
+  "dietTable6Indications": "Хроническая почечная недостаточность, тяжёлый нефрит.",
+  "dietTable6Allowed": "Низкобелковые овощи, фрукты, рис, картофель, дозированное растительное масло, молочные продукты по согласованию с врачом.",
+  "dietTable6Avoid": "Соль, копчёности, консервы, избыток мяса и рыбы, большое количество сухофруктов.",
+  "dietTable6SampleMenu": "Завтрак: яблоко и малосольная каша. Обед: овощной суп и рис. Ужин: запечённый картофель с овощами.",
+  "dietTable7Title": "Хроническая болезнь почек",
+  "dietTable7Desc": "Сбалансированный рацион с ограничением соли для поддержки функции почек.",
+  "dietTable7Indications": "Хронический нефрит, пиелонефрит без почечной недостаточности.",
+  "dietTable7Allowed": "Постное мясо и рыба, творог, овощи и фрукты, рис, гречка, бессолевой хлеб.",
+  "dietTable7Avoid": "Солёная, копчёная, консервированная и острая пища, жирное красное мясо, газировка.",
+  "dietTable7SampleMenu": "Завтрак: творог и печёное яблоко. Обед: гречка и отварная курица. Ужин: овощной салат и рыба.",
+  "dietTable8Title": "Снижение веса и коррекция ожирения",
+  "dietTable8Desc": "Контролируемая калорийность с достаточным белком и высокой долей клетчатки.",
+  "dietTable8Indications": "Избыточный вес, ожирение, безопасное снижение жировой массы.",
+  "dietTable8Allowed": "Постное мясо и рыба, яйца, некрахмалистые овощи, ягоды, цельнозерновые продукты, нежирная молочка.",
+  "dietTable8Avoid": "Сладости, сладкая газировка, жареное, фастфуд, белый хлеб и сдоба.",
+  "dietTable8SampleMenu": "Завтрак: яйца и свежий салат. Обед: курица на пару и гречка. Ужин: рыба и овощи на пару.",
+  "dietTable9Title": "Сахарный диабет и контроль глюкозы",
+  "dietTable9Desc": "Низкогликемический рацион со сложными углеводами для стабильного уровня сахара.",
+  "dietTable9Indications": "Сахарный диабет 2 типа, инсулинорезистентность, преддиабет.",
+  "dietTable9Allowed": "Овощи, цельные крупы, постное мясо и рыба, яйца, орехи в меру, несладкие фрукты.",
+  "dietTable9Avoid": "Сахар, кондитерские изделия, сладкие напитки, белый хлеб, выпечка, жареная пища, алкоголь.",
+  "dietTable9SampleMenu": "Завтрак: творог и ягоды. Обед: курица на пару, гречка и салат. Ужин: рыба и овощи.",
+  "dietTable10Title": "Сердце, сосуды и давление",
+  "dietTable10Desc": "Кардиопротективный рацион с уменьшением соли, насыщенных жиров и холестерина.",
+  "dietTable10Indications": "Гипертония, ишемическая болезнь сердца, атеросклероз.",
+  "dietTable10Allowed": "Фрукты и овощи, морская и нежирная рыба, птица, бобовые, оливковое масло, цельнозерновые крупы.",
+  "dietTable10Avoid": "Поваренная соль, копчёное и жирное мясо, сливочное масло, жареные блюда, сладости, газировка.",
+  "dietTable10SampleMenu": "Завтрак: овсянка и яблоко. Обед: рыба на пару и салат. Ужин: чечевичный суп и цельнозерновой хлеб.",
+  "dietTable11Title": "Дыхательная система и астма",
+  "dietTable11Desc": "Противоаллергенный рацион для укрепления иммунитета без гистаминовых триггеров.",
+  "dietTable11Indications": "Бронхиальная астма, хронические болезни лёгких, респираторная аллергия.",
+  "dietTable11Allowed": "Нежирные молочные продукты, птица, рыба, овощи, гречка, овсянка, запечённые фрукты.",
+  "dietTable11Avoid": "Мёд, орехи, цитрусовые триггеры, острые специи, копчёности, консервы, газировка.",
+  "dietTable11SampleMenu": "Завтрак: овсяная каша. Обед: курица на пару и гречка. Ужин: запечённые овощи и рыба.",
+  "dietTable12Title": "Нервная система и восстановление",
+  "dietTable12Desc": "Богатый магнием и успокаивающий рацион для сна и устойчивости к стрессу.",
+  "dietTable12Indications": "Хронический стресс, нервное истощение, нарушения сна.",
+  "dietTable12Allowed": "Гречка, овсянка, орехи (в меру), банан, зелень, нежирные молочные продукты, рыба.",
+  "dietTable12Avoid": "Крепкий чай и кофе, энергетики, алкоголь, острые и жареные блюда, сладости.",
+  "dietTable12SampleMenu": "Завтрак: овсянка и банан. Обед: гречка и рыба на пару. Ужин: творог и запечённые овощи.",
+  "dietTable13Title": "Острые инфекции и восстановление",
+  "dietTable13Desc": "Лёгкое усвояемое питание и обильное питьё в период повышенной температуры.",
+  "dietTable13Indications": "Острые инфекционные заболевания, лихорадка, восстановление после болезни.",
+  "dietTable13Allowed": "Жидкие каши, лёгкие бульоны и овощные супы, отварная курица, компот, фруктовое пюре, обильное питьё.",
+  "dietTable13Avoid": "Жирное, жареное, копчёное, острые специи, газированные напитки, алкоголь.",
+  "dietTable13SampleMenu": "Завтрак: рисовая каша. Обед: курино-овощной суп. Ужин: овощное пюре и фруктовый компот.",
+  "dietTable14Title": "Мочекаменная болезнь",
+  "dietTable14Desc": "Водный режим и баланс рациона, ограничивающий продукты, формирующие камни.",
+  "dietTable14Indications": "Мочекаменная болезнь, уролитиаз, повышенная мочевая кислота.",
+  "dietTable14Allowed": "Обильная вода (2–2,5 л), овощи, фрукты, рис, гречка, нежирные молочные продукты.",
+  "dietTable14Avoid": "Продукты с высоким содержанием оксалатов (шпинат, шоколад), солёное, копчёное, крепкий чай, субпродукты.",
+  "dietTable14SampleMenu": "Завтрак: овсянка и яблоко. Обед: овощной суп и отварная курица. Ужин: рис и овощи на пару.",
+  "dietTable15Title": "Сбалансированное питание",
+  "dietTable15Desc": "Полноценный повседневный рацион для здоровых взрослых без строгих ограничений.",
+  "dietTable15Indications": "Поддержание здоровья, здоровый образ жизни, баланс веса.",
+  "dietTable15Allowed": "Овощи, фрукты, цельнозерновые крупы, нежирные источники белка, молочные продукты, полезные растительные масла.",
+  "dietTable15Avoid": "Избыток сахара, сладкая газировка, блюда во фритюре, алкоголь.",
+  "dietTable15SampleMenu": "Завтрак: творог и фрукты. Обед: курица, гречка и салат. Ужин: рыба и овощи на пару.",
+  "restrictionDairy": "Молочные продукты",
+  "targetWeightRulerLabel": "Целевой вес (кг)",
+  "bmiStatusUnderweight": "Дефицит веса",
+  "bmiStatusNormal": "Нормальный вес",
+  "bmiStatusOverweight": "Избыточный вес",
+  "bmiStatusObese": "Ожирение",
+  "suggestedPlanForYou": "План по вашему ИМТ: {goal}",
+  "@suggestedPlanForYou": {
+    "placeholders": {
+      "goal": {
+        "type": "String"
+      }
+    }
+  },
+  "noHealthConditionsLabel": "Проблем со здоровьем нет",
+  "aiConclusionTitle": "AI-вывод и диета",
+  "aiAnalyzingLabel": "AI анализирует ваш вес, состояние и предпочтения...",
+  "aiMemoryTitle": "Память AI",
+  "aiMemorySubtitle": "Факты и предпочтения, которые помнит AI",
+  "themeLabel": "Тема",
+  "themeLight": "Светлая",
+  "themeDark": "Чёрная",
+  "themeSystem": "Системная",
+  "languageEnglish": "English",
+  "languageRussian": "Русский",
+  "chatClearHistory": "Очистить чат"
+}

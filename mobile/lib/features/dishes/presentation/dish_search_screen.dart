@@ -30,6 +30,7 @@ class _DishSearchScreenState extends State<DishSearchScreen> {
   String? _category;
   bool _verifiedOnly = false;
   double? _maxKcal;
+  String? _budgetLevel;
   final Set<String> _excludedAllergens = {};
 
   static const _categories = [
@@ -98,8 +99,7 @@ class _DishSearchScreenState extends State<DishSearchScreen> {
     final l10n = context.l10n;
     final text = Theme.of(context).textTheme;
     final allergens = [
-      l10n.restrictionGluten,
-      l10n.restrictionLactose,
+      l10n.restrictionDairy,
       l10n.restrictionNuts,
       l10n.restrictionEggs,
       l10n.restrictionFish,
@@ -107,6 +107,7 @@ class _DishSearchScreenState extends State<DishSearchScreen> {
     var verifiedOnly = _verifiedOnly;
     var maxKcal = _maxKcal ?? 300;
     var enabledMaxKcal = _maxKcal != null;
+    var budgetLevel = _budgetLevel;
     final excluded = {..._excludedAllergens};
     final applied = await showModalBottomSheet<bool>(
       context: context,
@@ -176,6 +177,36 @@ class _DishSearchScreenState extends State<DishSearchScreen> {
                         );
                       }).toList(),
                     ),
+                    const SizedBox(height: 14),
+                    Text(l10n.budgetLabel, style: text.titleSmall),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        ChoiceChip(
+                          label: Text(l10n.budgetEconomy),
+                          selected: budgetLevel == 'economy',
+                          onSelected: (v) => setSheetState(
+                            () => budgetLevel = v ? 'economy' : null,
+                          ),
+                        ),
+                        ChoiceChip(
+                          label: Text(l10n.budgetStandard),
+                          selected: budgetLevel == 'standard',
+                          onSelected: (v) => setSheetState(
+                            () => budgetLevel = v ? 'standard' : null,
+                          ),
+                        ),
+                        ChoiceChip(
+                          label: Text(l10n.budgetFlexible),
+                          selected: budgetLevel == 'flexible',
+                          onSelected: (v) => setSheetState(
+                            () => budgetLevel = v ? 'flexible' : null,
+                          ),
+                        ),
+                      ],
+                    ),
                     const SizedBox(height: 16),
                     FilledButton(
                       onPressed: () => Navigator.of(sheetContext).pop(true),
@@ -187,6 +218,7 @@ class _DishSearchScreenState extends State<DishSearchScreen> {
                         verifiedOnly = false;
                         enabledMaxKcal = false;
                         maxKcal = 300;
+                        budgetLevel = null;
                         excluded.clear();
                       }),
                       child: Text(l10n.resetFilters),
@@ -203,6 +235,7 @@ class _DishSearchScreenState extends State<DishSearchScreen> {
       setState(() {
         _verifiedOnly = verifiedOnly;
         _maxKcal = enabledMaxKcal ? maxKcal : null;
+        _budgetLevel = budgetLevel;
         _excludedAllergens
           ..clear()
           ..addAll(excluded);
@@ -224,6 +257,7 @@ class _DishSearchScreenState extends State<DishSearchScreen> {
             icon: Badge(
               isLabelVisible: _verifiedOnly ||
                   _maxKcal != null ||
+                  _budgetLevel != null ||
                   _excludedAllergens.isNotEmpty,
               smallSize: 8,
               child: const Icon(Icons.tune_rounded),
@@ -293,7 +327,16 @@ class _DishSearchScreenState extends State<DishSearchScreen> {
     if (_error != null) {
       return AppErrorView(message: _error!, onRetry: _load);
     }
-    if (_items.isEmpty) {
+    final filteredItems = _budgetLevel == null
+        ? _items
+        : _items.where((dish) {
+            return switch (_budgetLevel) {
+              'economy' => dish.estimatedCostUzs <= 18000,
+              'standard' => dish.estimatedCostUzs <= 30000,
+              _ => true,
+            };
+          }).toList();
+    if (filteredItems.isEmpty) {
       return AppEmptyState(
         icon: Icons.search_off_rounded,
         title: l10n.noDishes,
@@ -305,6 +348,7 @@ class _DishSearchScreenState extends State<DishSearchScreen> {
             _category = null;
             _verifiedOnly = false;
             _maxKcal = null;
+            _budgetLevel = null;
             _excludedAllergens.clear();
           });
           _load();
@@ -315,13 +359,13 @@ class _DishSearchScreenState extends State<DishSearchScreen> {
       onRefresh: _load,
       child: ListView.separated(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-        itemCount: _items.length,
+        itemCount: filteredItems.length,
         separatorBuilder: (_, __) => const SizedBox(height: 10),
         itemBuilder: (context, index) => _DishCard(
-          dish: _items[index],
+          dish: filteredItems[index],
           onTap: () => Navigator.of(context).push(
             MaterialPageRoute<void>(
-              builder: (_) => DishDetailScreen(dishId: _items[index].id),
+              builder: (_) => DishDetailScreen(dishId: filteredItems[index].id),
             ),
           ),
         ),
