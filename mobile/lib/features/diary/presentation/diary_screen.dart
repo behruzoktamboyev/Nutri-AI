@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -8,7 +10,6 @@ import '../../../core/utils/error_text.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/widgets/kinetic_cylinder_number.dart';
-import '../../../core/widgets/nutri_progress_ring.dart';
 import '../../../core/widgets/nutri_pull_to_refresh.dart';
 import '../../../core/widgets/nutri_widgets.dart';
 import '../../diet_tables/models/kundalik_models.dart';
@@ -383,49 +384,35 @@ class _DiaryScreenState extends State<DiaryScreen> {
                 ? AppErrorView(message: _error!, onRetry: _load)
                 : NutriPullToRefresh(
                     onRefresh: _load,
-                    builder: (context, pullOffset, heroOpacity, refreshing,
-                            pullProgress) =>
-                        ListView(
+                    builder: (context, refreshState) => ListView(
                       physics: const AlwaysScrollableScrollPhysics(
                         parent: BouncingScrollPhysics(),
                       ),
                       padding: const EdgeInsets.fromLTRB(12, 8, 12, 20),
                       children: [
-                        PullFadeHeader(
-                          pullOffset: pullOffset,
-                          opacity: (refreshing || pullProgress > 0) &&
-                                  heroOpacity < 0.9
-                              ? 0.9
-                              : heroOpacity,
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              _DiaryTopHeader(
-                                date: _date,
-                                isToday: _daysAgo == 0,
-                                initial: initial,
-                                calendarTooltip: l10n.historyTitle,
-                                onOpenCalendar: _openHistory,
-                                onOpenProfile: widget.onOpenProfile,
-                              ),
-                              const SizedBox(height: 10),
-                              _buildGoalCard(
-                                context,
-                                diary,
-                                targetKcal,
-                                refreshing: refreshing,
-                                pullProgress: pullProgress,
-                              ),
-                              const SizedBox(height: 8),
-                              _buildMacrosCard(
-                                context,
-                                diary,
-                                targetProtein,
-                                targetFat,
-                                targetCarbs,
-                              ),
-                            ],
-                          ),
+                        _DiaryTopHeader(
+                          date: _date,
+                          isToday: _daysAgo == 0,
+                          initial: initial,
+                          calendarTooltip: l10n.historyTitle,
+                          onOpenCalendar: _openHistory,
+                          onOpenProfile: widget.onOpenProfile,
+                        ),
+                        const SizedBox(height: 10),
+                        _buildGoalCard(
+                          context,
+                          diary,
+                          targetKcal,
+                          refreshState,
+                        ),
+                        const SizedBox(height: 8),
+                        _buildMacrosCard(
+                          context,
+                          diary,
+                          targetProtein,
+                          targetFat,
+                          targetCarbs,
+                          refreshState,
                         ),
                         const SizedBox(height: 12),
                         if (_kundalik != null) ...[
@@ -502,10 +489,9 @@ class _DiaryScreenState extends State<DiaryScreen> {
   Widget _buildGoalCard(
     BuildContext context,
     DailyDiary diary,
-    double targetKcal, {
-    required bool refreshing,
-    required double pullProgress,
-  }) {
+    double targetKcal,
+    PullRefreshState refreshState,
+  ) {
     final l10n = context.l10n;
     final consumed = diary.consumedKcal;
     final remaining = targetKcal - consumed;
@@ -526,8 +512,7 @@ class _DiaryScreenState extends State<DiaryScreen> {
             label: remaining >= 0
                 ? l10n.remainingShort(formatInt(remaining))
                 : l10n.overKcal(formatInt(remaining.abs())),
-            pullProgress: pullProgress,
-            refreshing: refreshing,
+            refreshState: refreshState,
           ),
         ),
       ),
@@ -540,6 +525,7 @@ class _DiaryScreenState extends State<DiaryScreen> {
     double targetProtein,
     double targetFat,
     double targetCarbs,
+    PullRefreshState refreshState,
   ) {
     final l10n = context.l10n;
     return Card(
@@ -552,18 +538,21 @@ class _DiaryScreenState extends State<DiaryScreen> {
               value: diary.consumedProtein,
               target: targetProtein,
               color: context.colors.secondary,
+              refreshState: refreshState,
             ),
             _MacroRingStat(
               label: l10n.fat,
               value: diary.consumedFat,
               target: targetFat,
               color: context.nutri.fat,
+              refreshState: refreshState,
             ),
             _MacroRingStat(
               label: l10n.carbs,
               value: diary.consumedCarbs,
               target: targetCarbs,
               color: context.nutri.accent,
+              refreshState: refreshState,
             ),
           ],
         ),
@@ -581,8 +570,7 @@ class _RingStat extends StatelessWidget {
     required this.centerBottom,
     required this.label,
     this.strokeWidth = 7,
-    this.pullProgress = 0,
-    this.refreshing = false,
+    this.refreshState = PullRefreshState.idle,
   });
 
   final double progress;
@@ -592,8 +580,7 @@ class _RingStat extends StatelessWidget {
   final String centerBottom;
   final String label;
   final double strokeWidth;
-  final double pullProgress;
-  final bool refreshing;
+  final PullRefreshState refreshState;
 
   @override
   Widget build(BuildContext context) {
@@ -602,6 +589,7 @@ class _RingStat extends StatelessWidget {
       fontSize: size >= 100 ? 26 : 14,
       fontWeight: FontWeight.w800,
       height: 1,
+      fontFeatures: const [FontFeature.tabularFigures()],
       color: context.colors.onSurface,
     );
     return Column(
@@ -610,46 +598,64 @@ class _RingStat extends StatelessWidget {
         SizedBox(
           width: size,
           height: size,
-          child: NutriProgressRing(
-            progress: progress,
-            size: size,
-            strokeWidth: strokeWidth,
-            color: color,
-            trackColor: context.colors.surfaceContainerHighest,
-            activityColor: color,
-            active: refreshing || pullProgress > 0,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                ConstrainedBox(
-                  constraints: BoxConstraints(maxWidth: size * 0.72),
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: KineticCylinderNumber(
-                      text: centerTop,
-                      style: valueStyle,
-                      pullProgress: pullProgress,
-                      refreshing: refreshing,
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              CustomPaint(
+                size: Size(size, size),
+                painter: _DiaryRingPainter(
+                  progress: progress,
+                  strokeWidth: strokeWidth,
+                  trackColor: context.colors.surfaceContainerHighest,
+                  color: color,
+                  refreshState: refreshState,
+                ),
+              ),
+              PullMetricMotion(
+                state: refreshState,
+                maxOffset: 5,
+                minScale: 0.92,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    ConstrainedBox(
+                      constraints: BoxConstraints(maxWidth: size * 0.72),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: KineticCylinderNumber(
+                          text: centerTop,
+                          style: valueStyle,
+                          pullProgress: refreshState.pullProgress,
+                          refreshing: refreshState.refreshing,
+                        ),
+                      ),
                     ),
-                  ),
+                    const SizedBox(height: 2),
+                    Text(
+                      centerBottom,
+                      style: text.labelSmall?.copyWith(
+                        fontSize: size >= 100 ? 11 : 9,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 2),
-                Text(
-                  centerBottom,
-                  style: text.labelSmall?.copyWith(
-                    fontSize: size >= 100 ? 11 : 9,
-                  ),
-                ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
         const SizedBox(height: 5),
-        Text(
-          label,
-          style: text.labelMedium?.copyWith(
-            fontSize: size >= 100 ? 11 : 10,
-            color: context.nutri.muted,
+        PullMetricMotion(
+          state: refreshState,
+          maxOffset: 2.5,
+          minScale: 0.96,
+          child: Text(
+            label,
+            style: text.labelMedium?.copyWith(
+              fontSize: size >= 100 ? 11 : 10,
+              color: context.nutri.muted,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
           ),
         ),
       ],
@@ -663,12 +669,14 @@ class _MacroRingStat extends StatelessWidget {
     required this.value,
     required this.target,
     required this.color,
+    this.refreshState = PullRefreshState.idle,
   });
 
   final String label;
   final double value;
   final double target;
   final Color color;
+  final PullRefreshState refreshState;
 
   @override
   Widget build(BuildContext context) {
@@ -684,28 +692,29 @@ class _MacroRingStat extends StatelessWidget {
             child: Stack(
               alignment: Alignment.center,
               children: [
-                SizedBox.expand(
-                  child: CircularProgressIndicator(
-                    value: 1,
+                CustomPaint(
+                  size: const Size(52, 52),
+                  painter: _DiaryRingPainter(
+                    progress: progress,
                     strokeWidth: 6,
-                    color: context.colors.surfaceContainerHighest,
-                  ),
-                ),
-                SizedBox.expand(
-                  child: CircularProgressIndicator(
-                    value: progress,
-                    strokeWidth: 6,
-                    strokeCap: StrokeCap.round,
+                    trackColor: context.colors.surfaceContainerHighest,
                     color: color,
-                    backgroundColor: Colors.transparent,
+                    refreshState: refreshState,
+                    cometLength: 0.34,
                   ),
                 ),
-                Text(
-                  '${(progress * 100).round()}%',
-                  style: text.labelSmall?.copyWith(
-                    fontSize: 9,
-                    fontWeight: FontWeight.w700,
-                    color: context.colors.onSurface,
+                PullMetricMotion(
+                  state: refreshState,
+                  maxOffset: 3,
+                  minScale: 0.92,
+                  child: Text(
+                    '${(progress * 100).round()}%',
+                    style: text.labelSmall?.copyWith(
+                      fontSize: 9,
+                      fontWeight: FontWeight.w700,
+                      color: context.colors.onSurface,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
                   ),
                 ),
               ],
@@ -719,15 +728,160 @@ class _MacroRingStat extends StatelessWidget {
             style: text.labelSmall
                 ?.copyWith(fontSize: 10, fontWeight: FontWeight.w600),
           ),
-          Text(
-            '${formatInt(value)}/${formatInt(target)} g',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: text.labelSmall?.copyWith(fontSize: 9),
+          PullMetricMotion(
+            state: refreshState,
+            maxOffset: 2,
+            minScale: 0.95,
+            child: Text(
+              '${formatInt(value)}/${formatInt(target)} g',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: text.labelSmall?.copyWith(
+                fontSize: 9,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
+            ),
           ),
         ],
       ),
     );
+  }
+}
+
+class _DiaryRingPainter extends CustomPainter {
+  const _DiaryRingPainter({
+    required this.progress,
+    required this.strokeWidth,
+    required this.trackColor,
+    required this.color,
+    required this.refreshState,
+    this.cometLength = 0.42,
+  });
+
+  final double progress;
+  final double strokeWidth;
+  final Color trackColor;
+  final Color color;
+  final PullRefreshState refreshState;
+  final double cometLength;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width / 2, size.height / 2);
+    final radius = (size.shortestSide - strokeWidth) / 2;
+    final rect = Rect.fromCircle(center: center, radius: radius);
+
+    // Base track circle
+    canvas.drawCircle(
+      center,
+      radius,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = strokeWidth
+        ..color = trackColor,
+    );
+
+    final baseAlpha = refreshState.refreshing
+        ? 0.28
+        : refreshState.pullProgress > 0
+            ? (1.0 - 0.55 * refreshState.pullProgress)
+            : 1.0;
+
+    final clamped = progress.clamp(0.0, 1.0);
+    if (clamped > 0) {
+      canvas.drawArc(
+        rect,
+        -math.pi / 2,
+        2 * math.pi * clamped,
+        false,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = strokeWidth
+          ..strokeCap = StrokeCap.round
+          ..color = color.withValues(alpha: baseAlpha),
+      );
+    }
+
+    if (!refreshState.refreshing && refreshState.pullProgress > 0.02) {
+      final pullSweep = 2 * math.pi * refreshState.pullProgress;
+      final pullShader = SweepGradient(
+        startAngle: 0,
+        endAngle: pullSweep.clamp(0.25, 2 * math.pi),
+        colors: [
+          color.withValues(alpha: 0.22),
+          color,
+          AppPalette.accent,
+        ],
+        transform: const GradientRotation(-math.pi / 2),
+      ).createShader(rect);
+      canvas.drawArc(
+        rect,
+        -math.pi / 2,
+        pullSweep,
+        false,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = strokeWidth + 0.8
+          ..strokeCap = StrokeCap.round
+          ..shader = pullShader,
+      );
+    }
+
+    if (refreshState.refreshing) {
+      final startAngle = -math.pi / 2 + (refreshState.spinValue * 2 * math.pi);
+      final cometSweep = 2 * math.pi * cometLength;
+      final cometShader = SweepGradient(
+        startAngle: 0,
+        endAngle: cometSweep,
+        colors: [
+          color.withValues(alpha: 0.0),
+          color.withValues(alpha: 0.65),
+          color,
+          AppPalette.accent,
+        ],
+        stops: const [0.0, 0.38, 0.78, 1.0],
+        transform: GradientRotation(startAngle),
+      ).createShader(rect);
+      canvas.drawArc(
+        rect,
+        startAngle,
+        cometSweep,
+        false,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = strokeWidth + 3.5
+          ..strokeCap = StrokeCap.round
+          ..color = color.withValues(alpha: 0.14),
+      );
+      canvas.drawArc(
+        rect,
+        startAngle,
+        cometSweep,
+        false,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = strokeWidth + 0.8
+          ..strokeCap = StrokeCap.round
+          ..shader = cometShader,
+      );
+    } else if (refreshState.justCompleted) {
+      canvas.drawCircle(
+        center,
+        radius,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = strokeWidth + 2.5
+          ..color = color.withValues(alpha: 0.22),
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _DiaryRingPainter oldDelegate) {
+    return oldDelegate.progress != progress ||
+        oldDelegate.color != color ||
+        oldDelegate.trackColor != trackColor ||
+        oldDelegate.refreshState != refreshState;
   }
 }
 
