@@ -56,12 +56,15 @@ abstract class AppPreferencesStorage {
   String readLocaleCode();
   Future<void> writeLocaleCode(String code);
   List<Map<String, dynamic>> readChatHistory(int userId);
-  Future<void> writeChatHistory(int userId, List<Map<String, dynamic>> messages);
+  Future<void> writeChatHistory(
+      int userId, List<Map<String, dynamic>> messages);
   Future<void> clearChatHistory(int userId);
   List<Map<String, dynamic>> readChatThreads(int userId);
   Future<void> writeChatThreads(int userId, List<Map<String, dynamic>> threads);
   String? readActiveChatThreadId(int userId);
   Future<void> writeActiveChatThreadId(int userId, String? threadId);
+  Set<String> readAvailableIngredients(int userId);
+  Future<void> writeAvailableIngredients(int userId, Set<String> names);
 }
 
 class SharedPrefsAppPreferencesStorage implements AppPreferencesStorage {
@@ -73,6 +76,8 @@ class SharedPrefsAppPreferencesStorage implements AppPreferencesStorage {
   static String _threadsKey(int userId) => 'nutri_ai_chat_threads_$userId';
   static String _activeThreadKey(int userId) =>
       'nutri_ai_active_chat_thread_$userId';
+  static String _pantryKey(int userId) =>
+      'nutri_ai_available_ingredients_$userId';
 
   final SharedPreferences _prefs;
 
@@ -113,8 +118,9 @@ class SharedPrefsAppPreferencesStorage implements AppPreferencesStorage {
     int userId,
     List<Map<String, dynamic>> messages,
   ) async {
-    final trimmed =
-        messages.length > 60 ? messages.sublist(messages.length - 60) : messages;
+    final trimmed = messages.length > 60
+        ? messages.sublist(messages.length - 60)
+        : messages;
     await _prefs.setString(_chatKey(userId), jsonEncode(trimmed));
   }
 
@@ -159,6 +165,28 @@ class SharedPrefsAppPreferencesStorage implements AppPreferencesStorage {
     } else {
       await _prefs.setString(_activeThreadKey(userId), threadId);
     }
+  }
+
+  @override
+  Set<String> readAvailableIngredients(int userId) {
+    final raw = _prefs.getString(_pantryKey(userId));
+    if (raw == null || raw.isEmpty) return <String>{};
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is! List) return <String>{};
+      return decoded.map((e) => e.toString()).toSet();
+    } catch (_) {
+      return <String>{};
+    }
+  }
+
+  @override
+  Future<void> writeAvailableIngredients(
+    int userId,
+    Set<String> names,
+  ) async {
+    final sorted = names.toList()..sort();
+    await _prefs.setString(_pantryKey(userId), jsonEncode(sorted));
   }
 }
 
@@ -220,5 +248,19 @@ class InMemoryAppPreferencesStorage implements AppPreferencesStorage {
   @override
   Future<void> writeActiveChatThreadId(int userId, String? threadId) async {
     _activeThreads[userId] = threadId;
+  }
+
+  final Map<int, Set<String>> _availableIngredients = {};
+
+  @override
+  Set<String> readAvailableIngredients(int userId) =>
+      Set<String>.from(_availableIngredients[userId] ?? const {});
+
+  @override
+  Future<void> writeAvailableIngredients(
+    int userId,
+    Set<String> names,
+  ) async {
+    _availableIngredients[userId] = Set<String>.from(names);
   }
 }

@@ -20,6 +20,7 @@ class NutriPullToRefresh extends StatefulWidget {
     double pullOffset,
     double heroOpacity,
     bool refreshing,
+    double pullProgress,
   ) builder;
   final double triggerDistance;
 
@@ -97,14 +98,20 @@ class _NutriPullToRefreshState extends State<NutriPullToRefresh> {
   @override
   Widget build(BuildContext context) {
     final progress = (_pull / widget.triggerDistance).clamp(0.0, 1.0);
-    final heroOpacity = _refreshing
-        ? 0.58
-        : (1.0 - (progress * 0.52)).clamp(0.45, 1.0);
+    final heroOpacity =
+        _refreshing ? 0.58 : (1.0 - (progress * 0.52)).clamp(0.45, 1.0);
     final pullOffset = _refreshing ? 10.0 : (_pull * 0.30).clamp(0.0, 26.0);
+    final pullProgress = _refreshing ? 1.0 : progress;
 
     return NotificationListener<ScrollNotification>(
       onNotification: _onScrollNotification,
-      child: widget.builder(context, pullOffset, heroOpacity, _refreshing),
+      child: widget.builder(
+        context,
+        pullOffset,
+        heroOpacity,
+        _refreshing,
+        pullProgress,
+      ),
     );
   }
 }

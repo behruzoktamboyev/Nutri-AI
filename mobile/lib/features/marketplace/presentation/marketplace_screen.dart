@@ -117,8 +117,7 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
         _kitchens = results[0] as List<PartnerKitchen>;
         _items = results[1] as List<MenuItem>;
         _targetKcal = targetKcal;
-        _remainingKcal =
-            math.max(0.0, targetKcal - diary.consumedKcal);
+        _remainingKcal = math.max(0.0, targetKcal - diary.consumedKcal);
         _remainingProtein =
             math.max(0.0, targetProtein - diary.consumedProtein);
         _budgetLevel = profile?.budgetLevel ?? 'standard';
@@ -180,11 +179,9 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
 
   double _fitScore(MenuItem item) {
     final kcalDelta =
-        (item.kcal - _effectiveRemainingKcal).abs() /
-            _effectiveRemainingKcal;
-    final proteinDelta =
-        (item.proteinG - _effectiveRemainingProtein).abs() /
-            _effectiveRemainingProtein;
+        (item.kcal - _effectiveRemainingKcal).abs() / _effectiveRemainingKcal;
+    final proteinDelta = (item.proteinG - _effectiveRemainingProtein).abs() /
+        _effectiveRemainingProtein;
     return kcalDelta + proteinDelta;
   }
 
@@ -196,8 +193,7 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
     final query = _searchController.text.trim().toLowerCase();
     final kitchens = _kitchenById;
     final list = _items.where((item) {
-      if (_filters.kitchenId != null &&
-          item.kitchenId != _filters.kitchenId) {
+      if (_filters.kitchenId != null && item.kitchenId != _filters.kitchenId) {
         return false;
       }
       if (query.isNotEmpty) {
@@ -252,8 +248,8 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
       builder: (sheetContext) {
         return StatefulBuilder(
           builder: (sheetContext, setSheetState) {
-            final update = (_MarketFilters next) =>
-                setSheetState(() => draft = next);
+            final update =
+                (_MarketFilters next) => setSheetState(() => draft = next);
             return Padding(
               padding: EdgeInsets.fromLTRB(
                 20,
@@ -285,7 +281,8 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
                     ),
                     DropdownButtonFormField<int>(
                       value: draft.kitchenId ?? 0,
-                      decoration: InputDecoration(labelText: l10n.chooseKitchen),
+                      decoration:
+                          InputDecoration(labelText: l10n.chooseKitchen),
                       items: [
                         DropdownMenuItem(
                           value: 0,
@@ -576,7 +573,8 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
     final kitchens = _kitchenById;
     return NutriPullToRefresh(
       onRefresh: _load,
-      builder: (context, pullOffset, heroOpacity, _) => ListView(
+      builder: (context, pullOffset, heroOpacity, refreshing, pullProgress) =>
+          ListView(
         physics: const AlwaysScrollableScrollPhysics(
           parent: BouncingScrollPhysics(),
         ),
@@ -698,8 +696,7 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
                     child: InkWell(
                       onTap: () {
                         setState(() {
-                          final nextId =
-                              selected ? null : kitchen.id;
+                          final nextId = selected ? null : kitchen.id;
                           _filters = _MarketFilters(
                             kitchenId: nextId,
                             fitToday: _filters.fitToday,
@@ -910,7 +907,9 @@ class _MenuItemCard extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: text.labelSmall,
                       ),
-                      if (fitsToday || fitsBudget || item.remainingStock > 0) ...[
+                      if (fitsToday ||
+                          fitsBudget ||
+                          item.remainingStock > 0) ...[
                         const SizedBox(height: 5),
                         Wrap(
                           spacing: 4,
@@ -1086,8 +1085,7 @@ class _MenuItemDetailSheetState extends State<_MenuItemDetailSheet> {
                 ),
                 IconButton.filledTonal(
                   tooltip: l10n.remove,
-                  onPressed:
-                      _qty > 1 ? () => setState(() => _qty--) : null,
+                  onPressed: _qty > 1 ? () => setState(() => _qty--) : null,
                   icon: const Icon(Icons.remove_rounded),
                 ),
                 SizedBox(
@@ -1100,9 +1098,8 @@ class _MenuItemDetailSheetState extends State<_MenuItemDetailSheet> {
                 ),
                 IconButton.filledTonal(
                   tooltip: l10n.add,
-                  onPressed: _qty < maxQty
-                      ? () => setState(() => _qty++)
-                      : null,
+                  onPressed:
+                      _qty < maxQty ? () => setState(() => _qty++) : null,
                   icon: const Icon(Icons.add_rounded),
                 ),
               ],

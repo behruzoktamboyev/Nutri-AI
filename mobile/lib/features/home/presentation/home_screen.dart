@@ -9,6 +9,8 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/error_text.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/utils/labels.dart';
+import '../../../core/widgets/kinetic_cylinder_number.dart';
+import '../../../core/widgets/nutri_progress_ring.dart';
 import '../../../core/widgets/nutri_pull_to_refresh.dart';
 import '../../../core/widgets/nutri_widgets.dart';
 import '../../diet_tables/domain/diet_table_catalog.dart';
@@ -196,7 +198,14 @@ class _HomeScreenState extends State<HomeScreen> {
                   )
                 : NutriPullToRefresh(
                     onRefresh: () => _load(showLoading: false),
-                    builder: (context, pullOffset, heroOpacity, _) => ListView(
+                    builder: (
+                      context,
+                      pullOffset,
+                      heroOpacity,
+                      refreshing,
+                      pullProgress,
+                    ) =>
+                        ListView(
                       physics: const AlwaysScrollableScrollPhysics(
                         parent: BouncingScrollPhysics(),
                       ),
@@ -204,7 +213,9 @@ class _HomeScreenState extends State<HomeScreen> {
                       children: [
                         PullFadeHeader(
                           pullOffset: pullOffset,
-                          opacity: heroOpacity,
+                          opacity: refreshing || pullProgress > 0
+                              ? math.max(heroOpacity, 0.9)
+                              : heroOpacity,
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
@@ -240,6 +251,8 @@ class _HomeScreenState extends State<HomeScreen> {
                                       remainingKcal: remainingKcal.toDouble(),
                                       targetKcal: targetKcal.toDouble(),
                                       dietTableLabel: recommendedTable.code,
+                                      pullProgress: pullProgress,
+                                      refreshing: refreshing,
                                       onViewStatistics: widget.onOpenDiary,
                                     ),
                                     Divider(
@@ -256,8 +269,9 @@ class _HomeScreenState extends State<HomeScreen> {
                                             (profile?.effectiveProteinG ?? 120)
                                                 .toDouble(),
                                         consumedFat: _diary?.consumedFat ?? 0,
-                                        targetFat: (profile?.effectiveFatG ?? 70)
-                                            .toDouble(),
+                                        targetFat:
+                                            (profile?.effectiveFatG ?? 70)
+                                                .toDouble(),
                                         consumedCarbs:
                                             _diary?.consumedCarbs ?? 0,
                                         targetCarbs:
@@ -435,6 +449,8 @@ class _HeroCard extends StatelessWidget {
     required this.remainingKcal,
     required this.targetKcal,
     required this.dietTableLabel,
+    required this.pullProgress,
+    required this.refreshing,
     required this.onViewStatistics,
   });
 
@@ -442,6 +458,8 @@ class _HeroCard extends StatelessWidget {
   final double remainingKcal;
   final double targetKcal;
   final String dietTableLabel;
+  final double pullProgress;
+  final bool refreshing;
   final VoidCallback onViewStatistics;
 
   @override
@@ -531,9 +549,21 @@ class _HeroCard extends StatelessWidget {
                 child: Stack(
                   alignment: Alignment.center,
                   children: [
-                    CustomPaint(
-                      size: const Size(142, 142),
-                      painter: _CalorieRingPainter(progress: progress),
+                    NutriProgressRing(
+                      progress: progress,
+                      size: 142,
+                      strokeWidth: 9.5,
+                      color: Colors.white,
+                      trackColor: Colors.white.withValues(alpha: 0.14),
+                      active: refreshing || pullProgress > 0,
+                      gradientColors: const [
+                        Color(0xFF42A87C),
+                        AppPalette.accent,
+                        Color(0xFFA8F0CB),
+                      ],
+                      activityColor: const Color(0xFFA8F0CB),
+                      showDial: true,
+                      showEndDot: true,
                     ),
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -542,8 +572,10 @@ class _HeroCard extends StatelessWidget {
                         children: [
                           FittedBox(
                             fit: BoxFit.scaleDown,
-                            child: Text(
-                              formatInt(remainingKcal),
+                            child: KineticCylinderNumber(
+                              text: formatInt(remainingKcal),
+                              pullProgress: pullProgress,
+                              refreshing: refreshing,
                               style: const TextStyle(
                                 fontSize: 33,
                                 fontWeight: FontWeight.w800,
@@ -624,112 +656,6 @@ class _HeroCard extends StatelessWidget {
         ],
       ),
     );
-  }
-}
-
-class _CalorieRingPainter extends CustomPainter {
-  const _CalorieRingPainter({required this.progress});
-
-  final double progress;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final center = Offset(size.width / 2, size.height / 2);
-    final stroke = 9.5;
-    final radius = (size.shortestSide - stroke - 10) / 2;
-    final rect = Rect.fromCircle(center: center, radius: radius);
-
-    // Subtle outer halo
-    canvas.drawCircle(
-      center,
-      radius + 7,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1
-        ..color = Colors.white.withValues(alpha: 0.08),
-    );
-
-    // Delicate inner frosted disc
-    canvas.drawCircle(
-      center,
-      radius - 9,
-      Paint()
-        ..style = PaintingStyle.fill
-        ..color = Colors.white.withValues(alpha: 0.05),
-    );
-
-    // Track ticks for precision dial look
-    final tickPaint = Paint()
-      ..strokeWidth = 1.2
-      ..strokeCap = StrokeCap.round;
-    const tickCount = 36;
-    for (var i = 0; i < tickCount; i++) {
-      final angle = -math.pi / 2 + (2 * math.pi * i / tickCount);
-      final isMajor = i % 9 == 0;
-      tickPaint.color = Colors.white.withValues(alpha: isMajor ? 0.28 : 0.10);
-      final outer = radius + 6.5;
-      final inner = radius + (isMajor ? 2.5 : 4.5);
-      canvas.drawLine(
-        Offset(center.dx + outer * math.cos(angle),
-            center.dy + outer * math.sin(angle)),
-        Offset(center.dx + inner * math.cos(angle),
-            center.dy + inner * math.sin(angle)),
-        tickPaint,
-      );
-    }
-
-    // Background track
-    canvas.drawCircle(
-      center,
-      radius,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = stroke
-        ..color = Colors.white.withValues(alpha: 0.14),
-    );
-
-    final clamped = progress.clamp(0.0, 1.0);
-    if (clamped > 0) {
-      final sweep = 2 * math.pi * clamped;
-      final gradient = SweepGradient(
-        startAngle: 0,
-        endAngle: sweep.clamp(0.2, 2 * math.pi),
-        colors: const [
-          Color(0xFF42A87C),
-          AppPalette.accent,
-          Color(0xFFA8F0CB),
-        ],
-        transform: const GradientRotation(-math.pi / 2),
-      );
-      canvas.drawArc(
-        rect,
-        -math.pi / 2,
-        sweep,
-        false,
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = stroke
-          ..strokeCap = StrokeCap.round
-          ..shader = gradient.createShader(rect),
-      );
-
-      // End cap indicator dot
-      final endAngle = -math.pi / 2 + sweep;
-      final dotCenter = Offset(
-        center.dx + radius * math.cos(endAngle),
-        center.dy + radius * math.sin(endAngle),
-      );
-      canvas.drawCircle(
-        dotCenter,
-        stroke * 0.34,
-        Paint()..color = Colors.white,
-      );
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _CalorieRingPainter oldDelegate) {
-    return oldDelegate.progress != progress;
   }
 }
 
@@ -961,7 +887,8 @@ class _AddMealButton extends StatelessWidget {
           child: Row(
             children: [
               const SizedBox(width: 16),
-              Icon(Icons.add_rounded, size: 20, color: context.colors.onPrimary),
+              Icon(Icons.add_rounded,
+                  size: 20, color: context.colors.onPrimary),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(

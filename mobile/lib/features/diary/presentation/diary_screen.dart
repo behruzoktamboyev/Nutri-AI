@@ -7,6 +7,8 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/error_text.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/utils/formatters.dart';
+import '../../../core/widgets/kinetic_cylinder_number.dart';
+import '../../../core/widgets/nutri_progress_ring.dart';
 import '../../../core/widgets/nutri_pull_to_refresh.dart';
 import '../../../core/widgets/nutri_widgets.dart';
 import '../../diet_tables/models/kundalik_models.dart';
@@ -235,7 +237,8 @@ class _DiaryScreenState extends State<DiaryScreen> {
                             keyboardType: const TextInputType.numberWithOptions(
                               decimal: true,
                             ),
-                            decoration: InputDecoration(labelText: l10n.entryFat),
+                            decoration:
+                                InputDecoration(labelText: l10n.entryFat),
                           ),
                         ),
                         const SizedBox(width: 8),
@@ -261,7 +264,8 @@ class _DiaryScreenState extends State<DiaryScreen> {
                 ),
                 FilledButton(
                   onPressed: () {
-                    final weight = double.tryParse(weightController.text.trim());
+                    final weight =
+                        double.tryParse(weightController.text.trim());
                     final kcal = double.tryParse(kcalController.text.trim());
                     if (nameController.text.trim().isEmpty ||
                         weight == null ||
@@ -379,7 +383,9 @@ class _DiaryScreenState extends State<DiaryScreen> {
                 ? AppErrorView(message: _error!, onRetry: _load)
                 : NutriPullToRefresh(
                     onRefresh: _load,
-                    builder: (context, pullOffset, heroOpacity, _) => ListView(
+                    builder: (context, pullOffset, heroOpacity, refreshing,
+                            pullProgress) =>
+                        ListView(
                       physics: const AlwaysScrollableScrollPhysics(
                         parent: BouncingScrollPhysics(),
                       ),
@@ -387,7 +393,10 @@ class _DiaryScreenState extends State<DiaryScreen> {
                       children: [
                         PullFadeHeader(
                           pullOffset: pullOffset,
-                          opacity: heroOpacity,
+                          opacity: (refreshing || pullProgress > 0) &&
+                                  heroOpacity < 0.9
+                              ? 0.9
+                              : heroOpacity,
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
@@ -404,6 +413,8 @@ class _DiaryScreenState extends State<DiaryScreen> {
                                 context,
                                 diary,
                                 targetKcal,
+                                refreshing: refreshing,
+                                pullProgress: pullProgress,
                               ),
                               const SizedBox(height: 8),
                               _buildMacrosCard(
@@ -417,63 +428,63 @@ class _DiaryScreenState extends State<DiaryScreen> {
                           ),
                         ),
                         const SizedBox(height: 12),
-                      if (_kundalik != null) ...[
-                        KundalikGuidancePanel(
-                          data: _kundalik!,
-                          diary: diary,
-                          activeOrders: _ordersForDate,
-                          onLogSuggested: _logSuggested,
-                          onEditEntry: _editEntry,
-                          onDeleteEntry: _deleteEntry,
-                          onAddToSlot: _quickAdd,
-                        ),
-                      ] else if (_onboardingIncomplete) ...[
-                        Card(
-                          color: context.nutri.warningContainer,
-                          child: Padding(
-                            padding: const EdgeInsets.all(12),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  l10n.kundalikIncomplete,
-                                  style: text.titleSmall,
-                                ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  _kundalikError ?? l10n.inviteRequired,
-                                  style: text.bodySmall,
-                                ),
-                              ],
-                            ),
+                        if (_kundalik != null) ...[
+                          KundalikGuidancePanel(
+                            data: _kundalik!,
+                            diary: diary,
+                            activeOrders: _ordersForDate,
+                            onLogSuggested: _logSuggested,
+                            onEditEntry: _editEntry,
+                            onDeleteEntry: _deleteEntry,
+                            onAddToSlot: _quickAdd,
                           ),
-                        ),
-                        const SizedBox(height: 12),
-                      ] else if (_kundalikError != null) ...[
-                        Card(
-                          child: Padding(
-                            padding: const EdgeInsets.all(12),
-                            child: Row(
-                              children: [
-                                Expanded(
-                                  child: Text(
-                                    _kundalikError!,
+                        ] else if (_onboardingIncomplete) ...[
+                          Card(
+                            color: context.nutri.warningContainer,
+                            child: Padding(
+                              padding: const EdgeInsets.all(12),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    l10n.kundalikIncomplete,
+                                    style: text.titleSmall,
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    _kundalikError ?? l10n.inviteRequired,
                                     style: text.bodySmall,
                                   ),
-                                ),
-                                TextButton(
-                                  onPressed: _load,
-                                  child: Text(l10n.retry),
-                                ),
-                              ],
+                                ],
+                              ),
                             ),
                           ),
-                        ),
-                        const SizedBox(height: 12),
+                          const SizedBox(height: 12),
+                        ] else if (_kundalikError != null) ...[
+                          Card(
+                            child: Padding(
+                              padding: const EdgeInsets.all(12),
+                              child: Row(
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      _kundalikError!,
+                                      style: text.bodySmall,
+                                    ),
+                                  ),
+                                  TextButton(
+                                    onPressed: _load,
+                                    child: Text(l10n.retry),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                        ],
                       ],
-                    ],
+                    ),
                   ),
-                ),
       ),
       bottomNavigationBar: SafeArea(
         child: Padding(
@@ -491,8 +502,10 @@ class _DiaryScreenState extends State<DiaryScreen> {
   Widget _buildGoalCard(
     BuildContext context,
     DailyDiary diary,
-    double targetKcal,
-  ) {
+    double targetKcal, {
+    required bool refreshing,
+    required double pullProgress,
+  }) {
     final l10n = context.l10n;
     final consumed = diary.consumedKcal;
     final remaining = targetKcal - consumed;
@@ -506,14 +519,15 @@ class _DiaryScreenState extends State<DiaryScreen> {
             progress: kcalProgress,
             size: 108,
             strokeWidth: 9,
-            color: remaining >= 0
-                ? context.colors.primary
-                : context.nutri.warning,
+            color:
+                remaining >= 0 ? context.colors.primary : context.nutri.warning,
             centerTop: formatInt(consumed),
             centerBottom: '/ ${formatInt(targetKcal)} kcal',
             label: remaining >= 0
                 ? l10n.remainingShort(formatInt(remaining))
                 : l10n.overKcal(formatInt(remaining.abs())),
+            pullProgress: pullProgress,
+            refreshing: refreshing,
           ),
         ),
       ),
@@ -567,6 +581,8 @@ class _RingStat extends StatelessWidget {
     required this.centerBottom,
     required this.label,
     this.strokeWidth = 7,
+    this.pullProgress = 0,
+    this.refreshing = false,
   });
 
   final double progress;
@@ -576,56 +592,56 @@ class _RingStat extends StatelessWidget {
   final String centerBottom;
   final String label;
   final double strokeWidth;
+  final double pullProgress;
+  final bool refreshing;
 
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
+    final valueStyle = (text.titleLarge ?? const TextStyle()).copyWith(
+      fontSize: size >= 100 ? 26 : 14,
+      fontWeight: FontWeight.w800,
+      height: 1,
+      color: context.colors.onSurface,
+    );
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         SizedBox(
           width: size,
           height: size,
-          child: Stack(
-            alignment: Alignment.center,
-            children: [
-              SizedBox.expand(
-                child: CircularProgressIndicator(
-                  value: 1,
-                  strokeWidth: strokeWidth,
-                  color: context.colors.surfaceContainerHighest,
-                ),
-              ),
-              SizedBox.expand(
-                child: CircularProgressIndicator(
-                  value: progress.clamp(0.0, 1.0),
-                  strokeWidth: strokeWidth,
-                  strokeCap: StrokeCap.round,
-                  color: color,
-                  backgroundColor: Colors.transparent,
-                ),
-              ),
-              Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    centerTop,
-                    style: text.titleLarge?.copyWith(
-                      fontSize: size >= 100 ? 26 : 14,
-                      fontWeight: FontWeight.w800,
-                      height: 1,
+          child: NutriProgressRing(
+            progress: progress,
+            size: size,
+            strokeWidth: strokeWidth,
+            color: color,
+            trackColor: context.colors.surfaceContainerHighest,
+            activityColor: color,
+            active: refreshing || pullProgress > 0,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                ConstrainedBox(
+                  constraints: BoxConstraints(maxWidth: size * 0.72),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: KineticCylinderNumber(
+                      text: centerTop,
+                      style: valueStyle,
+                      pullProgress: pullProgress,
+                      refreshing: refreshing,
                     ),
                   ),
-                  const SizedBox(height: 2),
-                  Text(
-                    centerBottom,
-                    style: text.labelSmall?.copyWith(
-                      fontSize: size >= 100 ? 11 : 9,
-                    ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  centerBottom,
+                  style: text.labelSmall?.copyWith(
+                    fontSize: size >= 100 ? 11 : 9,
                   ),
-                ],
-              ),
-            ],
+                ),
+              ],
+            ),
           ),
         ),
         const SizedBox(height: 5),
@@ -700,7 +716,8 @@ class _MacroRingStat extends StatelessWidget {
             label,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: text.labelSmall?.copyWith(fontSize: 10, fontWeight: FontWeight.w600),
+            style: text.labelSmall
+                ?.copyWith(fontSize: 10, fontWeight: FontWeight.w600),
           ),
           Text(
             '${formatInt(value)}/${formatInt(target)} g',

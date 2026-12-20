@@ -67,13 +67,11 @@ class _PlanScreenState extends State<PlanScreen> {
     final l10n = context.l10n;
     setState(() => _busy = true);
     try {
-      final plan = await AppScope.read(context)
-          .dependencies
-          .planRepository
-          .generatePlan(
-            daysCount: session.isPremium ? 7 : 1,
-            targetKcalPerDay: profile?.effectiveTargetKcal ?? 2000,
-          );
+      final plan =
+          await AppScope.read(context).dependencies.planRepository.generatePlan(
+                daysCount: session.isPremium ? 7 : 1,
+                targetKcalPerDay: profile?.effectiveTargetKcal ?? 2000,
+              );
       if (!mounted) return;
       setState(() {
         _plan = plan;
@@ -235,11 +233,12 @@ class _PlanScreenState extends State<PlanScreen> {
     final currentDayLocked = !premium && selectedIndex > 0;
     return NutriPullToRefresh(
       onRefresh: _load,
-      builder: (context, pullOffset, heroOpacity, _) => ListView(
+      builder: (context, pullOffset, heroOpacity, refreshing, pullProgress) =>
+          ListView(
         physics: const AlwaysScrollableScrollPhysics(
           parent: BouncingScrollPhysics(),
         ),
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 32),
         children: [
           PullFadeHeader(
             pullOffset: pullOffset,
@@ -322,8 +321,8 @@ class _PlanScreenState extends State<PlanScreen> {
                           Text(l10n.planLocked, style: text.bodySmall),
                           const SizedBox(height: 8),
                           FilledButton.tonal(
-                            onPressed: () =>
-                                showPaywallSheet(context, reason: l10n.planLocked),
+                            onPressed: () => showPaywallSheet(context,
+                                reason: l10n.planLocked),
                             child: Text(l10n.planPremiumCta),
                           ),
                         ],
@@ -364,9 +363,10 @@ class _PlanScreenState extends State<PlanScreen> {
             )
           else ...[
             _DaySummaryCard(day: day, targetKcal: plan.targetKcalPerDay),
-            const SizedBox(height: 10),
+            const SizedBox(height: 14),
             ...MealSlot.values.expand((slot) {
-              final items = day.items.where((item) => item.slot == slot).toList();
+              final items =
+                  day.items.where((item) => item.slot == slot).toList();
               if (items.isEmpty) return const <Widget>[];
               return [
                 _MealSlotBlock(
@@ -375,10 +375,10 @@ class _PlanScreenState extends State<PlanScreen> {
                   busy: _busy,
                   onSwap: _swapItem,
                 ),
-                const SizedBox(height: 10),
+                const SizedBox(height: 14),
               ];
             }),
-            const SizedBox(height: 2),
+            const SizedBox(height: 4),
             Row(
               children: [
                 Expanded(
@@ -422,7 +422,7 @@ class _DaySummaryCard extends StatelessWidget {
     return Card(
       color: context.colors.primaryContainer,
       child: Padding(
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.all(16),
         child: Row(
           children: [
             Expanded(
@@ -431,14 +431,21 @@ class _DaySummaryCard extends StatelessWidget {
                 children: [
                   Text(
                     l10n.dayTotal(formatInt(actual), formatInt(targetKcal)),
-                    style: text.titleSmall,
+                    style: text.titleSmall?.copyWith(
+                      fontSize: 14.5,
+                      fontWeight: FontWeight.w700,
+                      height: 1.25,
+                    ),
                   ),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: 6),
                   Text(
                     'O ${formatGrams(day.totalProtein)} · '
                     'Y ${formatGrams(day.totalFat)} · '
                     'U ${formatGrams(day.totalCarbs)}',
-                    style: text.labelSmall,
+                    style: text.labelSmall?.copyWith(
+                      fontSize: 11.5,
+                      height: 1.35,
+                    ),
                   ),
                 ],
               ),
@@ -490,29 +497,48 @@ class _MealSlotBlock extends StatelessWidget {
     final text = Theme.of(context).textTheme;
     final accent = _tint(context);
     return ClipRRect(
-      borderRadius: BorderRadius.circular(18),
+      borderRadius: BorderRadius.circular(20),
       child: Card(
         margin: EdgeInsets.zero,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+          side: BorderSide(
+            color: context.colors.outline.withValues(alpha: 0.5),
+            width: 0.8,
+          ),
+        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
               color: accent,
               child: Row(
                 children: [
-                  Icon(_icon, size: 18, color: context.colors.primary),
-                  const SizedBox(width: 8),
+                  Icon(_icon, size: 21, color: context.colors.primary),
+                  const SizedBox(width: 10),
                   Expanded(
                     child: Text(
                       mealSlotLabel(l10n, slot),
-                      style: text.titleSmall,
+                      style: text.titleSmall?.copyWith(
+                        fontSize: 14.5,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                   ),
-                  Text(
-                    '${items.length}',
-                    style: text.labelMedium?.copyWith(
-                      color: context.nutri.muted,
+                  Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+                    decoration: BoxDecoration(
+                      color: context.colors.surface.withValues(alpha: 0.6),
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Text(
+                      '${items.length}',
+                      style: text.labelMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
+                        color: context.nutri.muted,
+                      ),
                     ),
                   ),
                 ],
@@ -654,17 +680,17 @@ class _PlanItemRow extends StatelessWidget {
     return InkWell(
       onTap: () => _showManual(context),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(12, 9, 6, 9),
+        padding: const EdgeInsets.fromLTRB(14, 12, 8, 12),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
             MealThumbnail(
               label: item.nameUz,
-              width: 52,
-              height: 52,
-              radius: 12,
+              width: 60,
+              height: 60,
+              radius: 14,
             ),
-            const SizedBox(width: 10),
+            const SizedBox(width: 12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -673,9 +699,13 @@ class _PlanItemRow extends StatelessWidget {
                     item.nameUz,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: text.titleSmall,
+                    style: text.titleSmall?.copyWith(
+                      fontSize: 14.5,
+                      fontWeight: FontWeight.w700,
+                      height: 1.2,
+                    ),
                   ),
-                  const SizedBox(height: 3),
+                  const SizedBox(height: 4),
                   Text(
                     '${formatGrams(item.weightG)} · ${formatKcal(item.kcal)} · '
                     '${l10n.protein} ${formatGrams(item.proteinG)} · '
@@ -683,20 +713,23 @@ class _PlanItemRow extends StatelessWidget {
                     '${l10n.carbs} ${formatGrams(item.carbsG)}',
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: text.labelSmall,
+                    style: text.labelSmall?.copyWith(
+                      fontSize: 11.5,
+                      height: 1.35,
+                    ),
                   ),
                 ],
               ),
             ),
             SizedBox(
-              width: 34,
-              height: 34,
+              width: 40,
+              height: 40,
               child: IconButton(
                 tooltip: l10n.swap,
                 padding: EdgeInsets.zero,
                 visualDensity: VisualDensity.compact,
                 onPressed: busy ? null : onSwap,
-                icon: const Icon(Icons.swap_horiz_rounded, size: 19),
+                icon: const Icon(Icons.swap_horiz_rounded, size: 21),
               ),
             ),
           ],
@@ -747,14 +780,12 @@ class _SwapSheetState extends State<_SwapSheet> {
       _error = null;
     });
     try {
-      final updated = await AppScope.read(context)
-          .dependencies
-          .planRepository
-          .swapItemTo(
-            plan: widget.plan,
-            itemId: widget.item.id,
-            template: template,
-          );
+      final updated =
+          await AppScope.read(context).dependencies.planRepository.swapItemTo(
+                plan: widget.plan,
+                itemId: widget.item.id,
+                template: template,
+              );
       if (!mounted) return;
       Navigator.of(context).pop(updated);
     } catch (error) {
@@ -1011,7 +1042,8 @@ class _PlanGeneratorSheetState extends State<_PlanGeneratorSheet> {
                 ),
               ],
               selected: {_budget},
-              onSelectionChanged: (value) => setState(() => _budget = value.first),
+              onSelectionChanged: (value) =>
+                  setState(() => _budget = value.first),
             ),
             const SizedBox(height: 8),
             Text(
