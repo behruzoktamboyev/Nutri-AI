@@ -196,76 +196,68 @@ class _HomeScreenState extends State<HomeScreen> {
                   )
                 : NutriPullToRefresh(
                     onRefresh: () => _load(showLoading: false),
-                    builder: (context, pullOffset, heroOpacity, _) => ListView(
+                    builder: (context, refreshState) => ListView(
                       physics: const AlwaysScrollableScrollPhysics(
                         parent: BouncingScrollPhysics(),
                       ),
                       padding: const EdgeInsets.fromLTRB(16, 12, 16, 36),
                       children: [
-                        PullFadeHeader(
-                          pullOffset: pullOffset,
-                          opacity: heroOpacity,
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              _Header(
-                                now: selectedDate,
-                                isToday: _daysAgo == 0,
-                                displayName: session.user?.displayName ?? '',
-                                onOpenProfile: widget.onOpenProfile,
+                        _Header(
+                          now: selectedDate,
+                          isToday: _daysAgo == 0,
+                          displayName: session.user?.displayName ?? '',
+                          onOpenProfile: widget.onOpenProfile,
+                        ),
+                        const SizedBox(height: 12),
+                        Container(
+                          decoration: BoxDecoration(
+                            color: context.colors.surface,
+                            borderRadius: BorderRadius.circular(24),
+                            border: Border.all(
+                              color: context.colors.outline
+                                  .withValues(alpha: 0.55),
+                            ),
+                            boxShadow: [
+                              BoxShadow(
+                                color: context.colors.shadow
+                                    .withValues(alpha: 0.06),
+                                blurRadius: 16,
+                                offset: const Offset(0, 6),
                               ),
-                              const SizedBox(height: 12),
-                              Container(
-                                decoration: BoxDecoration(
-                                  color: context.colors.surface,
-                                  borderRadius: BorderRadius.circular(24),
-                                  border: Border.all(
-                                    color: context.colors.outline
-                                        .withValues(alpha: 0.55),
-                                  ),
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color: context.colors.shadow
-                                          .withValues(alpha: 0.06),
-                                      blurRadius: 16,
-                                      offset: const Offset(0, 6),
-                                    ),
-                                  ],
-                                ),
-                                clipBehavior: Clip.antiAlias,
-                                child: Column(
-                                  children: [
-                                    _HeroCard(
-                                      consumedKcal: consumedKcal.toDouble(),
-                                      remainingKcal: remainingKcal.toDouble(),
-                                      targetKcal: targetKcal.toDouble(),
-                                      dietTableLabel: recommendedTable.code,
-                                      onViewStatistics: widget.onOpenDiary,
-                                    ),
-                                    Divider(
-                                      height: 1,
-                                      color: context.colors.outline
-                                          .withValues(alpha: 0.45),
-                                    ),
-                                    SizedBox(
-                                      height: 74,
-                                      child: _MacroBreakdownCard(
-                                        consumedProtein:
-                                            _diary?.consumedProtein ?? 0,
-                                        targetProtein:
-                                            (profile?.effectiveProteinG ?? 120)
-                                                .toDouble(),
-                                        consumedFat: _diary?.consumedFat ?? 0,
-                                        targetFat: (profile?.effectiveFatG ?? 70)
-                                            .toDouble(),
-                                        consumedCarbs:
-                                            _diary?.consumedCarbs ?? 0,
-                                        targetCarbs:
-                                            (profile?.effectiveCarbsG ?? 250)
-                                                .toDouble(),
-                                      ),
-                                    ),
-                                  ],
+                            ],
+                          ),
+                          clipBehavior: Clip.antiAlias,
+                          child: Column(
+                            children: [
+                              _HeroCard(
+                                consumedKcal: consumedKcal.toDouble(),
+                                remainingKcal: remainingKcal.toDouble(),
+                                targetKcal: targetKcal.toDouble(),
+                                dietTableLabel: recommendedTable.code,
+                                refreshState: refreshState,
+                                onViewStatistics: widget.onOpenDiary,
+                              ),
+                              Divider(
+                                height: 1,
+                                color: context.colors.outline
+                                    .withValues(alpha: 0.45),
+                              ),
+                              SizedBox(
+                                height: 74,
+                                child: _MacroBreakdownCard(
+                                  consumedProtein:
+                                      _diary?.consumedProtein ?? 0,
+                                  targetProtein:
+                                      (profile?.effectiveProteinG ?? 120)
+                                          .toDouble(),
+                                  consumedFat: _diary?.consumedFat ?? 0,
+                                  targetFat: (profile?.effectiveFatG ?? 70)
+                                      .toDouble(),
+                                  consumedCarbs: _diary?.consumedCarbs ?? 0,
+                                  targetCarbs:
+                                      (profile?.effectiveCarbsG ?? 250)
+                                          .toDouble(),
+                                  refreshState: refreshState,
                                 ),
                               ),
                             ],
@@ -435,6 +427,7 @@ class _HeroCard extends StatelessWidget {
     required this.remainingKcal,
     required this.targetKcal,
     required this.dietTableLabel,
+    required this.refreshState,
     required this.onViewStatistics,
   });
 
@@ -442,6 +435,7 @@ class _HeroCard extends StatelessWidget {
   final double remainingKcal;
   final double targetKcal;
   final String dietTableLabel;
+  final PullRefreshState refreshState;
   final VoidCallback onViewStatistics;
 
   @override
@@ -533,51 +527,59 @@ class _HeroCard extends StatelessWidget {
                   children: [
                     CustomPaint(
                       size: const Size(142, 142),
-                      painter: _CalorieRingPainter(progress: progress),
+                      painter: _CalorieRingPainter(
+                        progress: progress,
+                        refreshState: refreshState,
+                      ),
                     ),
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 16),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          FittedBox(
-                            fit: BoxFit.scaleDown,
-                            child: Text(
-                              formatInt(remainingKcal),
-                              style: const TextStyle(
-                                fontSize: 33,
-                                fontWeight: FontWeight.w800,
-                                letterSpacing: -0.8,
-                                color: Colors.white,
-                                height: 1.05,
-                                fontFeatures: [FontFeature.tabularFigures()],
+                      child: PullMetricMotion(
+                        state: refreshState,
+                        maxOffset: 6,
+                        minScale: 0.92,
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                formatInt(remainingKcal),
+                                style: const TextStyle(
+                                  fontSize: 33,
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: -0.8,
+                                  color: Colors.white,
+                                  height: 1.05,
+                                  fontFeatures: [FontFeature.tabularFigures()],
+                                ),
                               ),
                             ),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            l10n.homeKcalLeft,
-                            style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w500,
-                              color: Colors.white.withValues(alpha: 0.85),
-                              height: 1.1,
+                            const SizedBox(height: 2),
+                            Text(
+                              l10n.homeKcalLeft,
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w500,
+                                color: Colors.white.withValues(alpha: 0.85),
+                                height: 1.1,
+                              ),
                             ),
-                          ),
-                          const SizedBox(height: 3),
-                          Text(
-                            '${formatInt(consumedKcal)} / ${formatInt(targetKcal)}',
-                            style: TextStyle(
-                              fontSize: 9.5,
-                              fontWeight: FontWeight.w600,
-                              color: AppPalette.primaryContainer
-                                  .withValues(alpha: 0.82),
-                              fontFeatures: const [
-                                FontFeature.tabularFigures()
-                              ],
+                            const SizedBox(height: 3),
+                            Text(
+                              '${formatInt(consumedKcal)} / ${formatInt(targetKcal)}',
+                              style: TextStyle(
+                                fontSize: 9.5,
+                                fontWeight: FontWeight.w600,
+                                color: AppPalette.primaryContainer
+                                    .withValues(alpha: 0.82),
+                                fontFeatures: const [
+                                  FontFeature.tabularFigures()
+                                ],
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
                   ],
@@ -628,25 +630,46 @@ class _HeroCard extends StatelessWidget {
 }
 
 class _CalorieRingPainter extends CustomPainter {
-  const _CalorieRingPainter({required this.progress});
+  const _CalorieRingPainter({
+    required this.progress,
+    required this.refreshState,
+  });
 
   final double progress;
+  final PullRefreshState refreshState;
 
   @override
   void paint(Canvas canvas, Size size) {
     final center = Offset(size.width / 2, size.height / 2);
-    final stroke = 9.5;
+    const stroke = 9.5;
     final radius = (size.shortestSide - stroke - 10) / 2;
     final rect = Rect.fromCircle(center: center, radius: radius);
 
-    // Subtle outer halo
+    // Subtle outer halo (glows softly during refresh or completion)
+    final haloAlpha = refreshState.justCompleted
+        ? 0.34
+        : refreshState.refreshing
+            ? 0.14 + (0.14 * refreshState.pulseValue)
+            : refreshState.pullProgress > 0
+                ? 0.08 + (0.18 * refreshState.pullProgress)
+                : 0.08;
+    canvas.drawCircle(
+      center,
+      radius + 7,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = refreshState.isActive ? 1.8 : 1.0
+        ..color = AppPalette.accent.withValues(
+          alpha: refreshState.isActive ? haloAlpha : 0.0,
+        ),
+    );
     canvas.drawCircle(
       center,
       radius + 7,
       Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = 1
-        ..color = Colors.white.withValues(alpha: 0.08),
+        ..color = Colors.white.withValues(alpha: haloAlpha),
     );
 
     // Delicate inner frosted disc
@@ -658,15 +681,26 @@ class _CalorieRingPainter extends CustomPainter {
         ..color = Colors.white.withValues(alpha: 0.05),
     );
 
-    // Track ticks for precision dial look
+    // Track ticks for precision dial look (sequentially illuminate on pull)
     final tickPaint = Paint()
       ..strokeWidth = 1.2
       ..strokeCap = StrokeCap.round;
     const tickCount = 36;
     for (var i = 0; i < tickCount; i++) {
-      final angle = -math.pi / 2 + (2 * math.pi * i / tickCount);
+      final frac = i / tickCount;
+      final angle = -math.pi / 2 + (2 * math.pi * frac);
       final isMajor = i % 9 == 0;
-      tickPaint.color = Colors.white.withValues(alpha: isMajor ? 0.28 : 0.10);
+      var tickAlpha = isMajor ? 0.28 : 0.10;
+      if (refreshState.pullProgress > 0 && frac <= refreshState.pullProgress) {
+        tickAlpha = 0.55;
+      } else if (refreshState.refreshing) {
+        final head = refreshState.spinValue;
+        final dist = (head - frac) % 1.0;
+        if (dist >= 0 && dist < 0.28) {
+          tickAlpha = 0.15 + (0.55 * (1.0 - dist / 0.28));
+        }
+      }
+      tickPaint.color = Colors.white.withValues(alpha: tickAlpha);
       final outer = radius + 6.5;
       final inner = radius + (isMajor ? 2.5 : 4.5);
       canvas.drawLine(
@@ -688,16 +722,22 @@ class _CalorieRingPainter extends CustomPainter {
         ..color = Colors.white.withValues(alpha: 0.14),
     );
 
+    final baseAlpha = refreshState.refreshing
+        ? 0.34
+        : refreshState.pullProgress > 0
+            ? (1.0 - 0.55 * refreshState.pullProgress)
+            : 1.0;
+
     final clamped = progress.clamp(0.0, 1.0);
     if (clamped > 0) {
       final sweep = 2 * math.pi * clamped;
       final gradient = SweepGradient(
         startAngle: 0,
         endAngle: sweep.clamp(0.2, 2 * math.pi),
-        colors: const [
-          Color(0xFF42A87C),
-          AppPalette.accent,
-          Color(0xFFA8F0CB),
+        colors: [
+          const Color(0xFF42A87C).withValues(alpha: baseAlpha),
+          AppPalette.accent.withValues(alpha: baseAlpha),
+          const Color(0xFFA8F0CB).withValues(alpha: baseAlpha),
         ],
         transform: const GradientRotation(-math.pi / 2),
       );
@@ -713,23 +753,123 @@ class _CalorieRingPainter extends CustomPainter {
           ..shader = gradient.createShader(rect),
       );
 
-      // End cap indicator dot
-      final endAngle = -math.pi / 2 + sweep;
-      final dotCenter = Offset(
-        center.dx + radius * math.cos(endAngle),
-        center.dy + radius * math.sin(endAngle),
+      // End cap indicator dot when idle
+      if (!refreshState.refreshing && refreshState.pullProgress == 0) {
+        final endAngle = -math.pi / 2 + sweep;
+        final dotCenter = Offset(
+          center.dx + radius * math.cos(endAngle),
+          center.dy + radius * math.sin(endAngle),
+        );
+        canvas.drawCircle(
+          dotCenter,
+          stroke * 0.34,
+          Paint()..color = Colors.white,
+        );
+      }
+    }
+
+    // Pull-charge arc on overscroll pull
+    if (!refreshState.refreshing && refreshState.pullProgress > 0.02) {
+      final pullSweep = 2 * math.pi * refreshState.pullProgress;
+      final pullGradient = SweepGradient(
+        startAngle: 0,
+        endAngle: pullSweep.clamp(0.25, 2 * math.pi),
+        colors: [
+          const Color(0xFF42A87C).withValues(alpha: 0.25),
+          const Color(0xFFA8F0CB),
+          AppPalette.accent,
+          Colors.white,
+        ],
+        transform: const GradientRotation(-math.pi / 2),
       );
+      canvas.drawArc(
+        rect,
+        -math.pi / 2,
+        pullSweep,
+        false,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = stroke + 1.2
+          ..strokeCap = StrokeCap.round
+          ..shader = pullGradient.createShader(rect),
+      );
+      final tipAngle = -math.pi / 2 + pullSweep;
       canvas.drawCircle(
-        dotCenter,
-        stroke * 0.34,
+        Offset(
+          center.dx + radius * math.cos(tipAngle),
+          center.dy + radius * math.sin(tipAngle),
+        ),
+        stroke * 0.38,
         Paint()..color = Colors.white,
+      );
+    }
+
+    // 60fps sweeping luminous orbital comet arc while refreshing
+    if (refreshState.refreshing) {
+      final startAngle = -math.pi / 2 + (refreshState.spinValue * 2 * math.pi);
+      const cometSweep = 2 * math.pi * 0.44;
+      final cometShader = SweepGradient(
+        startAngle: 0,
+        endAngle: cometSweep,
+        colors: [
+          Colors.transparent,
+          const Color(0xFF42A87C).withValues(alpha: 0.7),
+          AppPalette.accent,
+          Colors.white,
+        ],
+        stops: const [0.0, 0.35, 0.78, 1.0],
+        transform: GradientRotation(startAngle),
+      ).createShader(rect);
+
+      // Soft outer glow around the active orbital arc
+      canvas.drawArc(
+        rect,
+        startAngle,
+        cometSweep,
+        false,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = stroke + 5
+          ..strokeCap = StrokeCap.round
+          ..color = const Color(0xFFA8F0CB).withValues(alpha: 0.16),
+      );
+      canvas.drawArc(
+        rect,
+        startAngle,
+        cometSweep,
+        false,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = stroke + 1.2
+          ..strokeCap = StrokeCap.round
+          ..shader = cometShader,
+      );
+
+      final headAngle = startAngle + cometSweep;
+      canvas.drawCircle(
+        Offset(
+          center.dx + radius * math.cos(headAngle),
+          center.dy + radius * math.sin(headAngle),
+        ),
+        stroke * 0.40,
+        Paint()..color = Colors.white,
+      );
+    } else if (refreshState.justCompleted) {
+      canvas.drawCircle(
+        center,
+        radius,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = stroke + 3
+          ..color = const Color(0xFFA8F0CB).withValues(alpha: 0.22),
       );
     }
   }
 
   @override
   bool shouldRepaint(covariant _CalorieRingPainter oldDelegate) {
-    return oldDelegate.progress != progress;
+    return oldDelegate.progress != progress ||
+        oldDelegate.refreshState != refreshState;
   }
 }
 
@@ -741,6 +881,7 @@ class _MacroBreakdownCard extends StatelessWidget {
     required this.targetFat,
     required this.consumedCarbs,
     required this.targetCarbs,
+    required this.refreshState,
   });
 
   final double consumedProtein;
@@ -749,6 +890,7 @@ class _MacroBreakdownCard extends StatelessWidget {
   final double targetFat;
   final double consumedCarbs;
   final double targetCarbs;
+  final PullRefreshState refreshState;
 
   @override
   Widget build(BuildContext context) {
@@ -764,6 +906,7 @@ class _MacroBreakdownCard extends StatelessWidget {
                   ? 0
                   : (consumedProtein / targetProtein).clamp(0.0, 1.0),
               color: context.colors.secondary,
+              refreshState: refreshState,
             ),
           ),
           Expanded(
@@ -773,6 +916,7 @@ class _MacroBreakdownCard extends StatelessWidget {
                   ? 0
                   : (consumedFat / targetFat).clamp(0.0, 1.0),
               color: context.nutri.fat,
+              refreshState: refreshState,
             ),
           ),
           Expanded(
@@ -782,6 +926,7 @@ class _MacroBreakdownCard extends StatelessWidget {
                   ? 0
                   : (consumedCarbs / targetCarbs).clamp(0.0, 1.0),
               color: context.nutri.accent,
+              refreshState: refreshState,
             ),
           ),
         ],
@@ -795,11 +940,13 @@ class _MacroBar extends StatelessWidget {
     required this.label,
     required this.progress,
     required this.color,
+    required this.refreshState,
   });
 
   final String label;
   final double progress;
   final Color color;
+  final PullRefreshState refreshState;
 
   @override
   Widget build(BuildContext context) {
@@ -807,13 +954,19 @@ class _MacroBar extends StatelessWidget {
     return Column(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        Text(
-          '$label $percent%',
-          style: TextStyle(
-            fontSize: 11,
-            fontWeight: FontWeight.w700,
-            color: context.colors.onSurface,
-            height: 1.1,
+        PullMetricMotion(
+          state: refreshState,
+          maxOffset: 2.5,
+          minScale: 0.95,
+          child: Text(
+            '$label $percent%',
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w700,
+              color: context.colors.onSurface,
+              height: 1.1,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
           ),
         ),
         const SizedBox(height: 6),

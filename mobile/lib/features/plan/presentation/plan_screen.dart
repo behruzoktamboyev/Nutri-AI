@@ -235,18 +235,20 @@ class _PlanScreenState extends State<PlanScreen> {
     final currentDayLocked = !premium && selectedIndex > 0;
     return NutriPullToRefresh(
       onRefresh: _load,
-      builder: (context, pullOffset, heroOpacity, _) => ListView(
+      showTopHairline: true,
+      builder: (context, refreshState) => ListView(
         physics: const AlwaysScrollableScrollPhysics(
           parent: BouncingScrollPhysics(),
         ),
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
         children: [
-          PullFadeHeader(
-            pullOffset: pullOffset,
-            opacity: heroOpacity,
-            child: Row(
-              children: [
-                Expanded(
+          Row(
+            children: [
+              Expanded(
+                child: PullMetricMotion(
+                  state: refreshState,
+                  maxOffset: 3,
+                  minScale: 0.97,
                   child: Text(
                     l10n.planRange(
                       formatDayDate(
@@ -264,13 +266,13 @@ class _PlanScreenState extends State<PlanScreen> {
                     ),
                   ),
                 ),
-                TextButton.icon(
-                  onPressed: _busy ? null : _generatePlan,
-                  icon: const Icon(Icons.auto_awesome_rounded, size: 17),
-                  label: Text(l10n.planGeneratorTitle),
-                ),
-              ],
-            ),
+              ),
+              TextButton.icon(
+                onPressed: _busy ? null : _generatePlan,
+                icon: const Icon(Icons.auto_awesome_rounded, size: 17),
+                label: Text(l10n.planGeneratorTitle),
+              ),
+            ],
           ),
           const SizedBox(height: 8),
           SizedBox(

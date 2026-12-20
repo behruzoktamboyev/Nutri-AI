@@ -576,47 +576,39 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
     final kitchens = _kitchenById;
     return NutriPullToRefresh(
       onRefresh: _load,
-      builder: (context, pullOffset, heroOpacity, _) => ListView(
+      showTopHairline: true,
+      builder: (context, _) => ListView(
         physics: const AlwaysScrollableScrollPhysics(
           parent: BouncingScrollPhysics(),
         ),
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
         children: [
-          PullFadeHeader(
-            pullOffset: pullOffset,
-            opacity: heroOpacity,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                TextField(
-                  controller: _searchController,
-                  onChanged: (_) => setState(() {}),
-                  style: text.bodyMedium,
-                  decoration: InputDecoration(
-                    hintText: l10n.marketSearchHint,
-                    isDense: true,
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 10,
+          TextField(
+            controller: _searchController,
+            onChanged: (_) => setState(() {}),
+            style: text.bodyMedium,
+            decoration: InputDecoration(
+              hintText: l10n.marketSearchHint,
+              isDense: true,
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 12,
+                vertical: 10,
+              ),
+              prefixIconConstraints: const BoxConstraints(minWidth: 38),
+              prefixIcon: const Icon(Icons.search_rounded, size: 20),
+              suffixIcon: _searchController.text.isEmpty
+                  ? null
+                  : IconButton(
+                      tooltip: l10n.resetFilters,
+                      onPressed: () {
+                        _searchController.clear();
+                        setState(() {});
+                      },
+                      icon: const Icon(Icons.close_rounded, size: 18),
                     ),
-                    prefixIconConstraints: const BoxConstraints(minWidth: 38),
-                    prefixIcon: const Icon(Icons.search_rounded, size: 20),
-                    suffixIcon: _searchController.text.isEmpty
-                        ? null
-                        : IconButton(
-                            tooltip: l10n.resetFilters,
-                            onPressed: () {
-                              _searchController.clear();
-                              setState(() {});
-                            },
-                            icon: const Icon(Icons.close_rounded, size: 18),
-                          ),
-                  ),
-                ),
-                const SizedBox(height: 8),
-              ],
             ),
           ),
+          const SizedBox(height: 8),
           Row(
             children: [
               Icon(
