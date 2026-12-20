@@ -1,6 +1,7 @@
 """SQLAlchemy ORM models for Nutri AI."""
 
 from app.db.models.auth import InviteCode, OTPChallenge, User, UserSession, WaitlistEntry
+from app.db.models.chat import UserAiMemory
 from app.db.models.diet import (
     DietAssignment,
     DietTable,
@@ -45,7 +46,7 @@ from app.db.models.portals import (
     Consultation,
     DietitianProfile,
 )
-from app.db.models.profile import UserProfile, WaterLog, WeightLog
+from app.db.models.profile import BodyMetricSnapshot, UserProfile, WaterLog, WeightLog
 from app.db.models.subscription import PromoCode, Subscription
 
 __all__ = [
@@ -59,6 +60,8 @@ __all__ = [
     "InviteCode",
     "WaitlistEntry",
     "UserProfile",
+    "BodyMetricSnapshot",
+    "UserAiMemory",
     "WeightLog",
     "WaterLog",
     "Ingredient",

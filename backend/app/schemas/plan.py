@@ -91,6 +91,7 @@ class GroceryListItemOut(BaseModel):
     base_quantity: float
     scaled_quantity: float
     is_checked: bool
+    image_url: str | None = None
 
 
 class MealPlanOut(BaseModel):

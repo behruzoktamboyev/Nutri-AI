@@ -2,6 +2,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.config import Settings, get_settings
+from app.core.media import dish_image_url, ingredient_image_url
 from app.core.security import SubscriptionTier, UserRole, hash_secret_value, verify_secret_value
 from app.core.uzbek import normalize_uzbek_latin
 from app.db.models.auth import InviteCode, User
@@ -454,7 +455,11 @@ def seed_uzbek_catalog_and_demo_users(db: Session, settings: Settings | None = N
     }
     for row in SEED_INGREDIENTS:
         norm = normalize_uzbek_latin(str(row["name_uz"]))
+        img_url = ingredient_image_url(norm, cfg.public_base_url)
         if norm in existing_ingredients:
+            existing_ing = existing_ingredients[norm]
+            if not existing_ing.image_url:
+                existing_ing.image_url = img_url
             continue
         ing = Ingredient(
             name_uz=str(row["name_uz"]),
@@ -468,16 +473,21 @@ def seed_uzbek_catalog_and_demo_users(db: Session, settings: Settings | None = N
             is_locally_available=True,
             seasonality_tag=str(row.get("seasonality", "yil_boyi")),
             estimated_price_per_kg_uzs=int(row["price"]),
+            image_url=img_url,
         )
         db.add(ing)
         db.flush()
         existing_ingredients[norm] = ing
 
     # 2. Seed Dishes + Home/Restaurant Variants + DishIngredients
-    existing_slugs = set(db.scalars(select(Dish.slug)).all())
+    existing_dishes = {d.slug: d for d in db.scalars(select(Dish)).all()}
     for item in SEED_DISHES:
         slug = str(item["slug"])
-        if slug in existing_slugs:
+        d_img_url = dish_image_url(slug, cfg.public_base_url)
+        if slug in existing_dishes:
+            existing_dish = existing_dishes[slug]
+            if not existing_dish.image_url:
+                existing_dish.image_url = d_img_url
             continue
         name_uz = str(item["name_uz"])
         synonyms = list(item["synonyms"])  # type: ignore[arg-type]
@@ -515,6 +525,7 @@ def seed_uzbek_catalog_and_demo_users(db: Session, settings: Settings | None = N
             seasonality_tag=str(item["seasonality_tag"]),
             local_availability="har_yerda",
             estimated_cost_uzs=cost_uzs,
+            image_url=d_img_url,
             verified_by_dietitian=True,
         )
         db.add(dish)
@@ -582,8 +593,8 @@ def seed_uzbek_catalog_and_demo_users(db: Session, settings: Settings | None = N
     # 4. Seed Demo Accounts (idempotent, aligned with settings.demo_password)
     demo_users = (
         ("+998900000001", "admin@nutriai.uz", "Nutri AI Admin", UserRole.ADMIN, SubscriptionTier.PREMIUM),
-        ("+998900000002", "free@nutriai.uz", "Aziza (Bepul)", UserRole.B2C, SubscriptionTier.FREE),
-        ("+998900000003", "premium@nutriai.uz", "Sardor (Premium)", UserRole.B2C, SubscriptionTier.PREMIUM),
+        ("+998900000002", "free@nutriai.uz", "Aziza Rahmonova", UserRole.B2C, SubscriptionTier.FREE),
+        ("+998900000003", "premium@nutriai.uz", "Sardor Bekchanov", UserRole.B2C, SubscriptionTier.PREMIUM),
         ("+998900000008", "nightshift@nutriai.uz", "Timur (Tungi smena)", UserRole.B2C, SubscriptionTier.FREE),
         ("+998900000009", "conflict@nutriai.uz", "Madina (Shifokor ko'rigi)", UserRole.B2C, SubscriptionTier.FREE),
     )
@@ -601,9 +612,12 @@ def seed_uzbek_catalog_and_demo_users(db: Session, settings: Settings | None = N
                     is_active=True,
                 )
             )
-        elif not existing_user.password_hash or not verify_secret_value(
-            cfg.demo_password, existing_user.password_hash
-        ):
-            existing_user.password_hash = hash_secret_value(cfg.demo_password)
+        else:
+            if existing_user.full_name in {"Aziza (Bepul)", "Sardor (Premium)"}:
+                existing_user.full_name = full_name
+            if not existing_user.password_hash or not verify_secret_value(
+                cfg.demo_password, existing_user.password_hash
+            ):
+                existing_user.password_hash = hash_secret_value(cfg.demo_password)
 
     db.commit()

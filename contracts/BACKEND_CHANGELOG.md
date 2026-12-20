@@ -2,6 +2,16 @@
 
 Append-only log (**newest entry at the top**) documenting every API change for the Flutter frontend agent.
 
+## 2026-12-20 — AI Memory (`CHAT-01`), Body-Metric History (`PROF-01`), Static Dish/Ingredient PNGs & Kundalik Suggestions
+- Endpoint(s): `GET/POST /api/v1/chat/memory`, `PATCH/DELETE /api/v1/chat/memory/{memory_id}`, `GET /api/v1/profile/metric-history`, `GET /api/v1/kundalik`, `GET /api/v1/dishes*`, `GET /api/v1/ingredients`, `GET /api/v1/meal-plans/*`, `GET /static/images/*`
+- Key changes:
+  - Added `user_ai_memories` table + Alembic migration `0002_memory_metrics_images`; implemented `GET/POST/PATCH/DELETE /api/v1/chat/memory` with compiled `summary_lines` and editable user notes (max 500 chars, max 50 notes/user) injected into `ChatContext` while preserving allergen/forbidden food safety precedence in `sanitize_chat_reply`.
+  - Added `body_metric_snapshots` table and `GET /api/v1/profile/metric-history` (newest-first timeline with `changed_fields` and `previous` diff map); auto-recorded in `PUT /api/v1/profile`, `POST /api/v1/profile/weights`, and `PATCH /api/v1/profile/targets`.
+  - Committed 53 dish PNGs + 51 ingredient PNGs under `backend/static/images/` served from `/static` (exempt from `X-App-Client-Key`) via `PUBLIC_BASE_URL` (default `https://nutri-ai-6zar.onrender.com`); populated `Dish.image_url`, `Ingredient.image_url`, `GroceryListItemOut.image_url`, `KitchenMenuItem.image_url`, `KundalikItemOut.image_url`/`name_uz`, and top-level `KundalikOut.suggested_meals[]`.
+  - Cleaned demo names (`Aziza Rahmonova`, `Sardor Bekchanov`) without `(Bepul)`/`(Premium)` labels.
+- Auth / Errors: `401 UNAUTHORIZED`, `404 NOT_FOUND` on missing/unowned AI memory, `422 VALIDATION_ERROR` (blank content or >50 memories)
+- BREAKING: None (all new endpoints and additive optional fields)
+
 ## 2026-12-19 — Alembic migrations, Meal Plan grouping & constraints, Subscription copy cleanup
 - Endpoint(s): `POST /api/v1/meal-plans/generate`, `GET /api/v1/meal-plans/active`, `POST /api/v1/meal-plans/{plan_id}/days/{day_index}/regenerate`, `POST /api/v1/meal-plans/{plan_id}/items/{item_id}/swap`, `GET /api/v1/subscriptions/plans`, `PUT /api/v1/profile`, `PUT /api/v1/onboarding/step/{step_key}`
 - Key changes:

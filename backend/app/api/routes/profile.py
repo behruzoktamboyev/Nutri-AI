@@ -6,12 +6,14 @@ from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user
 from app.core.errors import AppError, ErrorCode, error_responses
+from app.db.base import utc_now
 from app.db.models.auth import User
 from app.db.models.diet import OnboardingProfile
 from app.db.models.platform import DeliveryZone
-from app.db.models.profile import UserProfile, WaterLog, WeightLog
+from app.db.models.profile import BodyMetricSnapshot, UserProfile, WaterLog, WeightLog
 from app.db.session import get_db
 from app.schemas.profile import (
+    BodyMetricSnapshotOut,
     ProfileOut,
     ProfileProgressOut,
     ProfileUpsertIn,
@@ -92,6 +94,67 @@ def _require_profile(db: Session, user_id: int) -> UserProfile:
     return profile
 
 
+def _snapshot_state(profile: UserProfile) -> dict[str, object]:
+    return {
+        "age": profile.age,
+        "height_cm": profile.height_cm,
+        "weight_kg": profile.current_weight_kg,
+        "target_weight_kg": profile.target_weight_kg,
+        "goal": profile.goal,
+        "household_size": profile.household_size,
+        "calculated_target_kcal": profile.manual_target_kcal or profile.calculated_target_kcal,
+    }
+
+
+def _record_metric_snapshot(
+    db: Session,
+    *,
+    user_id: int,
+    profile: UserProfile,
+    old_state: dict[str, object] | None,
+) -> None:
+    new_state = _snapshot_state(profile)
+    has_existing = db.scalar(
+        select(BodyMetricSnapshot.id).where(BodyMetricSnapshot.user_id == user_id).limit(1)
+    )
+    if old_state is None or has_existing is None:
+        changed_fields = list(new_state.keys())
+        previous: dict[str, object] = {} if old_state is None else dict(old_state)
+    else:
+        changed_fields = [k for k, v in new_state.items() if old_state.get(k) != v]
+        if not changed_fields:
+            return
+        previous = {k: old_state[k] for k in changed_fields}
+
+    db.add(
+        BodyMetricSnapshot(
+            user_id=user_id,
+            logged_at=utc_now(),
+            age=int(new_state["age"]) if new_state["age"] is not None else None,
+            height_cm=float(new_state["height_cm"]) if new_state["height_cm"] is not None else None,
+            weight_kg=float(new_state["weight_kg"]) if new_state["weight_kg"] is not None else None,
+            target_weight_kg=(
+                float(new_state["target_weight_kg"])
+                if new_state["target_weight_kg"] is not None
+                else None
+            ),
+            goal=str(new_state["goal"]) if new_state["goal"] is not None else None,
+            household_size=(
+                int(new_state["household_size"])
+                if new_state["household_size"] is not None
+                else None
+            ),
+            calculated_target_kcal=(
+                int(new_state["calculated_target_kcal"])
+                if new_state["calculated_target_kcal"] is not None
+                else None
+            ),
+            changed_fields=changed_fields,
+            previous=previous,
+        )
+    )
+
+
 @profile_router.get(
     "",
     response_model=ProfileOut,
@@ -138,6 +201,7 @@ def upsert_profile(
 
     profile = db.scalar(select(UserProfile).where(UserProfile.user_id == user.id))
     is_new = profile is None
+    old_state = _snapshot_state(profile) if profile is not None else None
     if profile is None:
         profile = UserProfile(user_id=user.id)
         db.add(profile)
@@ -247,6 +311,13 @@ def upsert_profile(
             db, user, trigger_reason="Profil ma'lumotlari yangilandi", commit=False
         )
 
+    _record_metric_snapshot(
+        db,
+        user_id=user.id,
+        profile=profile,
+        old_state=old_state,
+    )
+
     db.commit()
     db.refresh(profile)
     return _to_profile_out(profile)
@@ -265,6 +336,7 @@ def override_targets(
 ) -> ProfileOut:
     """Allow manual overrides of calculated daily kcal, macro, and water targets."""
     profile = _require_profile(db, user.id)
+    old_state = _snapshot_state(profile)
     if payload.clear_overrides:
         profile.manual_target_kcal = None
         profile.manual_protein_g = None
@@ -283,6 +355,12 @@ def override_targets(
         if payload.manual_water_ml is not None:
             profile.manual_water_ml = payload.manual_water_ml
 
+    _record_metric_snapshot(
+        db,
+        user_id=user.id,
+        profile=profile,
+        old_state=old_state,
+    )
     db.commit()
     db.refresh(profile)
     return _to_profile_out(profile)
@@ -312,6 +390,7 @@ def log_weight(
 
     profile = db.scalar(select(UserProfile).where(UserProfile.user_id == user.id))
     if profile is not None:
+        old_state = _snapshot_state(profile)
         profile.current_weight_kg = payload.weight_kg
         targets = calculate_mifflin_st_jeor_targets(
             age=profile.age,
@@ -328,6 +407,12 @@ def log_weight(
         profile.calculated_fat_g = targets.fat_g
         profile.calculated_carbs_g = targets.carbs_g
         profile.calculated_water_ml = targets.water_ml
+        _record_metric_snapshot(
+            db,
+            user_id=user.id,
+            profile=profile,
+            old_state=old_state,
+        )
 
     db.commit()
     db.refresh(entry)
@@ -353,6 +438,27 @@ def list_weights(
         .limit(limit)
     ).all()
     return [WeightLogOut.model_validate(r) for r in rows]
+
+
+@profile_router.get(
+    "/metric-history",
+    response_model=list[BodyMetricSnapshotOut],
+    summary="Tana ko'rsatkichlari o'zgarish tarixi (eng yangilari birinchi)",
+    responses=error_responses(401),
+)
+def get_metric_history(
+    limit: int = Query(default=50, ge=1, le=200),
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> list[BodyMetricSnapshotOut]:
+    """Return newest-first body-metric change snapshots for the authenticated user."""
+    rows = db.scalars(
+        select(BodyMetricSnapshot)
+        .where(BodyMetricSnapshot.user_id == user.id)
+        .order_by(BodyMetricSnapshot.logged_at.desc(), BodyMetricSnapshot.id.desc())
+        .limit(limit)
+    ).all()
+    return [BodyMetricSnapshotOut.model_validate(r) for r in rows]
 
 
 @profile_router.post(

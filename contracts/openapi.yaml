@@ -442,6 +442,145 @@ paths:
                 $ref: '#/components/schemas/HTTPValidationError'
       security:
       - HTTPBearer: []
+  /api/v1/chat/memory:
+    get:
+      tags:
+      - AI Chat
+      summary: AI xotira (umumiy profil xulosasi va shaxsiy eslatmalar)
+      description: Return read-only user context summary lines and editable saved
+        AI memories.
+      operationId: get_ai_memory_api_v1_chat_memory_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AiMemoryPayloadOut'
+        '401':
+          description: Autentifikatsiya talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security:
+      - HTTPBearer: []
+    post:
+      tags:
+      - AI Chat
+      summary: AI xotirasiga yangi shaxsiy eslatma qo'shish
+      description: Create a new AI memory note (max 50 per user).
+      operationId: create_ai_memory_api_v1_chat_memory_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AiMemoryIn'
+        required: true
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AiMemoryOut'
+        '401':
+          description: Autentifikatsiya talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Tekshiruv xatosi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security:
+      - HTTPBearer: []
+  /api/v1/chat/memory/{memory_id}:
+    patch:
+      tags:
+      - AI Chat
+      summary: AI xotirasidagi eslatmani tahrirlash
+      description: Update an owned AI memory note.
+      operationId: update_ai_memory_api_v1_chat_memory__memory_id__patch
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: memory_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Memory Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AiMemoryIn'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AiMemoryOut'
+        '401':
+          description: Autentifikatsiya talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Resurs topilmadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Tekshiruv xatosi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    delete:
+      tags:
+      - AI Chat
+      summary: AI xotirasidagi eslatmani o'chirish
+      description: Delete an owned AI memory note.
+      operationId: delete_ai_memory_api_v1_chat_memory__memory_id__delete
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: memory_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Memory Id
+      responses:
+        '204':
+          description: Successful Response
+        '401':
+          description: Autentifikatsiya talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Resurs topilmadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /api/v1/chat/status:
     get:
       tags:
@@ -1369,6 +1508,48 @@ paths:
                 items:
                   $ref: '#/components/schemas/WeightLogOut'
                 title: Response List Weights Api V1 Profile Weights Get
+        '401':
+          description: Autentifikatsiya talab qilinadi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/profile/metric-history:
+    get:
+      tags:
+      - Profile
+      summary: Tana ko'rsatkichlari o'zgarish tarixi (eng yangilari birinchi)
+      description: Return newest-first body-metric change snapshots for the authenticated
+        user.
+      operationId: get_metric_history_api_v1_profile_metric_history_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 200
+          minimum: 1
+          default: 50
+          title: Limit
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/BodyMetricSnapshotOut'
+                title: Response Get Metric History Api V1 Profile Metric History Get
         '401':
           description: Autentifikatsiya talab qilinadi
           content:
@@ -6691,6 +6872,60 @@ components:
       - month_3_pct
       title: AdminRetentionCohortsOut
       description: User retention cohorts.
+    AiMemoryIn:
+      properties:
+        content:
+          type: string
+          maxLength: 500
+          minLength: 1
+          title: Content
+      type: object
+      required:
+      - content
+      title: AiMemoryIn
+      description: Create or update a persistent user note for AI chat memory.
+    AiMemoryOut:
+      properties:
+        id:
+          type: integer
+          title: Id
+        content:
+          type: string
+          title: Content
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+        updated_at:
+          type: string
+          format: date-time
+          title: Updated At
+      type: object
+      required:
+      - id
+      - content
+      - created_at
+      - updated_at
+      title: AiMemoryOut
+      description: Single saved AI memory entry.
+    AiMemoryPayloadOut:
+      properties:
+        summary_lines:
+          items:
+            type: string
+          type: array
+          title: Summary Lines
+        memories:
+          items:
+            $ref: '#/components/schemas/AiMemoryOut'
+          type: array
+          title: Memories
+      type: object
+      required:
+      - summary_lines
+      - memories
+      title: AiMemoryPayloadOut
+      description: Compiled read-only user summary + user-curated AI memory list.
     AuthTokenResponse:
       properties:
         access_token:
@@ -6949,6 +7184,65 @@ components:
       type: object
       title: B2BOrganizationUpdateIn
       description: Update B2B organization profile.
+    BodyMetricSnapshotOut:
+      properties:
+        id:
+          type: integer
+          title: Id
+        logged_at:
+          type: string
+          format: date-time
+          title: Logged At
+        weight_kg:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Weight Kg
+        height_cm:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Height Cm
+        age:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Age
+        goal:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Goal
+        target_weight_kg:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Target Weight Kg
+        household_size:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Household Size
+        calculated_target_kcal:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Calculated Target Kcal
+        changed_fields:
+          items:
+            type: string
+          type: array
+          title: Changed Fields
+        previous:
+          additionalProperties: true
+          type: object
+          title: Previous
+      type: object
+      required:
+      - id
+      - logged_at
+      title: BodyMetricSnapshotOut
+      description: Single body-metric change snapshot for timeline display.
     Body_analyze_meal_photo_api_v1_photo_analyses_analyze_post:
       properties:
         file:
@@ -9753,6 +10047,11 @@ components:
         is_checked:
           type: boolean
           title: Is Checked
+        image_url:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Image Url
       type: object
       required:
       - id
@@ -9830,6 +10129,11 @@ components:
         estimated_price_per_kg_uzs:
           type: integer
           title: Estimated Price Per Kg Uzs
+        image_url:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Image Url
       type: object
       required:
       - id
@@ -10426,6 +10730,11 @@ components:
         food_name_uz:
           type: string
           title: Food Name Uz
+        name_uz:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Name Uz
         dish_id:
           anyOf:
           - type: integer
@@ -10436,6 +10745,11 @@ components:
           - type: integer
           - type: 'null'
           title: Ingredient Id
+        image_url:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Image Url
         portion_g:
           anyOf:
           - type: number
@@ -10534,6 +10848,11 @@ components:
             $ref: '#/components/schemas/KundalikSlotOut'
           type: array
           title: Meal Slots
+        suggested_meals:
+          items:
+            $ref: '#/components/schemas/KundalikItemOut'
+          type: array
+          title: Suggested Meals
         notice_uz:
           type: string
           title: Notice Uz

@@ -9,7 +9,7 @@ from app.core.config import Settings, get_settings
 from app.core.errors import AppError, ErrorCode, error_responses
 from app.core.security import SubscriptionTier, UserRole
 from app.db.models.auth import User
-from app.db.models.dish import Dish
+from app.db.models.dish import Dish, Ingredient
 from app.db.models.plan import GroceryListItem, MealPlan, MealPlanDay, MealPlanItem
 from app.db.session import get_db
 from app.schemas.plan import (
@@ -40,6 +40,32 @@ def _is_premium(user: User) -> bool:
         UserRole(user.role) == UserRole.ADMIN
         or SubscriptionTier(user.subscription_tier) == SubscriptionTier.PREMIUM
     )
+
+
+def _serialize_grocery_items(
+    db: Session,
+    items: list[GroceryListItem],
+) -> list[GroceryListItemOut]:
+    ing_ids = {g.ingredient_id for g in items if g.ingredient_id is not None}
+    ing_images: dict[int, str | None] = {}
+    if ing_ids:
+        for ing_id, img_url in db.execute(
+            select(Ingredient.id, Ingredient.image_url).where(Ingredient.id.in_(ing_ids))
+        ).all():
+            ing_images[ing_id] = img_url
+    return [
+        GroceryListItemOut(
+            id=g.id,
+            ingredient_id=g.ingredient_id,
+            ingredient_name_uz=g.ingredient_name_uz,
+            unit=g.unit,
+            base_quantity=g.base_quantity,
+            scaled_quantity=g.scaled_quantity,
+            is_checked=g.is_checked,
+            image_url=ing_images.get(g.ingredient_id) if g.ingredient_id is not None else None,
+        )
+        for g in items
+    ]
 
 
 def _serialize_plan(db: Session, plan: MealPlan) -> MealPlanOut:
@@ -134,7 +160,7 @@ def _serialize_plan(db: Session, plan: MealPlan) -> MealPlanOut:
         is_active=plan.is_active,
         created_at=plan.created_at,
         days=days_out,
-        grocery_items=[GroceryListItemOut.model_validate(g) for g in plan.grocery_items],
+        grocery_items=_serialize_grocery_items(db, plan.grocery_items),
     )
 
 
@@ -351,7 +377,7 @@ def get_grocery_list(
 ) -> list[GroceryListItemOut]:
     """Return deduplicated grocery list items scaled by Family Mode multiplier (Premium only)."""
     plan = _get_owned_plan(db, plan_id, user.id)
-    return [GroceryListItemOut.model_validate(g) for g in plan.grocery_items]
+    return _serialize_grocery_items(db, plan.grocery_items)
 
 
 @plans_router.patch(
@@ -380,7 +406,7 @@ def toggle_grocery_item(
     item.is_checked = payload.is_checked
     db.commit()
     db.refresh(item)
-    return GroceryListItemOut.model_validate(item)
+    return _serialize_grocery_items(db, [item])[0]
 
 
 @plans_router.patch(

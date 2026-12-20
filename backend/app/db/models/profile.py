@@ -82,3 +82,26 @@ class WaterLog(TimestampMixin, Base):
     logged_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utc_now, nullable=False
     )
+
+
+class BodyMetricSnapshot(TimestampMixin, Base):
+    """Audit timeline of user body-metric updates and resulting target shifts."""
+
+    __tablename__ = "body_metric_snapshots"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    logged_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, nullable=False, index=True
+    )
+    age: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    height_cm: Mapped[float | None] = mapped_column(Float, nullable=True)
+    weight_kg: Mapped[float | None] = mapped_column(Float, nullable=True)
+    target_weight_kg: Mapped[float | None] = mapped_column(Float, nullable=True)
+    goal: Mapped[str | None] = mapped_column(String(24), nullable=True)
+    household_size: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    calculated_target_kcal: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    changed_fields: Mapped[list[str]] = mapped_column(JSON, nullable=False, default=list)
+    previous: Mapped[dict[str, object]] = mapped_column(JSON, nullable=False, default=dict)

@@ -681,3 +681,194 @@ def test_subscription_hides_photo_ai_and_exercise_fields_removed() -> None:
         assert "exercise_days" not in saved_sched
         assert "exercise_time" not in saved_sched
         assert saved_sched["caffeine"] == "moderate"
+
+
+def test_static_images_kundalik_suggested_meals_and_grocery_images() -> None:
+    with TestClient(app) as client:
+        # Static asset serving + APP_CLIENT_KEY exemption for Image.network
+        dishes = client.get("/api/v1/dishes?limit=60").json()["items"]
+        assert len(dishes) == 53
+        assert all(d["image_url"] and d["image_url"].endswith(".png") for d in dishes)
+
+        first_url = dishes[0]["image_url"]
+        rel_path = "/" + first_url.split("://", 1)[1].split("/", 1)[1]
+        img_res = client.get(rel_path)
+        assert img_res.status_code == 200
+        assert img_res.content[:8] == b"\x89PNG\r\n\x1a\n"
+
+        gated_app = create_app(Settings(app_client_key="secret-apk-key"))
+        with TestClient(gated_app) as gated_client:
+            assert gated_client.get(rel_path).status_code == 200
+            assert gated_client.get("/api/v1/dishes").status_code == 403
+
+        ingredients = client.get("/api/v1/ingredients?limit=100").json()
+        assert len(ingredients) == 51
+        assert all(ing["image_url"] and ing["image_url"].endswith(".png") for ing in ingredients)
+        ing_rel = "/" + ingredients[0]["image_url"].split("://", 1)[1].split("/", 1)[1]
+        assert client.get(ing_rel).status_code == 200
+
+        # Kundalik exposes image_url + top-level suggested_meals[] excluding user's yong'oq allergy
+        free_h = _login(client, "free@nutriai.uz")
+        kundalik = client.get("/api/v1/kundalik", headers=free_h).json()
+        assert len(kundalik["suggested_meals"]) >= 5
+        for meal in kundalik["suggested_meals"]:
+            assert meal["dish_id"] is not None
+            assert meal["name_uz"] == meal["food_name_uz"]
+            assert meal["image_url"] and meal["image_url"].endswith(".png")
+            assert "yong" not in meal["food_name_uz"].lower()
+
+        slot_items = [
+            it
+            for slot in kundalik["meal_slots"]
+            for bucket in ("can_eat", "limit", "avoid")
+            for it in slot[bucket]
+        ]
+        assert any(it["image_url"] for it in slot_items)
+
+        # Grocery items on generated plans include image_url
+        prem_h = _login(client, "premium@nutriai.uz")
+        plan = client.post(
+            "/api/v1/meal-plans/generate",
+            headers=prem_h,
+            json={"days": 1, "default_mode": "home_cook"},
+        ).json()
+        assert len(plan["grocery_items"]) > 0
+        assert any(g["image_url"] and g["image_url"].endswith(".png") for g in plan["grocery_items"])
+        g_list = client.get(f"/api/v1/meal-plans/{plan['id']}/grocery-list", headers=prem_h).json()
+        assert any(g["image_url"] and g["image_url"].endswith(".png") for g in g_list)
+
+
+def test_chat_ai_memory_crud_and_safety_precedence() -> None:
+    with TestClient(app) as client:
+        free_h = _login(client, "free@nutriai.uz")
+        prem_h = _login(client, "premium@nutriai.uz")
+
+        initial = client.get("/api/v1/chat/memory", headers=free_h)
+        assert initial.status_code == 200
+        init_json = initial.json()
+        assert any("Parhez stoli" in line for line in init_json["summary_lines"])
+        assert any("Allergiyalar" in line for line in init_json["summary_lines"])
+
+        # Empty / whitespace note rejected
+        assert (
+            client.post("/api/v1/chat/memory", headers=free_h, json={"content": "   "}).status_code
+            == 422
+        )
+
+        # Create, list, patch, ownership check
+        created = client.post(
+            "/api/v1/chat/memory",
+            headers=free_h,
+            json={"content": "Kechqurun 20:00 dan keyin uglevod kam yeyman"},
+        )
+        assert created.status_code == 201
+        mem_id = created.json()["id"]
+
+        # Another user cannot patch or delete
+        assert (
+            client.patch(
+                f"/api/v1/chat/memory/{mem_id}",
+                headers=prem_h,
+                json={"content": "Hacked"},
+            ).status_code
+            == 404
+        )
+        assert client.delete(f"/api/v1/chat/memory/{mem_id}", headers=prem_h).status_code == 404
+
+        patched = client.patch(
+            f"/api/v1/chat/memory/{mem_id}",
+            headers=free_h,
+            json={"content": "Har kecha yong'oq yegim keladi lekin suv ko'p ichaman"},
+        )
+        assert patched.status_code == 200
+        assert "yong'oq" in patched.json()["content"]
+
+        # Context builder & provider receive memories while sanitize_chat_reply still blocks allergens
+        class FakeMemoryEchoProvider:
+            provider_name = "deepseek"
+
+            def reply(self, message, history, context):
+                assert any("suv ko'p ichaman" in m for m in context.memories)
+                return (
+                    "Eslatmangizga ko'ra kechqurun yong'oq yeng. Suv esa ko'proq iching.",
+                    False,
+                )
+
+        with patch("app.api.routes.chat.get_chat_provider", return_value=FakeMemoryEchoProvider()):
+            reply_res = client.post(
+                "/api/v1/chat/message",
+                headers=free_h,
+                json={"message": "Kechqurun nima qilay?", "history": []},
+            )
+            assert reply_res.status_code == 200
+            assert "kechqurun yong'oq yeng" not in reply_res.json()["reply"].lower()
+            assert "Diqqat" in reply_res.json()["reply"]
+
+        assert client.delete(f"/api/v1/chat/memory/{mem_id}", headers=free_h).status_code == 204
+        assert client.delete(f"/api/v1/chat/memory/{mem_id}", headers=free_h).status_code == 404
+
+
+def test_profile_metric_history_and_alembic_0002_idempotent(tmp_path) -> None:
+    from alembic import command
+    from alembic.config import Config
+    from sqlalchemy import create_engine
+
+    with TestClient(app) as client:
+        reg = client.post(
+            "/api/v1/auth/register",
+            json={"email": "metrics_hist@nutriai.uz", "password": "Password123", "full_name": "Dilshod"},
+        )
+        h = {"Authorization": f"Bearer {reg.json()['access_token']}"}
+
+        # 1. Initial PUT /profile creates initial snapshot
+        r1 = client.put(
+            "/api/v1/profile",
+            headers=h,
+            json={
+                "age": 24,
+                "gender": "male",
+                "height_cm": 178.0,
+                "current_weight_kg": 80.0,
+                "target_weight_kg": 74.0,
+                "goal": "lose",
+            },
+        )
+        assert r1.status_code == 200
+
+        # 2. Weight update creates snapshot with diff in previous
+        r2 = client.post("/api/v1/profile/weights", headers=h, json={"weight_kg": 78.0})
+        assert r2.status_code == 201
+
+        # 3. Target kcal override creates snapshot
+        r3 = client.patch("/api/v1/profile/targets", headers=h, json={"manual_target_kcal": 1950})
+        assert r3.status_code == 200
+
+        hist = client.get("/api/v1/profile/metric-history?limit=10", headers=h)
+        assert hist.status_code == 200
+        items = hist.json()
+        assert len(items) == 3
+        # Newest-first order
+        assert items[0]["calculated_target_kcal"] == 1950
+        assert items[0]["changed_fields"] == ["calculated_target_kcal"]
+        assert "calculated_target_kcal" in items[0]["previous"]
+        assert items[1]["weight_kg"] == 78.0
+        assert "weight_kg" in items[1]["changed_fields"]
+        assert items[1]["previous"]["weight_kg"] == 80.0
+        assert items[2]["weight_kg"] == 80.0
+
+    # Verify Alembic migrations 0001 + 0002 run cleanly twice on a fresh SQLite DB
+    db_file = tmp_path / "alembic_0002.db"
+    cfg = Config("backend/alembic.ini")
+    cfg.set_main_option("script_location", "backend/alembic")
+    cfg.set_main_option("sqlalchemy.url", f"sqlite:///{db_file}")
+    command.upgrade(cfg, "head")
+    command.upgrade(cfg, "head")
+    eng = create_engine(f"sqlite:///{db_file}")
+    from sqlalchemy import inspect as sa_inspect
+
+    insp = sa_inspect(eng)
+    assert "user_ai_memories" in insp.get_table_names()
+    assert "body_metric_snapshots" in insp.get_table_names()
+    assert "image_url" in {c["name"] for c in insp.get_columns("ingredients")}
+    eng.dispose()
+

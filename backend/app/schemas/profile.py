@@ -149,3 +149,21 @@ class ProfileProgressOut(BaseModel):
     target_water_ml: int
     streak_days: int
     weight_history: list[WeightLogOut]
+
+
+class BodyMetricSnapshotOut(BaseModel):
+    """Single body-metric change snapshot for timeline display."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    logged_at: datetime
+    weight_kg: float | None = None
+    height_cm: float | None = None
+    age: int | None = None
+    goal: str | None = None
+    target_weight_kg: float | None = None
+    household_size: int | None = None
+    calculated_target_kcal: int | None = None
+    changed_fields: list[str] = Field(default_factory=list)
+    previous: dict[str, object] = Field(default_factory=dict)

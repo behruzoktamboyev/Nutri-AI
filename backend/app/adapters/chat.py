@@ -34,6 +34,7 @@ class ChatContext:
     banned_methods: tuple[str, ...] = ()
     meals_per_day: int | None = None
     meal_windows_summary: str | None = None
+    memories: tuple[str, ...] = ()
 
 
 class ChatProvider(Protocol):
@@ -241,10 +242,15 @@ class MockNutritionChatProvider:
                 "Gazlangan shirin ichimliklar o'rniga toza suv yoki iliq choy iching.",
                 False,
             )
+        memory_note = (
+            f" Shaxsiy eslatmalaringiz inobatga olindi: {'; '.join(context.memories[:2])}."
+            if context.memories
+            else ""
+        )
         return (
             f"{table_intro}{goal_text.capitalize()} bo'yicha kunlik maqsadingiz {target} kcal, "
             f"{protein} g oqsil va {water} ml suv. "
-            f"Xavfsiz taomlardan: {safe_examples}.",
+            f"Xavfsiz taomlardan: {safe_examples}.{memory_note}",
             False,
         )
 
@@ -283,6 +289,11 @@ class DeepSeekNutritionChatProvider:
             f"Allergies (STRICTLY FORBIDDEN): {', '.join(context.allergies) if context.allergies else 'none'}",
             f"Disliked foods (NEVER recommend): {', '.join(context.disliked_foods) if context.disliked_foods else 'none'}",
             f"Meals per day: {context.meals_per_day or 4}; Windows: {context.meal_windows_summary or 'default'}",
+            *(
+                [f"User saved memories (respect unless conflicting with allergy/table rules): {' ; '.join(context.memories[:20])}"]
+                if context.memories
+                else []
+            ),
         ]
         messages: list[dict[str, str]] = [
             {

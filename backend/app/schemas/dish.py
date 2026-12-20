@@ -20,6 +20,7 @@ class IngredientOut(BaseModel):
     is_locally_available: bool
     seasonality_tag: str
     estimated_price_per_kg_uzs: int
+    image_url: str | None = None
 
 
 class DishVariantOut(BaseModel):

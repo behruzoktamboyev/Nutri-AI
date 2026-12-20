@@ -183,8 +183,10 @@ class DietAssignmentOut(BaseModel):
 class KundalikItemOut(BaseModel):
     source_rule_id: int | None = None
     food_name_uz: str
+    name_uz: str | None = None
     dish_id: int | None = None
     ingredient_id: int | None = None
+    image_url: str | None = None
     portion_g: float | None = None
     portion_unit: str = "g"
     kcal: float | None = None
@@ -220,6 +222,7 @@ class KundalikOut(BaseModel):
     targets: dict[str, Any]
     today: dict[str, Any] = Field(default_factory=dict)
     meal_slots: list[KundalikSlotOut]
+    suggested_meals: list[KundalikItemOut] = Field(default_factory=list)
     notice_uz: str
     verified_by_dietitian: bool
     review_status: str

@@ -18,6 +18,7 @@ class Settings(BaseSettings):
     app_version: str = "0.1.0"
     app_env: Literal["development", "test", "production"] = "development"
     api_v1_prefix: str = "/api/v1"
+    public_base_url: str = "https://nutri-ai-6zar.onrender.com"
 
     database_url: str = "sqlite:///./nutri_ai.db"
     cors_origins: str = "*"

@@ -21,6 +21,7 @@ class Ingredient(TimestampMixin, Base):
     is_locally_available: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     seasonality_tag: Mapped[str] = mapped_column(String(40), nullable=False, default="yil_boyi")
     estimated_price_per_kg_uzs: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    image_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
 
 
 class Dish(TimestampMixin, Base):

@@ -245,9 +245,22 @@ def seed_marketplace_and_subscriptions(db: Session, settings: Settings | None = 
                     carbs_g=float(item["carbs_g"]),
                     price_uzs=int(item["price_uzs"]),
                     daily_stock_qty=int(item["daily_stock_qty"]),
+                    image_url=dish.image_url if dish else None,
                     is_published=True,
                 )
             )
+
+    # Backfill missing image_url on existing menu items linked to a seeded dish
+    dish_image_by_id = {d.id: d.image_url for d in dishes if d.image_url}
+    if dish_image_by_id:
+        for menu_item in db.scalars(
+            select(KitchenMenuItem).where(
+                KitchenMenuItem.image_url.is_(None),
+                KitchenMenuItem.dish_id.is_not(None),
+            )
+        ).all():
+            if menu_item.dish_id in dish_image_by_id:
+                menu_item.image_url = dish_image_by_id[menu_item.dish_id]
 
     # 3. Seed Promo Codes
     for code, discount_pct, trial_days in (

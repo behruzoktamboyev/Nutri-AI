@@ -1342,12 +1342,15 @@ def _rule_to_item(
     reason_uz: str,
     severity: str,
     verified: bool,
+    image_url: str | None = None,
 ) -> dict[str, Any]:
     return {
         "source_rule_id": rule.id,
         "food_name_uz": rule.food_name_uz,
+        "name_uz": rule.food_name_uz,
         "dish_id": rule.dish_id,
         "ingredient_id": rule.ingredient_id,
+        "image_url": image_url,
         "portion_g": rule.portion_g if rule.rule_type != "avoid" else None,
         "portion_unit": rule.portion_unit,
         "kcal": rule.kcal if rule.rule_type != "avoid" else None,
@@ -1383,6 +1386,21 @@ def resolve_slot_rules(
                 .order_by(DietTableSlotRule.priority.desc(), DietTableSlotRule.id.asc())
             ).all()
         )
+    all_rules = [*primary_rules, *secondary_rules]
+    dish_ids = {rule.dish_id for rule in all_rules if rule.dish_id is not None}
+    ing_ids = {rule.ingredient_id for rule in all_rules if rule.ingredient_id is not None}
+    dish_images: dict[int, str | None] = {}
+    if dish_ids:
+        for d_id, img_url in db.execute(
+            select(Dish.id, Dish.image_url).where(Dish.id.in_(dish_ids))
+        ).all():
+            dish_images[d_id] = img_url
+    ing_images: dict[int, str | None] = {}
+    if ing_ids:
+        for i_id, img_url in db.execute(
+            select(Ingredient.id, Ingredient.image_url).where(Ingredient.id.in_(ing_ids))
+        ).all():
+            ing_images[i_id] = img_url
     secondary_avoid_names = {
         normalize_uzbek_latin(rule.food_name_uz)
         for rule in secondary_rules
@@ -1410,10 +1428,15 @@ def resolve_slot_rules(
         seen[target_slot].add(key)
         result[target_slot][bucket].append(item)
 
-    for rule in [*primary_rules, *secondary_rules]:
+    for rule in all_rules:
         slot = rule.meal_slot if rule.meal_slot in SLOT_ORDER else "snack"
         is_secondary = rule.diet_table_id != assignment.primary_table_id
         norm_name = normalize_uzbek_latin(rule.food_name_uz)
+        rule_image = (
+            dish_images.get(rule.dish_id)
+            if rule.dish_id is not None
+            else (ing_images.get(rule.ingredient_id) if rule.ingredient_id is not None else None)
+        )
 
         matched_allergy = next(
             (token for token in allergy_tokens if _matches_allergy(rule, token)), None
@@ -1427,6 +1450,7 @@ def resolve_slot_rules(
                     reason_uz=f"Allergiya: {matched_allergy['name_uz']} — bu mahsulot taqiqlanadi.",
                     severity="hard",
                     verified=verified,
+                    image_url=rule_image,
                 ),
                 slot,
                 "avoid",
@@ -1440,6 +1464,7 @@ def resolve_slot_rules(
                     reason_uz="Foydalanuvchi cheklovi: siz yoqtirmaydigan taom ro'yxatdan chiqarildi.",
                     severity="hard",
                     verified=verified,
+                    image_url=rule_image,
                 ),
                 slot,
                 "avoid",
@@ -1453,6 +1478,7 @@ def resolve_slot_rules(
                     reason_uz=rule.reason_uz,
                     severity="hard",
                     verified=verified,
+                    image_url=rule_image,
                 ),
                 slot,
                 "avoid",
@@ -1466,6 +1492,7 @@ def resolve_slot_rules(
                     reason_uz="Qo'shimcha holat modifikatori: ushbu mahsulotni cheklash tavsiya etiladi.",
                     severity="hard",
                     verified=verified,
+                    image_url=rule_image,
                 ),
                 slot,
                 "avoid",
@@ -1479,6 +1506,7 @@ def resolve_slot_rules(
                     reason_uz=rule.reason_uz or "Me'yor bilan iste'mol qiling.",
                     severity="limit",
                     verified=verified,
+                    image_url=rule_image,
                 ),
                 slot,
                 "limit",
@@ -1491,6 +1519,7 @@ def resolve_slot_rules(
                 reason_uz=rule.reason_uz or "Sizning parhez stolingizga mos ruxsat etilgan taom.",
                 severity="limit",
                 verified=verified,
+                image_url=rule_image,
             ),
             slot,
             "can_eat",
@@ -1544,6 +1573,120 @@ def _merge_windows_for_slots(
     return slots
 
 
+def _build_suggested_meals(
+    db: Session,
+    *,
+    primary: DietTable | None,
+    resolved: dict[str, dict[str, list[dict[str, Any]]]],
+    inputs: dict[str, Any],
+    limit: int = 12,
+) -> list[dict[str, Any]]:
+    """Build concrete dish cards matching the assigned diet table and exclusion filters."""
+    allergy_keys = {t["key"] for t in _allergy_tokens(inputs) if t.get("key")}
+    dislike_norms = {
+        normalize_uzbek_latin(d) for d in (inputs.get("dislikes") or []) if d
+    }
+    avoid_norms = {
+        normalize_uzbek_latin(str(item["food_name_uz"]))
+        for slot_data in resolved.values()
+        for item in slot_data.get("avoid", [])
+    }
+
+    def _dish_allowed(dish: Dish) -> bool:
+        dish_allergens = {normalize_uzbek_latin(a) for a in (dish.allergens or [])}
+        if allergy_keys and (dish_allergens & allergy_keys):
+            return False
+        for key in allergy_keys:
+            if _term_matches(key, dish.search_text_normalized):
+                return False
+            for alias in _ALLERGY_ALIASES.get(key, []):
+                if _term_matches(normalize_uzbek_latin(alias), dish.search_text_normalized):
+                    return False
+        for dl in dislike_norms:
+            if _term_matches(dl, dish.name_normalized) or _term_matches(dl, dish.search_text_normalized):
+                return False
+        for av in avoid_norms:
+            if _term_matches(av, dish.name_normalized) or _term_matches(dish.name_normalized, av):
+                return False
+        return True
+
+    dishes_by_id = {d.id: d for d in db.scalars(select(Dish).order_by(Dish.id.asc())).all()}
+    suggested: list[dict[str, Any]] = []
+    seen_dish_ids: set[int] = set()
+
+    verified_table = primary.verified_by_dietitian if primary else False
+    table_num = primary.id if primary else None
+
+    for slot_key in SLOT_ORDER:
+        for item in resolved.get(slot_key, {}).get("can_eat", []):
+            d_id = item.get("dish_id")
+            if d_id is None or d_id in seen_dish_ids:
+                continue
+            dish = dishes_by_id.get(d_id)
+            if dish is None or not _dish_allowed(dish):
+                continue
+            seen_dish_ids.add(dish.id)
+            factor = dish.default_portion_g / 100.0
+            suggested.append(
+                {
+                    "source_rule_id": item.get("source_rule_id"),
+                    "food_name_uz": dish.name_uz,
+                    "name_uz": dish.name_uz,
+                    "dish_id": dish.id,
+                    "ingredient_id": item.get("ingredient_id"),
+                    "image_url": dish.image_url,
+                    "portion_g": float(item.get("portion_g") or dish.default_portion_g),
+                    "portion_unit": item.get("portion_unit") or dish.default_portion_unit,
+                    "kcal": float(item.get("kcal") or round(dish.kcal_per_100g * factor)),
+                    "protein_g": float(item.get("protein_g") or round(dish.protein_g_per_100g * factor, 1)),
+                    "fat_g": float(item.get("fat_g") or round(dish.fat_g_per_100g * factor, 1)),
+                    "carbs_g": float(item.get("carbs_g") or round(dish.carbs_g_per_100g * factor, 1)),
+                    "cooking_method": item.get("cooking_method"),
+                    "reason_tag": item.get("reason_tag") or "primary_table",
+                    "reason_uz": item.get("reason_uz")
+                    or (f"Parhez stoli №{table_num} uchun mos taom." if table_num else "Sizning ratsioningizga mos taom."),
+                    "severity": "limit",
+                    "verified_by_dietitian": bool(verified_table and dish.verified_by_dietitian),
+                }
+            )
+            if len(suggested) >= limit:
+                return suggested
+
+    for dish in dishes_by_id.values():
+        if dish.id in seen_dish_ids or not _dish_allowed(dish):
+            continue
+        seen_dish_ids.add(dish.id)
+        factor = dish.default_portion_g / 100.0
+        suggested.append(
+            {
+                "source_rule_id": None,
+                "food_name_uz": dish.name_uz,
+                "name_uz": dish.name_uz,
+                "dish_id": dish.id,
+                "ingredient_id": None,
+                "image_url": dish.image_url,
+                "portion_g": float(dish.default_portion_g),
+                "portion_unit": dish.default_portion_unit,
+                "kcal": float(round(dish.kcal_per_100g * factor)),
+                "protein_g": float(round(dish.protein_g_per_100g * factor, 1)),
+                "fat_g": float(round(dish.fat_g_per_100g * factor, 1)),
+                "carbs_g": float(round(dish.carbs_g_per_100g * factor, 1)),
+                "cooking_method": None,
+                "reason_tag": "primary_table",
+                "reason_uz": (
+                    f"Parhez stoli №{table_num} talablariga va cheklovlaringizga mos o'zbek taomi."
+                    if table_num
+                    else "Cheklovlaringizga mos tavsiya etilgan taom."
+                ),
+                "severity": "limit",
+                "verified_by_dietitian": bool(verified_table and dish.verified_by_dietitian),
+            }
+        )
+        if len(suggested) >= limit:
+            break
+    return suggested
+
+
 def build_kundalik(
     db: Session, user: User, day: date | None = None
 ) -> dict[str, Any]:
@@ -1570,6 +1713,9 @@ def build_kundalik(
     ]
     resolved = resolve_slot_rules(db, assignment=assignment, inputs=inputs)
     meal_slots = _merge_windows_for_slots(assignment.meal_schedule_windows or {}, resolved)
+    suggested_meals = _build_suggested_meals(
+        db, primary=primary, resolved=resolved, inputs=inputs
+    )
     day = day or date.today()
     consumed_kcal = sum(
         float(item.kcal or 0)
@@ -1605,6 +1751,7 @@ def build_kundalik(
             "water_target_ml": targets.get("water_ml"),
         },
         "meal_slots": meal_slots,
+        "suggested_meals": suggested_meals,
         "notice_uz": "Bu ma'lumotlar umumiy axborot uchun; tibbiy tashxis yoki shifokor retseptini almashtirmaydi.",
         "verified_by_dietitian": primary.verified_by_dietitian if primary else False,
         "review_status": primary.review_status if primary else "pending_medical_review",

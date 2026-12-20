@@ -1,6 +1,7 @@
+from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
 class ChatTurnIn(BaseModel):
@@ -30,3 +31,35 @@ class ChatStatusOut(BaseModel):
 
     provider: str
     available: bool
+
+
+class AiMemoryIn(BaseModel):
+    """Create or update a persistent user note for AI chat memory."""
+
+    content: str = Field(min_length=1, max_length=500)
+
+    @field_validator("content")
+    @classmethod
+    def strip_non_empty(cls, value: str) -> str:
+        cleaned = value.strip()
+        if not cleaned:
+            raise ValueError("Eslatma matni bo'sh bo'lishi mumkin emas")
+        return cleaned
+
+
+class AiMemoryOut(BaseModel):
+    """Single saved AI memory entry."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    content: str
+    created_at: datetime
+    updated_at: datetime
+
+
+class AiMemoryPayloadOut(BaseModel):
+    """Compiled read-only user summary + user-curated AI memory list."""
+
+    summary_lines: list[str]
+    memories: list[AiMemoryOut]

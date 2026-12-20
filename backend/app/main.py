@@ -1,10 +1,12 @@
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
 import hmac
+from pathlib import Path
 
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, Response
+from fastapi.staticfiles import StaticFiles
 
 from app.api.routes.admin import admin_router
 from app.api.routes.auth import auth_router
@@ -80,7 +82,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             request: Request,
             call_next: Callable[[Request], Awaitable[Response]],
         ) -> Response:
-            if request.url.path != "/health":
+            if request.url.path != "/health" and not request.url.path.startswith("/static/"):
                 provided = request.headers.get("X-App-Client-Key", "")
                 if not hmac.compare_digest(provided, expected_client_key):
                     payload = ErrorResponse(
@@ -102,6 +104,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         )
 
     register_exception_handlers(app)
+    static_dir = Path(__file__).resolve().parents[1] / "static"
+    static_dir.mkdir(parents=True, exist_ok=True)
+    app.mount("/static", StaticFiles(directory=str(static_dir)), name="static")
     app.include_router(system_router)
     app.include_router(auth_router)
     app.include_router(chat_router)
