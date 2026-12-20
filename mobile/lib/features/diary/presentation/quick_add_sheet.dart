@@ -303,7 +303,7 @@ class _QuickAddSheetState extends State<QuickAddSheet> {
                   runSpacing: 4,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    Text(l10n.mealSlotLabel, style: text.labelMedium),
+                    Text(l10n.chooseSlot, style: text.labelLarge),
                     ...MealSlot.values.map(
                       (slot) => ChoiceChip(
                         label: Text(mealSlotLabel(l10n, slot)),

@@ -123,7 +123,7 @@ class _LoginScreenState extends State<LoginScreen> {
         ? l10n.premium
         : l10n.subscriptionFree;
     return switch (account.role) {
-      UserRole.b2c => '$tier',
+      UserRole.b2c => tier,
       UserRole.admin => l10n.roleNameAdmin,
       UserRole.kitchen => l10n.roleNameKitchen,
       UserRole.dietitian => l10n.roleNameDietitian,
@@ -147,7 +147,19 @@ class _LoginScreenState extends State<LoginScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    const SizedBox(height: 12),
+                    if (Navigator.of(context).canPop())
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: IconButton(
+                          onPressed: _loading
+                              ? null
+                              : () => Navigator.of(context).maybePop(),
+                          icon: const Icon(Icons.arrow_back_rounded),
+                          tooltip: l10n.back,
+                        ),
+                      )
+                    else
+                      const SizedBox(height: 12),
                     const Center(child: NutriLogo(size: 34)),
                     const SizedBox(height: 8),
                     Text(

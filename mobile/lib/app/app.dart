@@ -5,7 +5,7 @@ import '../core/theme/app_colors.dart';
 import '../core/theme/app_theme.dart';
 import '../core/widgets/nutri_widgets.dart';
 import '../features/auth/models/auth_models.dart';
-import '../features/auth/presentation/login_screen.dart';
+import '../features/auth/presentation/welcome_screen.dart';
 import '../features/marketplace/presentation/cart_controller.dart';
 import '../features/profile/presentation/onboarding_screen.dart';
 import '../l10n/generated/app_localizations.dart';
@@ -75,7 +75,7 @@ class AuthGate extends StatelessWidget {
       SessionStatus.initializing => const Scaffold(
           body: Center(child: CircularProgressIndicator()),
         ),
-      SessionStatus.unauthenticated => const LoginScreen(),
+      SessionStatus.unauthenticated => const WelcomeScreen(),
       SessionStatus.needsProfile => const OnboardingScreen(),
       SessionStatus.authenticated => switch (session.user?.role) {
           null || UserRole.b2c => const B2cShell(),

@@ -1986,6 +1986,32 @@ abstract class AppLocalizations {
 
   String get chatClearHistory;
 
+  String get welcomeNewYearBadge;
+
+  String get welcomeHeroTitle;
+
+  String get welcomeHeroSubtitle;
+
+  String get welcomeTrustPevzner;
+
+  String get welcomeTrustDishes;
+
+  String get welcomeTrustAi;
+
+  String get welcomePrimaryCta;
+
+  String get welcomeDemoQuickLabel;
+
+  String get chatNewThread;
+
+  String get chatConversations;
+
+  String get chatNoConversations;
+
+  String get chatMedicineRefusal;
+
+  String get chatSafetyPrecaution;
+
 }
 
 class _AppLocalizationsDelegate

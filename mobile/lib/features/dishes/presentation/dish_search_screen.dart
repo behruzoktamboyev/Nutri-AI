@@ -393,18 +393,14 @@ class _DishCard extends StatelessWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Container(
+              MealThumbnail(
+                label: dish.nameUz,
+                slug: dish.slug,
+                imageUrl: dish.imageUrl,
                 width: 68,
                 height: 68,
-                decoration: BoxDecoration(
-                  color: context.colors.primaryContainer,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Icon(
-                  Icons.restaurant_menu_rounded,
-                  color: context.colors.primary,
-                  semanticLabel: dish.nameUz,
-                ),
+                radius: 12,
+                icon: Icons.restaurant_menu_rounded,
               ),
               const SizedBox(width: 12),
               Expanded(

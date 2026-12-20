@@ -6,6 +6,7 @@ import '../../../core/utils/formatters.dart';
 import '../../../core/utils/labels.dart';
 import '../../../core/widgets/nutri_widgets.dart';
 import '../../diary/models/diary_models.dart';
+import '../../dishes/domain/cooking_manuals.dart';
 import '../../marketplace/models/marketplace_models.dart';
 import '../models/kundalik_models.dart';
 
@@ -51,29 +52,35 @@ class KundalikGuidancePanel extends StatelessWidget {
     return null;
   }
 
+  KundalikSlot _slotForKey(BuildContext context, String key) {
+    final l10n = context.l10n;
+    final matchKey = key == 'snack' ? 'snack_1' : key;
+    final exact = data.mealSlots.where((s) => s.key == key);
+    if (exact.isNotEmpty) return exact.first;
+    final alt = data.mealSlots.where((s) => s.key == matchKey);
+    if (alt.isNotEmpty) return alt.first;
+    return KundalikSlot(
+      key: key,
+      titleUz: mealSlotLabel(l10n, _toMealSlot(key)),
+      canEat: const [],
+      limit: const [],
+      avoid: const [],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final l10n = context.l10n;
     final text = Theme.of(context).textTheme;
 
-    // Keep strictly the 3 main slots (Nonushta, Tushlik, Kechki ovqat).
-    final mainSlots = <KundalikSlot>[];
-    for (final key in _mainSlotOrder) {
-      final found = data.mealSlots.where((s) => s.key == key);
-      if (found.isNotEmpty) {
-        mainSlots.add(found.first);
-      } else {
-        mainSlots.add(
-          KundalikSlot(
-            key: key,
-            titleUz: mealSlotLabel(l10n, _toMealSlot(key)),
-            canEat: const [],
-            limit: const [],
-            avoid: const [],
-          ),
-        );
-      }
+    final slotKeys = <String>[..._mainSlotOrder];
+    if (diary.entriesFor(MealSlot.snack).isNotEmpty ||
+        _orderForSlot(activeOrders, MealSlot.snack) != null) {
+      slotKeys.add('snack');
     }
+
+    final mainSlots = [
+      for (final key in slotKeys) _slotForKey(context, key),
+    ];
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -101,7 +108,7 @@ class KundalikGuidancePanel extends StatelessWidget {
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
-                        l10n.kundalikReviewNeeded,
+                        context.l10n.kundalikReviewNeeded,
                         style: text.titleSmall?.copyWith(
                           color: context.nutri.warning,
                         ),
@@ -164,6 +171,22 @@ class KundalikGuidancePanel extends StatelessWidget {
   }
 }
 
+class _SlotCardData {
+  const _SlotCardData({
+    required this.item,
+    required this.locked,
+    required this.lockedByOrder,
+    this.entry,
+    this.order,
+  });
+
+  final KundalikItem item;
+  final bool locked;
+  final bool lockedByOrder;
+  final FoodLogEntry? entry;
+  final FoodOrder? order;
+}
+
 class _SlotSuggestionCarousel extends StatefulWidget {
   const _SlotSuggestionCarousel({
     required this.slot,
@@ -195,11 +218,8 @@ class _SlotSuggestionCarouselState extends State<_SlotSuggestionCarousel> {
   late PageController _controller;
   double _page = 0;
 
-  bool get _isLocked =>
+  bool get _hasLogged =>
       widget.loggedEntries.isNotEmpty || widget.activeOrder != null;
-
-  FoodLogEntry? get _primaryEntry =>
-      widget.loggedEntries.isEmpty ? null : widget.loggedEntries.last;
 
   String _normalize(String text) => text
       .toLowerCase()
@@ -209,41 +229,111 @@ class _SlotSuggestionCarouselState extends State<_SlotSuggestionCarousel> {
       .replaceAll('`', '')
       .trim();
 
-  int _matchedIndex(List<KundalikItem> items) {
-    final entry = _primaryEntry;
-    if (entry != null) {
-      for (var i = 0; i < items.length; i++) {
-        if (entry.dishId != null && items[i].dishId == entry.dishId) {
-          return i;
+  List<_SlotCardData> _buildCards() {
+    final cards = <_SlotCardData>[];
+    final loggedDishIds = <int>{};
+    final loggedNormNames = <String>{};
+
+    KundalikItem? matchSuggestion(FoodLogEntry entry) {
+      for (final item in widget.slot.canEat) {
+        if (entry.dishId != null && item.dishId == entry.dishId) return item;
+        if (_normalize(item.foodNameUz) == _normalize(entry.nameUz)) {
+          return item;
         }
       }
-      final normEntry = _normalize(entry.nameUz);
-      for (var i = 0; i < items.length; i++) {
-        if (_normalize(items[i].foodNameUz) == normEntry) {
-          return i;
-        }
-      }
+      return null;
     }
+
+    // Show newest logged meals first so newly added items appear right away,
+    // sitting side-by-side with earlier logged meals and suggested dishes.
+    for (final entry in widget.loggedEntries.reversed) {
+      if (entry.dishId != null) loggedDishIds.add(entry.dishId!);
+      loggedNormNames.add(_normalize(entry.nameUz));
+      final matched = matchSuggestion(entry);
+      cards.add(
+        _SlotCardData(
+          item: KundalikItem(
+            sourceRuleId: matched?.sourceRuleId,
+            foodNameUz: entry.nameUz,
+            dishId: entry.dishId ?? matched?.dishId,
+            imageUrl: matched?.imageUrl,
+            portionG: entry.weightG,
+            kcal: entry.kcal,
+            proteinG: entry.proteinG,
+            fatG: entry.fatG,
+            carbsG: entry.carbsG,
+            cookingMethod: matched?.cookingMethod,
+            reasonTag: matched?.reasonTag ?? 'logged',
+            reasonUz: matched?.reasonUz ?? '',
+            severity: matched?.severity ?? 'limit',
+            verified: matched?.verified ?? false,
+          ),
+          locked: true,
+          lockedByOrder: entry.source == FoodSource.order,
+          entry: entry,
+        ),
+      );
+    }
+
     final order = widget.activeOrder;
-    if (order != null && order.items.isNotEmpty) {
-      final normOrder = _normalize(order.items.first.nameUz);
-      for (var i = 0; i < items.length; i++) {
-        if (_normalize(items[i].foodNameUz) == normOrder) {
-          return i;
-        }
-      }
+    if (order != null && widget.loggedEntries.isEmpty) {
+      final orderTitle = order.items.isNotEmpty
+          ? order.items.map((i) => i.nameUz).join(', ')
+          : order.kitchenName;
+      final totalKcal =
+          order.items.fold<double>(0, (s, i) => s + (i.kcal * i.quantity));
+      final totalG =
+          order.items.fold<double>(0, (s, i) => s + (i.weightG * i.quantity));
+      final totalP =
+          order.items.fold<double>(0, (s, i) => s + (i.proteinG * i.quantity));
+      final totalF =
+          order.items.fold<double>(0, (s, i) => s + (i.fatG * i.quantity));
+      final totalC =
+          order.items.fold<double>(0, (s, i) => s + (i.carbsG * i.quantity));
+      loggedNormNames.add(_normalize(orderTitle));
+      cards.add(
+        _SlotCardData(
+          item: KundalikItem(
+            foodNameUz: orderTitle,
+            portionG: totalG > 0 ? totalG : null,
+            kcal: totalKcal > 0 ? totalKcal : null,
+            proteinG: totalP > 0 ? totalP : null,
+            fatG: totalF > 0 ? totalF : null,
+            carbsG: totalC > 0 ? totalC : null,
+            reasonTag: 'order',
+            reasonUz: '${order.kitchenName} · ${formatUzs(order.totalUzs)}',
+            severity: 'limit',
+            verified: false,
+          ),
+          locked: true,
+          lockedByOrder: true,
+          order: order,
+        ),
+      );
     }
-    return -1;
+
+    for (final item in widget.slot.canEat) {
+      final alreadyLogged =
+          (item.dishId != null && loggedDishIds.contains(item.dishId)) ||
+              loggedNormNames.contains(_normalize(item.foodNameUz));
+      if (alreadyLogged) continue;
+      cards.add(
+        _SlotCardData(
+          item: item,
+          locked: false,
+          lockedByOrder: false,
+        ),
+      );
+    }
+
+    return cards;
   }
 
   @override
   void initState() {
     super.initState();
-    final matched = _isLocked ? _matchedIndex(widget.slot.canEat) : -1;
-    final initial = matched >= 0 ? matched : 0;
-    _page = initial.toDouble();
     _controller = PageController(
-      initialPage: initial,
+      initialPage: 0,
       viewportFraction: _viewportFraction,
     );
     _controller.addListener(_onScroll);
@@ -252,21 +342,18 @@ class _SlotSuggestionCarouselState extends State<_SlotSuggestionCarousel> {
   @override
   void didUpdateWidget(covariant _SlotSuggestionCarousel oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (_isLocked) {
-      final matched = _matchedIndex(widget.slot.canEat);
-      if (matched >= 0 &&
-          _controller.hasClients &&
-          _controller.page?.round() != matched) {
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted && _controller.hasClients) {
-            _controller.animateToPage(
-              matched,
-              duration: const Duration(milliseconds: 280),
-              curve: Curves.easeOutCubic,
-            );
-          }
-        });
-      }
+    if (widget.loggedEntries.length != oldWidget.loggedEntries.length &&
+        widget.loggedEntries.isNotEmpty &&
+        _controller.hasClients) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _controller.hasClients) {
+          _controller.animateToPage(
+            0,
+            duration: const Duration(milliseconds: 280),
+            curve: Curves.easeOutCubic,
+          );
+        }
+      });
     }
   }
 
@@ -298,9 +385,8 @@ class _SlotSuggestionCarouselState extends State<_SlotSuggestionCarousel> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final text = Theme.of(context).textTheme;
-    final items = widget.slot.canEat;
-    final matched = _isLocked ? _matchedIndex(items) : -1;
-    final showCustomLocked = _isLocked && matched < 0;
+    final cards = _buildCards();
+    final slotTitle = mealSlotLabel(l10n, widget.mealSlot);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -313,15 +399,15 @@ class _SlotSuggestionCarouselState extends State<_SlotSuggestionCarousel> {
                 width: 30,
                 height: 30,
                 decoration: BoxDecoration(
-                  color: _isLocked
+                  color: _hasLogged
                       ? context.nutri.accentContainer
                       : context.colors.primaryContainer,
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Icon(
-                  _isLocked ? Icons.lock_rounded : _slotIcon(),
+                  _hasLogged ? Icons.check_circle_rounded : _slotIcon(),
                   size: 16,
-                  color: _isLocked
+                  color: _hasLogged
                       ? context.colors.secondary
                       : context.colors.primary,
                 ),
@@ -331,7 +417,7 @@ class _SlotSuggestionCarouselState extends State<_SlotSuggestionCarousel> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(widget.slot.titleUz, style: text.titleSmall),
+                    Text(slotTitle, style: text.titleSmall),
                     if (widget.slot.timeWindow.isNotEmpty)
                       Text(
                         widget.slot.timeWindow,
@@ -343,53 +429,62 @@ class _SlotSuggestionCarouselState extends State<_SlotSuggestionCarousel> {
                   ],
                 ),
               ),
-              if (_isLocked)
+              if (widget.loggedEntries.isNotEmpty) ...[
                 AppPill(
-                  label: _primaryEntry != null ? 'Yeyildi' : 'Buyurtma',
+                  label:
+                      '${widget.loggedEntries.length} ${l10n.homeEaten.toLowerCase()}',
                   background: context.nutri.accentContainer,
                   foreground: context.colors.secondary,
-                  icon: _primaryEntry != null
-                      ? Icons.check_circle_rounded
-                      : Icons.delivery_dining_rounded,
-                )
-              else if (items.length > 1)
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      Icons.swipe_rounded,
-                      size: 15,
-                      color: context.nutri.muted,
-                    ),
-                    const SizedBox(width: 4),
-                    Text(
-                      '${items.length}',
-                      style: text.labelSmall?.copyWith(
-                        color: context.nutri.muted,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ],
+                  icon: Icons.check_circle_rounded,
+                ),
+                const SizedBox(width: 4),
+              ] else if (widget.activeOrder != null) ...[
+                AppPill(
+                  label: l10n.orderBadge,
+                  background: context.nutri.accentContainer,
+                  foreground: context.colors.secondary,
+                  icon: Icons.delivery_dining_rounded,
+                ),
+                const SizedBox(width: 4),
+              ] else if (cards.length > 1) ...[
+                Icon(
+                  Icons.swipe_rounded,
+                  size: 15,
+                  color: context.nutri.muted,
+                ),
+                const SizedBox(width: 4),
+                Text(
+                  '${cards.length}',
+                  style: text.labelSmall?.copyWith(
+                    color: context.nutri.muted,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(width: 4),
+              ],
+              if (widget.onAddToSlot != null)
+                IconButton(
+                  tooltip: l10n.addMeal,
+                  visualDensity: VisualDensity.compact,
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(
+                    minWidth: 32,
+                    minHeight: 32,
+                  ),
+                  onPressed: widget.onAddToSlot,
+                  icon: Icon(
+                    Icons.add_circle_outline_rounded,
+                    size: 20,
+                    color: context.colors.primary,
+                  ),
                 ),
             ],
           ),
         ),
-        if (showCustomLocked)
-          _LockedCustomCard(
-            entry: _primaryEntry,
-            extraCount: widget.loggedEntries.length > 1
-                ? widget.loggedEntries.length - 1
-                : 0,
-            totalKcal: widget.loggedEntries
-                .fold<double>(0, (sum, e) => sum + e.kcal),
-            order: widget.activeOrder,
-            onEdit: widget.onEditEntry,
-            onDelete: widget.onDeleteEntry,
-          )
-        else if (items.isEmpty)
+        if (cards.isEmpty)
           Card(
             child: Padding(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.all(14),
               child: Row(
                 children: [
                   Expanded(
@@ -415,18 +510,14 @@ class _SlotSuggestionCarouselState extends State<_SlotSuggestionCarousel> {
             height: 118,
             child: PageView.builder(
               controller: _controller,
-              physics: _isLocked
-                  ? const NeverScrollableScrollPhysics()
-                  : const BouncingScrollPhysics(),
+              physics: const BouncingScrollPhysics(),
               padEnds: true,
-              itemCount: items.length,
+              itemCount: cards.length,
               itemBuilder: (context, index) {
+                final card = cards[index];
                 final dist = (_page - index).abs().clamp(0.0, 1.0);
-                final scale = 1.0 - (dist * 0.10);
-                final opacity = _isLocked
-                    ? (index == matched ? 1.0 : 0.42)
-                    : (1.0 - (dist * 0.24));
-                final isThisLocked = _isLocked && index == matched;
+                final scale = 1.0 - (dist * 0.08);
+                final opacity = 1.0 - (dist * 0.22);
                 return Transform.scale(
                   scale: scale,
                   child: Opacity(
@@ -437,38 +528,31 @@ class _SlotSuggestionCarouselState extends State<_SlotSuggestionCarousel> {
                         vertical: 4,
                       ),
                       child: _SuggestedMealCard(
-                        item: items[index],
+                        item: card.item,
                         focused: dist < 0.25,
-                        locked: isThisLocked,
-                        lockedEntry: isThisLocked ? _primaryEntry : null,
-                        lockedByOrder:
-                            isThisLocked && _primaryEntry == null,
+                        locked: card.locked,
+                        lockedEntry: card.entry,
+                        lockedByOrder: card.lockedByOrder && card.entry == null,
                         onTap: () => _showKundalikFoodDetails(
                           context,
-                          item: items[index],
-                          locked: isThisLocked,
+                          item: card.item,
+                          locked: card.locked,
                           lockedByOrder:
-                              isThisLocked && _primaryEntry == null,
-                          entry: isThisLocked ? _primaryEntry : null,
-                          onLog: _isLocked || widget.onLogSuggested == null
+                              card.lockedByOrder && card.entry == null,
+                          entry: card.entry,
+                          onLog: card.locked || widget.onLogSuggested == null
                               ? null
-                              : () => widget.onLogSuggested!(items[index]),
-                          onEdit: isThisLocked && _primaryEntry != null
-                              ? widget.onEditEntry
-                              : null,
-                          onDelete: isThisLocked && _primaryEntry != null
-                              ? widget.onDeleteEntry
-                              : null,
+                              : () => widget.onLogSuggested!(card.item),
+                          onEdit: card.entry != null ? widget.onEditEntry : null,
+                          onDelete:
+                              card.entry != null ? widget.onDeleteEntry : null,
                         ),
-                        onLog: _isLocked || widget.onLogSuggested == null
+                        onLog: card.locked || widget.onLogSuggested == null
                             ? null
-                            : () => widget.onLogSuggested!(items[index]),
-                        onEdit: isThisLocked && _primaryEntry != null
-                            ? widget.onEditEntry
-                            : null,
-                        onDelete: isThisLocked && _primaryEntry != null
-                            ? widget.onDeleteEntry
-                            : null,
+                            : () => widget.onLogSuggested!(card.item),
+                        onEdit: card.entry != null ? widget.onEditEntry : null,
+                        onDelete:
+                            card.entry != null ? widget.onDeleteEntry : null,
                       ),
                     ),
                   ),
@@ -660,123 +744,6 @@ class _SuggestedMealCard extends StatelessWidget {
   }
 }
 
-class _LockedCustomCard extends StatelessWidget {
-  const _LockedCustomCard({
-    required this.entry,
-    required this.extraCount,
-    required this.totalKcal,
-    required this.order,
-    this.onEdit,
-    this.onDelete,
-  });
-
-  final FoodLogEntry? entry;
-  final int extraCount;
-  final double totalKcal;
-  final FoodOrder? order;
-  final ValueChanged<FoodLogEntry>? onEdit;
-  final ValueChanged<FoodLogEntry>? onDelete;
-
-  @override
-  Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-    final isEntry = entry != null;
-    final title = isEntry
-        ? entry!.nameUz
-        : (order?.items.isNotEmpty ?? false)
-            ? order!.items.map((i) => i.nameUz).join(', ')
-            : order?.kitchenName ?? 'Buyurtma';
-    final subtitle = isEntry
-        ? '${formatGrams(entry!.weightG)} · ${formatKcal(totalKcal)}'
-            '${extraCount > 0 ? ' (+$extraCount taom)' : ''}'
-        : '${order?.kitchenName ?? ''} · ${formatUzs(order?.totalUzs ?? 0)}';
-
-    return Material(
-      color: context.nutri.accentContainer.withValues(alpha: 0.45),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(18),
-        side: BorderSide(color: context.nutri.accent, width: 1.5),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: () => _showLockedCustomDetails(
-          context,
-          title: title,
-          subtitle: subtitle,
-          entry: entry,
-          order: order,
-          onEdit: onEdit,
-          onDelete: onDelete,
-        ),
-        child: Padding(
-          padding: const EdgeInsets.all(12),
-          child: Row(
-            children: [
-              Container(
-                width: 42,
-                height: 42,
-                decoration: BoxDecoration(
-                  color: context.nutri.accentContainer,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Icon(
-                  isEntry
-                      ? Icons.check_circle_rounded
-                      : Icons.delivery_dining_rounded,
-                  color: context.colors.secondary,
-                  size: 22,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: text.titleSmall,
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      subtitle,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: text.bodySmall?.copyWith(
-                        color: context.nutri.muted,
-                      ),
-                    ),
-                    if (isEntry) ...[
-                      const SizedBox(height: 3),
-                      Text(
-                        '${context.l10n.protein}: ${formatGrams(entry!.proteinG)} · '
-                        '${context.l10n.carbs}: ${formatGrams(entry!.carbsG)}',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: text.labelSmall?.copyWith(
-                          color: context.colors.primary,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-              if (isEntry)
-                _EntryPopupMenu(
-                  entry: entry!,
-                  onEdit: onEdit,
-                  onDelete: onDelete,
-                ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 void _showKundalikFoodDetails(
   BuildContext context, {
   required KundalikItem item,
@@ -790,13 +757,18 @@ void _showKundalikFoodDetails(
   final l10n = context.l10n;
   final text = Theme.of(context).textTheme;
   final colors = context.colors;
+  final steps = CookingManuals.resolve(
+    name: item.foodNameUz,
+    cookingMethod: item.cookingMethod,
+  );
   showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
+    showDragHandle: true,
     builder: (sheetContext) {
       return Padding(
-        padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+        padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
         child: SingleChildScrollView(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -905,6 +877,41 @@ void _showKundalikFoodDetails(
                   ],
                 ),
               ],
+              if (steps.isNotEmpty) ...[
+                const SizedBox(height: 14),
+                Text(l10n.stepsTitle, style: text.titleSmall),
+                const SizedBox(height: 8),
+                ...List.generate(steps.length, (i) {
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 7),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        CircleAvatar(
+                          radius: 11,
+                          backgroundColor: colors.primaryContainer,
+                          child: Text(
+                            '${i + 1}',
+                            style: text.labelSmall?.copyWith(
+                              color: colors.primary,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            steps[i],
+                            style: text.bodySmall?.copyWith(
+                              color: colors.onSurface,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
+                }),
+              ],
               const SizedBox(height: 16),
               if (!locked && onLog != null)
                 FilledButton.icon(
@@ -952,106 +959,6 @@ void _showKundalikFoodDetails(
                 ),
             ],
           ),
-        ),
-      );
-    },
-  );
-}
-
-void _showLockedCustomDetails(
-  BuildContext context, {
-  required String title,
-  required String subtitle,
-  FoodLogEntry? entry,
-  FoodOrder? order,
-  ValueChanged<FoodLogEntry>? onEdit,
-  ValueChanged<FoodLogEntry>? onDelete,
-}) {
-  final l10n = context.l10n;
-  final text = Theme.of(context).textTheme;
-  final colors = context.colors;
-  showModalBottomSheet<void>(
-    context: context,
-    useSafeArea: true,
-    builder: (sheetContext) {
-      return Padding(
-        padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(title, style: text.titleMedium),
-            const SizedBox(height: 6),
-            Text(subtitle, style: text.bodyMedium?.copyWith(color: sheetContext.nutri.muted)),
-            if (entry != null) ...[
-              const SizedBox(height: 14),
-              Row(
-                children: [
-                  Expanded(
-                    child: _DetailMacroTile(
-                      label: l10n.protein,
-                      value: formatGrams(entry.proteinG),
-                      background: colors.primaryContainer,
-                      foreground: colors.primary,
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: _DetailMacroTile(
-                      label: l10n.fat,
-                      value: formatGrams(entry.fatG),
-                      background: sheetContext.nutri.warningContainer,
-                      foreground: sheetContext.nutri.fat,
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: _DetailMacroTile(
-                      label: l10n.carbs,
-                      value: formatGrams(entry.carbsG),
-                      background: sheetContext.nutri.accentContainer,
-                      foreground: colors.secondary,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 16),
-              Row(
-                children: [
-                  if (onEdit != null)
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        onPressed: () {
-                          Navigator.of(sheetContext).pop();
-                          onEdit(entry);
-                        },
-                        icon: const Icon(Icons.edit_outlined),
-                        label: Text(l10n.edit),
-                      ),
-                    ),
-                  if (onEdit != null && onDelete != null)
-                    const SizedBox(width: 10),
-                  if (onDelete != null)
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        onPressed: () {
-                          Navigator.of(sheetContext).pop();
-                          onDelete(entry);
-                        },
-                        icon: Icon(Icons.delete_outline_rounded, color: colors.error),
-                        label: Text(l10n.delete, style: TextStyle(color: colors.error)),
-                      ),
-                    ),
-                ],
-              ),
-            ] else if (order != null) ...[
-              const SizedBox(height: 12),
-              Text(
-                order.items.map((i) => '${i.nameUz} ×${i.quantity}').join(', '),
-                style: text.bodyMedium,
-              ),
-            ],
-          ],
         ),
       );
     },

@@ -6,8 +6,10 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/error_text.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/utils/labels.dart';
+import '../../../core/widgets/nutri_pull_to_refresh.dart';
 import '../../../core/widgets/nutri_widgets.dart';
 import '../../diary/models/diary_models.dart';
+import '../../dishes/domain/cooking_manuals.dart';
 import '../../profile/presentation/paywall_sheet.dart';
 import '../models/plan_models.dart';
 import 'grocery_list_screen.dart';
@@ -231,37 +233,44 @@ class _PlanScreenState extends State<PlanScreen> {
     final end = today.add(Duration(days: daysCount - 1));
     final planLocked = !premium && daysCount > 1;
     final currentDayLocked = !premium && selectedIndex > 0;
-    return RefreshIndicator(
+    return NutriPullToRefresh(
       onRefresh: _load,
-      child: ListView(
+      builder: (context, pullOffset, heroOpacity, _) => ListView(
+        physics: const AlwaysScrollableScrollPhysics(
+          parent: BouncingScrollPhysics(),
+        ),
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  l10n.planRange(
-                    formatDayDate(
-                      start,
-                      Localizations.localeOf(context).languageCode,
+          PullFadeHeader(
+            pullOffset: pullOffset,
+            opacity: heroOpacity,
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    l10n.planRange(
+                      formatDayDate(
+                        start,
+                        Localizations.localeOf(context).languageCode,
+                      ),
+                      formatDayDate(
+                        end,
+                        Localizations.localeOf(context).languageCode,
+                      ),
+                      formatInt(plan.targetKcalPerDay),
                     ),
-                    formatDayDate(
-                      end,
-                      Localizations.localeOf(context).languageCode,
+                    style: text.bodyMedium?.copyWith(
+                      fontWeight: FontWeight.w600,
                     ),
-                    formatInt(plan.targetKcalPerDay),
-                  ),
-                  style: text.bodyMedium?.copyWith(
-                    fontWeight: FontWeight.w600,
                   ),
                 ),
-              ),
-              TextButton.icon(
-                onPressed: _busy ? null : _generatePlan,
-                icon: const Icon(Icons.auto_awesome_rounded, size: 17),
-                label: Text(l10n.planGeneratorTitle),
-              ),
-            ],
+                TextButton.icon(
+                  onPressed: _busy ? null : _generatePlan,
+                  icon: const Icon(Icons.auto_awesome_rounded, size: 17),
+                  label: Text(l10n.planGeneratorTitle),
+                ),
+              ],
+            ),
           ),
           const SizedBox(height: 8),
           SizedBox(
@@ -541,50 +550,157 @@ class _PlanItemRow extends StatelessWidget {
   final bool busy;
   final VoidCallback onSwap;
 
+  void _showManual(BuildContext context) {
+    final l10n = context.l10n;
+    final text = Theme.of(context).textTheme;
+    final steps = CookingManuals.resolve(name: item.nameUz);
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      showDragHandle: true,
+      builder: (sheetCtx) => DraggableScrollableSheet(
+        expand: false,
+        initialChildSize: 0.62,
+        minChildSize: 0.4,
+        maxChildSize: 0.9,
+        builder: (_, controller) => ListView(
+          controller: controller,
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+          children: [
+            MealThumbnail(
+              label: item.nameUz,
+              width: double.infinity,
+              height: 170,
+              radius: 16,
+            ),
+            const SizedBox(height: 12),
+            Text(item.nameUz, style: text.titleLarge),
+            const SizedBox(height: 6),
+            Text(
+              '${formatGrams(item.weightG)} · ${formatKcal(item.kcal)} · '
+              '${l10n.protein} ${formatGrams(item.proteinG)} · '
+              '${l10n.fat} ${formatGrams(item.fatG)} · '
+              '${l10n.carbs} ${formatGrams(item.carbsG)}',
+              style: text.bodySmall?.copyWith(color: context.nutri.muted),
+            ),
+            if (item.ingredients.isNotEmpty) ...[
+              const SizedBox(height: 14),
+              Text(l10n.ingredientsTitle, style: text.titleSmall),
+              const SizedBox(height: 6),
+              ...item.ingredients.map(
+                (ing) => Padding(
+                  padding: const EdgeInsets.only(bottom: 4),
+                  child: Row(
+                    children: [
+                      MealThumbnail(
+                        label: ing.nameUz,
+                        width: 28,
+                        height: 28,
+                        radius: 7,
+                        icon: Icons.eco_outlined,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(child: Text(ing.nameUz, style: text.bodySmall)),
+                      Text(
+                        formatGrams(ing.amountG),
+                        style: text.labelSmall?.copyWith(
+                          color: context.nutri.muted,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+            if (steps.isNotEmpty) ...[
+              const SizedBox(height: 14),
+              Text(l10n.stepsTitle, style: text.titleSmall),
+              const SizedBox(height: 8),
+              ...List.generate(steps.length, (i) {
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      CircleAvatar(
+                        radius: 11,
+                        backgroundColor: context.colors.primaryContainer,
+                        child: Text(
+                          '${i + 1}',
+                          style: text.labelSmall?.copyWith(
+                            color: context.colors.primary,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(child: Text(steps[i], style: text.bodySmall)),
+                    ],
+                  ),
+                );
+              }),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final text = Theme.of(context).textTheme;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 9, 6, 9),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  item.nameUz,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: text.titleSmall,
-                ),
-                const SizedBox(height: 3),
-                Text(
-                  '${formatGrams(item.weightG)} · ${formatKcal(item.kcal)} · '
-                  'O ${formatGrams(item.proteinG)} · '
-                  'Y ${formatGrams(item.fatG)} · '
-                  'U ${formatGrams(item.carbsG)}',
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: text.labelSmall,
-                ),
-              ],
+    return InkWell(
+      onTap: () => _showManual(context),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 9, 6, 9),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            MealThumbnail(
+              label: item.nameUz,
+              width: 52,
+              height: 52,
+              radius: 12,
             ),
-          ),
-          SizedBox(
-            width: 34,
-            height: 34,
-            child: IconButton(
-              tooltip: l10n.swap,
-              padding: EdgeInsets.zero,
-              visualDensity: VisualDensity.compact,
-              onPressed: busy ? null : onSwap,
-              icon: const Icon(Icons.swap_horiz_rounded, size: 19),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    item.nameUz,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: text.titleSmall,
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    '${formatGrams(item.weightG)} · ${formatKcal(item.kcal)} · '
+                    '${l10n.protein} ${formatGrams(item.proteinG)} · '
+                    '${l10n.fat} ${formatGrams(item.fatG)} · '
+                    '${l10n.carbs} ${formatGrams(item.carbsG)}',
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: text.labelSmall,
+                  ),
+                ],
+              ),
             ),
-          ),
-        ],
+            SizedBox(
+              width: 34,
+              height: 34,
+              child: IconButton(
+                tooltip: l10n.swap,
+                padding: EdgeInsets.zero,
+                visualDensity: VisualDensity.compact,
+                onPressed: busy ? null : onSwap,
+                icon: const Icon(Icons.swap_horiz_rounded, size: 19),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

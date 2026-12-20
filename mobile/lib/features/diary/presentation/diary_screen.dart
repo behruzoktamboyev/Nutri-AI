@@ -7,6 +7,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/error_text.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/utils/formatters.dart';
+import '../../../core/widgets/nutri_pull_to_refresh.dart';
 import '../../../core/widgets/nutri_widgets.dart';
 import '../../diet_tables/models/kundalik_models.dart';
 import '../../diet_tables/presentation/kundalik_guidance_panel.dart';
@@ -376,32 +377,44 @@ class _DiaryScreenState extends State<DiaryScreen> {
             ? const CardSkeletonList(count: 4)
             : _error != null
                 ? AppErrorView(message: _error!, onRetry: _load)
-                : RefreshIndicator(
+                : NutriPullToRefresh(
                     onRefresh: _load,
-                    child: ListView(
+                    builder: (context, pullOffset, heroOpacity, _) => ListView(
+                      physics: const AlwaysScrollableScrollPhysics(
+                        parent: BouncingScrollPhysics(),
+                      ),
                       padding: const EdgeInsets.fromLTRB(12, 8, 12, 20),
                       children: [
-                        _DiaryTopHeader(
-                          date: _date,
-                          isToday: _daysAgo == 0,
-                          initial: initial,
-                          calendarTooltip: l10n.historyTitle,
-                          onOpenCalendar: _openHistory,
-                          onOpenProfile: widget.onOpenProfile,
-                        ),
-                        const SizedBox(height: 10),
-                        _buildGoalCard(
-                          context,
-                          diary,
-                          targetKcal,
-                        ),
-                        const SizedBox(height: 8),
-                        _buildMacrosCard(
-                          context,
-                          diary,
-                          targetProtein,
-                          targetFat,
-                          targetCarbs,
+                        PullFadeHeader(
+                          pullOffset: pullOffset,
+                          opacity: heroOpacity,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              _DiaryTopHeader(
+                                date: _date,
+                                isToday: _daysAgo == 0,
+                                initial: initial,
+                                calendarTooltip: l10n.historyTitle,
+                                onOpenCalendar: _openHistory,
+                                onOpenProfile: widget.onOpenProfile,
+                              ),
+                              const SizedBox(height: 10),
+                              _buildGoalCard(
+                                context,
+                                diary,
+                                targetKcal,
+                              ),
+                              const SizedBox(height: 8),
+                              _buildMacrosCard(
+                                context,
+                                diary,
+                                targetProtein,
+                                targetFat,
+                                targetCarbs,
+                              ),
+                            ],
+                          ),
                         ),
                         const SizedBox(height: 12),
                       if (_kundalik != null) ...[

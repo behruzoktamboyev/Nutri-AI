@@ -58,6 +58,10 @@ abstract class AppPreferencesStorage {
   List<Map<String, dynamic>> readChatHistory(int userId);
   Future<void> writeChatHistory(int userId, List<Map<String, dynamic>> messages);
   Future<void> clearChatHistory(int userId);
+  List<Map<String, dynamic>> readChatThreads(int userId);
+  Future<void> writeChatThreads(int userId, List<Map<String, dynamic>> threads);
+  String? readActiveChatThreadId(int userId);
+  Future<void> writeActiveChatThreadId(int userId, String? threadId);
 }
 
 class SharedPrefsAppPreferencesStorage implements AppPreferencesStorage {
@@ -66,6 +70,9 @@ class SharedPrefsAppPreferencesStorage implements AppPreferencesStorage {
   static const String _themeKey = 'nutri_ai_theme_mode';
   static const String _localeKey = 'nutri_ai_locale_code';
   static String _chatKey(int userId) => 'nutri_ai_chat_history_$userId';
+  static String _threadsKey(int userId) => 'nutri_ai_chat_threads_$userId';
+  static String _activeThreadKey(int userId) =>
+      'nutri_ai_active_chat_thread_$userId';
 
   final SharedPreferences _prefs;
 
@@ -115,12 +122,52 @@ class SharedPrefsAppPreferencesStorage implements AppPreferencesStorage {
   Future<void> clearChatHistory(int userId) async {
     await _prefs.remove(_chatKey(userId));
   }
+
+  @override
+  List<Map<String, dynamic>> readChatThreads(int userId) {
+    final raw = _prefs.getString(_threadsKey(userId));
+    if (raw == null || raw.isEmpty) return const [];
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is! List) return const [];
+      return decoded
+          .whereType<Map>()
+          .map((m) => Map<String, dynamic>.from(m))
+          .toList();
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  @override
+  Future<void> writeChatThreads(
+    int userId,
+    List<Map<String, dynamic>> threads,
+  ) async {
+    final trimmed = threads.length > 25 ? threads.sublist(0, 25) : threads;
+    await _prefs.setString(_threadsKey(userId), jsonEncode(trimmed));
+  }
+
+  @override
+  String? readActiveChatThreadId(int userId) =>
+      _prefs.getString(_activeThreadKey(userId));
+
+  @override
+  Future<void> writeActiveChatThreadId(int userId, String? threadId) async {
+    if (threadId == null || threadId.isEmpty) {
+      await _prefs.remove(_activeThreadKey(userId));
+    } else {
+      await _prefs.setString(_activeThreadKey(userId), threadId);
+    }
+  }
 }
 
 class InMemoryAppPreferencesStorage implements AppPreferencesStorage {
   String _themeMode = 'light';
   String _localeCode = 'uz';
   final Map<int, List<Map<String, dynamic>>> _chatHistory = {};
+  final Map<int, List<Map<String, dynamic>>> _chatThreads = {};
+  final Map<int, String?> _activeThreads = {};
 
   @override
   String readThemeMode() => _themeMode;
@@ -153,5 +200,25 @@ class InMemoryAppPreferencesStorage implements AppPreferencesStorage {
   @override
   Future<void> clearChatHistory(int userId) async {
     _chatHistory.remove(userId);
+  }
+
+  @override
+  List<Map<String, dynamic>> readChatThreads(int userId) =>
+      List.unmodifiable(_chatThreads[userId] ?? const []);
+
+  @override
+  Future<void> writeChatThreads(
+    int userId,
+    List<Map<String, dynamic>> threads,
+  ) async {
+    _chatThreads[userId] = List<Map<String, dynamic>>.from(threads);
+  }
+
+  @override
+  String? readActiveChatThreadId(int userId) => _activeThreads[userId];
+
+  @override
+  Future<void> writeActiveChatThreadId(int userId, String? threadId) async {
+    _activeThreads[userId] = threadId;
   }
 }

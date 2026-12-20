@@ -24,3 +24,6 @@ flutter:
   generate: true
   assets:
     - assets/logo_mark.png
+    - assets/ai_legal_policy.md
+    - assets/images/dishes/
+    - assets/images/ingredients/

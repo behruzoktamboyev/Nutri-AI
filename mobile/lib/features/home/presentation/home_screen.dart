@@ -9,6 +9,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/error_text.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/utils/labels.dart';
+import '../../../core/widgets/nutri_pull_to_refresh.dart';
 import '../../../core/widgets/nutri_widgets.dart';
 import '../../diet_tables/domain/diet_table_catalog.dart';
 import '../../diary/models/diary_models.dart';
@@ -193,62 +194,78 @@ class _HomeScreenState extends State<HomeScreen> {
                     message: _error!,
                     onRetry: () => _load(),
                   )
-                : RefreshIndicator(
+                : NutriPullToRefresh(
                     onRefresh: () => _load(showLoading: false),
-                    child: ListView(
+                    builder: (context, pullOffset, heroOpacity, _) => ListView(
+                      physics: const AlwaysScrollableScrollPhysics(
+                        parent: BouncingScrollPhysics(),
+                      ),
                       padding: const EdgeInsets.fromLTRB(16, 12, 16, 36),
                       children: [
-                        _Header(
-                          now: selectedDate,
-                          isToday: _daysAgo == 0,
-                          displayName: session.user?.displayName ?? '',
-                          onOpenProfile: widget.onOpenProfile,
-                        ),
-                        const SizedBox(height: 12),
-                        Container(
-                          decoration: BoxDecoration(
-                            color: context.colors.surface,
-                            borderRadius: BorderRadius.circular(24),
-                            border: Border.all(
-                              color: context.colors.outline.withValues(alpha: 0.55),
-                            ),
-                            boxShadow: [
-                              BoxShadow(
-                                color: context.colors.shadow.withValues(alpha: 0.06),
-                                blurRadius: 16,
-                                offset: const Offset(0, 6),
-                              ),
-                            ],
-                          ),
-                          clipBehavior: Clip.antiAlias,
+                        PullFadeHeader(
+                          pullOffset: pullOffset,
+                          opacity: heroOpacity,
                           child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
-                              _HeroCard(
-                                consumedKcal: consumedKcal.toDouble(),
-                                remainingKcal: remainingKcal.toDouble(),
-                                targetKcal: targetKcal.toDouble(),
-                                dietTableLabel: recommendedTable.code,
-                                onViewStatistics: widget.onOpenDiary,
+                              _Header(
+                                now: selectedDate,
+                                isToday: _daysAgo == 0,
+                                displayName: session.user?.displayName ?? '',
+                                onOpenProfile: widget.onOpenProfile,
                               ),
-                              Divider(
-                                height: 1,
-                                color: context.colors.outline.withValues(alpha: 0.45),
-                              ),
-                              SizedBox(
-                                height: 74,
-                                child: _MacroBreakdownCard(
-                                  consumedProtein:
-                                      _diary?.consumedProtein ?? 0,
-                                  targetProtein:
-                                      (profile?.effectiveProteinG ?? 120)
-                                          .toDouble(),
-                                  consumedFat: _diary?.consumedFat ?? 0,
-                                  targetFat:
-                                      (profile?.effectiveFatG ?? 70).toDouble(),
-                                  consumedCarbs: _diary?.consumedCarbs ?? 0,
-                                  targetCarbs:
-                                      (profile?.effectiveCarbsG ?? 250)
-                                          .toDouble(),
+                              const SizedBox(height: 12),
+                              Container(
+                                decoration: BoxDecoration(
+                                  color: context.colors.surface,
+                                  borderRadius: BorderRadius.circular(24),
+                                  border: Border.all(
+                                    color: context.colors.outline
+                                        .withValues(alpha: 0.55),
+                                  ),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: context.colors.shadow
+                                          .withValues(alpha: 0.06),
+                                      blurRadius: 16,
+                                      offset: const Offset(0, 6),
+                                    ),
+                                  ],
+                                ),
+                                clipBehavior: Clip.antiAlias,
+                                child: Column(
+                                  children: [
+                                    _HeroCard(
+                                      consumedKcal: consumedKcal.toDouble(),
+                                      remainingKcal: remainingKcal.toDouble(),
+                                      targetKcal: targetKcal.toDouble(),
+                                      dietTableLabel: recommendedTable.code,
+                                      onViewStatistics: widget.onOpenDiary,
+                                    ),
+                                    Divider(
+                                      height: 1,
+                                      color: context.colors.outline
+                                          .withValues(alpha: 0.45),
+                                    ),
+                                    SizedBox(
+                                      height: 74,
+                                      child: _MacroBreakdownCard(
+                                        consumedProtein:
+                                            _diary?.consumedProtein ?? 0,
+                                        targetProtein:
+                                            (profile?.effectiveProteinG ?? 120)
+                                                .toDouble(),
+                                        consumedFat: _diary?.consumedFat ?? 0,
+                                        targetFat: (profile?.effectiveFatG ?? 70)
+                                            .toDouble(),
+                                        consumedCarbs:
+                                            _diary?.consumedCarbs ?? 0,
+                                        targetCarbs:
+                                            (profile?.effectiveCarbsG ?? 250)
+                                                .toDouble(),
+                                      ),
+                                    ),
+                                  ],
                                 ),
                               ),
                             ],
@@ -1091,11 +1108,6 @@ class _PlanRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final isLunch = item.slot == MealSlot.lunch;
-    final circleColor = isLunch
-        ? context.nutri.infoContainer
-        : context.nutri.accentContainer;
-    final iconColor = isLunch ? context.nutri.info : context.colors.primary;
     final icon = switch (item.slot) {
       MealSlot.breakfast => Icons.wb_sunny_outlined,
       MealSlot.lunch => Icons.lunch_dining_outlined,
@@ -1106,14 +1118,12 @@ class _PlanRow extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 10),
       child: Row(
         children: [
-          Container(
-            width: 32,
-            height: 32,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: circleColor,
-            ),
-            child: Icon(icon, size: 16, color: iconColor),
+          MealThumbnail(
+            label: item.nameUz,
+            width: 42,
+            height: 42,
+            radius: 10,
+            icon: icon,
           ),
           const SizedBox(width: 10),
           Expanded(

@@ -1284,5 +1284,18 @@
   "themeSystem": "System",
   "languageEnglish": "English",
   "languageRussian": "Русский",
-  "chatClearHistory": "Clear chat"
+  "chatClearHistory": "Clear chat",
+  "welcomeNewYearBadge": "✨ New Year 2027 • Healthy Start",
+  "welcomeHeroTitle": "Uzbek cuisine. Doctor's diet. Personal AI.",
+  "welcomeHeroSubtitle": "Start 2027 with a healthy habit — your personalized daily plan ready in 60 seconds.",
+  "welcomeTrustPevzner": "15 Pevzner tables",
+  "welcomeTrustDishes": "48+ national dishes",
+  "welcomeTrustAi": "AI diet guidance",
+  "welcomePrimaryCta": "Build my 2027 plan →",
+  "welcomeDemoQuickLabel": "Demo accounts (quick judge login)",
+  "chatNewThread": "New chat",
+  "chatConversations": "Conversations",
+  "chatNoConversations": "No saved conversations yet",
+  "chatMedicineRefusal": "Nutri AI does not recommend or prescribe medicines — please consult a licensed physician for medication advice.",
+  "chatSafetyPrecaution": "Precaution: monitor personal tolerance and allergies; consult your doctor or dietitian for medical conditions."
 }

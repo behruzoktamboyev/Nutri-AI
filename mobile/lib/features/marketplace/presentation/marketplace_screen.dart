@@ -7,6 +7,7 @@ import '../../../core/l10n/l10n_ext.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/error_text.dart';
 import '../../../core/utils/formatters.dart';
+import '../../../core/widgets/nutri_pull_to_refresh.dart';
 import '../../../core/widgets/nutri_widgets.dart';
 import '../../profile/models/profile_models.dart';
 import '../models/marketplace_models.dart';
@@ -573,37 +574,49 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
     final text = Theme.of(context).textTheme;
     final items = _visibleItems;
     final kitchens = _kitchenById;
-    return RefreshIndicator(
+    return NutriPullToRefresh(
       onRefresh: _load,
-      child: ListView(
+      builder: (context, pullOffset, heroOpacity, _) => ListView(
+        physics: const AlwaysScrollableScrollPhysics(
+          parent: BouncingScrollPhysics(),
+        ),
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
         children: [
-          TextField(
-            controller: _searchController,
-            onChanged: (_) => setState(() {}),
-            style: text.bodyMedium,
-            decoration: InputDecoration(
-              hintText: l10n.marketSearchHint,
-              isDense: true,
-              contentPadding: const EdgeInsets.symmetric(
-                horizontal: 12,
-                vertical: 10,
-              ),
-              prefixIconConstraints: const BoxConstraints(minWidth: 38),
-              prefixIcon: const Icon(Icons.search_rounded, size: 20),
-              suffixIcon: _searchController.text.isEmpty
-                  ? null
-                  : IconButton(
-                      tooltip: l10n.resetFilters,
-                      onPressed: () {
-                        _searchController.clear();
-                        setState(() {});
-                      },
-                      icon: const Icon(Icons.close_rounded, size: 18),
+          PullFadeHeader(
+            pullOffset: pullOffset,
+            opacity: heroOpacity,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                TextField(
+                  controller: _searchController,
+                  onChanged: (_) => setState(() {}),
+                  style: text.bodyMedium,
+                  decoration: InputDecoration(
+                    hintText: l10n.marketSearchHint,
+                    isDense: true,
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 10,
                     ),
+                    prefixIconConstraints: const BoxConstraints(minWidth: 38),
+                    prefixIcon: const Icon(Icons.search_rounded, size: 20),
+                    suffixIcon: _searchController.text.isEmpty
+                        ? null
+                        : IconButton(
+                            tooltip: l10n.resetFilters,
+                            onPressed: () {
+                              _searchController.clear();
+                              setState(() {});
+                            },
+                            icon: const Icon(Icons.close_rounded, size: 18),
+                          ),
+                  ),
+                ),
+                const SizedBox(height: 8),
+              ],
             ),
           ),
-          const SizedBox(height: 8),
           Row(
             children: [
               Icon(
@@ -837,19 +850,13 @@ class _MenuItemCard extends StatelessWidget {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Container(
-                  width: 52,
-                  height: 52,
-                  decoration: BoxDecoration(
-                    color: context.nutri.accentContainer,
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  child: Icon(
-                    Icons.restaurant_rounded,
-                    size: 22,
-                    color: context.colors.primary,
-                    semanticLabel: item.nameUz,
-                  ),
+                MealThumbnail(
+                  label: item.nameUz,
+                  imageUrl: item.imageUrl,
+                  width: 58,
+                  height: 58,
+                  radius: 14,
+                  icon: Icons.restaurant_rounded,
                 ),
                 const SizedBox(width: 10),
                 Expanded(
@@ -990,19 +997,13 @@ class _MenuItemDetailSheetState extends State<_MenuItemDetailSheet> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           mainAxisSize: MainAxisSize.min,
           children: [
-            Container(
-              height: 140,
-              decoration: BoxDecoration(
-                color: context.colors.primaryContainer,
-                borderRadius: BorderRadius.circular(16),
-              ),
-              alignment: Alignment.center,
-              child: Icon(
-                Icons.restaurant_rounded,
-                size: 56,
-                color: context.colors.primary,
-                semanticLabel: item.nameUz,
-              ),
+            MealThumbnail(
+              label: item.nameUz,
+              imageUrl: item.imageUrl,
+              width: double.infinity,
+              height: 170,
+              radius: 16,
+              icon: Icons.restaurant_rounded,
             ),
             const SizedBox(height: 12),
             Text(item.nameUz, style: text.titleLarge),

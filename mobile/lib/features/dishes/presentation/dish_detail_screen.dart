@@ -8,6 +8,7 @@ import '../../../core/utils/formatters.dart';
 import '../../../core/utils/labels.dart';
 import '../../../core/widgets/nutri_widgets.dart';
 import '../../diary/models/diary_models.dart';
+import '../domain/cooking_manuals.dart';
 import '../models/dish_models.dart';
 
 class DishDetailScreen extends StatefulWidget {
@@ -233,22 +234,23 @@ class _DishDetailScreenState extends State<DishDetailScreen> {
     final fat = _fatPer100g * _grams / 100;
     final carbs = _carbsPer100g * _grams / 100;
     final price = variant?.estimatedPriceUzs ?? dish.estimatedCostUzs;
+    final cookingSteps = CookingManuals.resolve(
+      slug: dish.slug,
+      name: dish.nameUz,
+      existingSteps: dish.recipeStepsUz,
+      category: dish.category,
+    );
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
       children: [
-        Container(
-          height: 180,
-          decoration: BoxDecoration(
-            color: context.colors.primaryContainer,
-            borderRadius: BorderRadius.circular(20),
-          ),
-          alignment: Alignment.center,
-          child: Icon(
-            Icons.restaurant_rounded,
-            size: 64,
-            color: context.colors.primary,
-            semanticLabel: dish.nameUz,
-          ),
+        MealThumbnail(
+          label: dish.nameUz,
+          slug: dish.slug,
+          imageUrl: dish.imageUrl,
+          width: double.infinity,
+          height: 200,
+          radius: 20,
+          icon: Icons.restaurant_rounded,
         ),
         const SizedBox(height: 14),
         Row(
@@ -455,6 +457,13 @@ class _DishDetailScreenState extends State<DishDetailScreen> {
                 .map(
                   (ingredient) => ListTile(
                     dense: true,
+                    leading: MealThumbnail(
+                      label: ingredient.ingredientNameUz,
+                      width: 36,
+                      height: 36,
+                      radius: 9,
+                      icon: Icons.eco_outlined,
+                    ),
                     title: Text(ingredient.ingredientNameUz, style: text.bodyMedium),
                     trailing: Text(
                       formatGrams(ingredient.weightG),
@@ -465,11 +474,11 @@ class _DishDetailScreenState extends State<DishDetailScreen> {
                 .toList(),
           ),
         ),
-        if (dish.recipeStepsUz.isNotEmpty) ...[
+        if (cookingSteps.isNotEmpty) ...[
           const SizedBox(height: 16),
           Text(l10n.stepsTitle, style: text.titleSmall),
           const SizedBox(height: 8),
-          ...List.generate(dish.recipeStepsUz.length, (index) {
+          ...List.generate(cookingSteps.length, (index) {
             return Padding(
               padding: const EdgeInsets.only(bottom: 8),
               child: Row(
@@ -487,7 +496,7 @@ class _DishDetailScreenState extends State<DishDetailScreen> {
                   ),
                   const SizedBox(width: 10),
                   Expanded(
-                    child: Text(dish.recipeStepsUz[index], style: text.bodyMedium),
+                    child: Text(cookingSteps[index], style: text.bodyMedium),
                   ),
                 ],
               ),

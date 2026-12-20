@@ -7,6 +7,7 @@ import '../../features/marketplace/models/marketplace_models.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../l10n/l10n_ext.dart';
 import '../theme/app_colors.dart';
+import '../utils/food_image_assets.dart';
 
 class NutriLogo extends StatelessWidget {
   const NutriLogo({super.key, this.size = 28});
@@ -45,6 +46,7 @@ class MealThumbnail extends StatelessWidget {
   const MealThumbnail({
     super.key,
     required this.label,
+    this.slug,
     this.imageUrl,
     this.width = 64,
     this.height = 64,
@@ -53,6 +55,7 @@ class MealThumbnail extends StatelessWidget {
   });
 
   final String label;
+  final String? slug;
   final String? imageUrl;
   final double width;
   final double height;
@@ -75,25 +78,41 @@ class MealThumbnail extends StatelessWidget {
       alignment: Alignment.center,
       child: Icon(
         icon,
-        size: width * 0.36,
+        size: (width < height ? width : height) * 0.36,
         color: colors.primary,
         semanticLabel: label,
       ),
     );
+    final bundledAsset = FoodImageAssets.resolve(
+      slug: slug,
+      name: label,
+      imageUrl: imageUrl,
+    );
     final url = imageUrl?.trim();
-    final content = (url == null || url.isEmpty)
-        ? fallback
-        : Image.network(
-            url,
-            width: width,
-            height: height,
-            fit: BoxFit.cover,
-            errorBuilder: (_, __, ___) => fallback,
-            loadingBuilder: (context, child, progress) {
-              if (progress == null) return child;
-              return fallback;
-            },
-          );
+    final Widget content;
+    if (bundledAsset != null) {
+      content = Image.asset(
+        bundledAsset,
+        width: width,
+        height: height,
+        fit: BoxFit.cover,
+        errorBuilder: (_, __, ___) => fallback,
+      );
+    } else if (url != null && url.isNotEmpty) {
+      content = Image.network(
+        url,
+        width: width,
+        height: height,
+        fit: BoxFit.cover,
+        errorBuilder: (_, __, ___) => fallback,
+        loadingBuilder: (context, child, progress) {
+          if (progress == null) return child;
+          return fallback;
+        },
+      );
+    } else {
+      content = fallback;
+    }
     return ClipRRect(
       borderRadius: BorderRadius.circular(radius),
       child: SizedBox(width: width, height: height, child: content),

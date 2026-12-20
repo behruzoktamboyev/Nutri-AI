@@ -196,6 +196,15 @@ class _CartLineCard extends StatelessWidget {
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  MealThumbnail(
+                    label: item.nameUz,
+                    imageUrl: item.imageUrl,
+                    width: 48,
+                    height: 48,
+                    radius: 10,
+                    icon: Icons.restaurant_rounded,
+                  ),
+                  const SizedBox(width: 10),
                   Expanded(
                     child: Text(
                       item.nameUz,

@@ -1023,5 +1023,18 @@
   "themeSystem": "Tizim",
   "languageEnglish": "English",
   "languageRussian": "Русский",
-  "chatClearHistory": "Tarixni tozalash"
+  "chatClearHistory": "Tarixni tozalash",
+  "welcomeNewYearBadge": "✨ Yangi yil 2027 • Sog'lom boshlanish",
+  "welcomeHeroTitle": "O'zbek taomlari. Shifokor parhezi. Shaxsiy AI.",
+  "welcomeHeroSubtitle": "2027-yilni sog'lom odat bilan boshlang — sizga mos kunlik reja 60 soniyada tayyor.",
+  "welcomeTrustPevzner": "15 ta Pevzner stoli",
+  "welcomeTrustDishes": "48+ milliy taom",
+  "welcomeTrustAi": "AI parhez nazorati",
+  "welcomePrimaryCta": "2027-yilgi rejamni tuzish →",
+  "welcomeDemoQuickLabel": "Sinov hisoblari (hakamlar uchun)",
+  "chatNewThread": "Yangi suhbat",
+  "chatConversations": "Suhbatlar",
+  "chatNoConversations": "Hozircha saqlangan suhbat yo'q",
+  "chatMedicineRefusal": "Nutri AI dori-darmon yoki tibbiy preparatlar tavsiya qilmaydi — dorilar bo'yicha shifokorga murojaat qiling.",
+  "chatSafetyPrecaution": "Eslatma: allergiya va shaxsiy holatingizni hisobga oling; surunkali kasallikda shifokor bilan maslahatlashing."
 }

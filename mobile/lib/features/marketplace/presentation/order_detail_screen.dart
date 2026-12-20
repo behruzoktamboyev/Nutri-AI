@@ -269,31 +269,45 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                   ...order.items.map(
                     (item) => Padding(
                       padding: const EdgeInsets.only(bottom: 10),
-                      child: Column(
+                      child: Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Row(
-                            children: [
-                              Expanded(
-                                child: Text(
-                                  '${item.nameUz} × ${item.quantity}',
-                                  style: text.bodyLarge,
-                                ),
-                              ),
-                              Text(
-                                formatUzs(item.priceUzs * item.quantity),
-                                style: text.bodyLarge,
-                              ),
-                            ],
+                          MealThumbnail(
+                            label: item.nameUz,
+                            width: 44,
+                            height: 44,
+                            radius: 10,
                           ),
-                          const SizedBox(height: 2),
-                          Text(
-                            '${formatGrams(item.weightG)} · '
-                            '${formatKcal(item.kcal)} · '
-                            'O ${formatGrams(item.proteinG)} · '
-                            'Y ${formatGrams(item.fatG)} · '
-                            'U ${formatGrams(item.carbsG)}',
-                            style: text.bodySmall,
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: Text(
+                                        '${item.nameUz} × ${item.quantity}',
+                                        style: text.bodyLarge,
+                                      ),
+                                    ),
+                                    Text(
+                                      formatUzs(item.priceUzs * item.quantity),
+                                      style: text.bodyLarge,
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  '${formatGrams(item.weightG)} · '
+                                  '${formatKcal(item.kcal)} · '
+                                  'O ${formatGrams(item.proteinG)} · '
+                                  'Y ${formatGrams(item.fatG)} · '
+                                  'U ${formatGrams(item.carbsG)}',
+                                  style: text.bodySmall,
+                                ),
+                              ],
+                            ),
                           ),
                         ],
                       ),

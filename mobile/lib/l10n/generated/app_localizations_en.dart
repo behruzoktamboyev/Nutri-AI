@@ -169,7 +169,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String otpSubtitle(String identifier) {
-    return '6-digit code sent to $identifier';
+    return '6-digit code sent to ${identifier}';
   }
 
   @override
@@ -177,7 +177,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String otpDevHint(String code) {
-    return 'Test code: $code';
+    return 'Test code: ${code}';
   }
 
   @override
@@ -219,7 +219,7 @@ class AppLocalizationsEn extends AppLocalizations {
     final String currentString = currentNumberFormat.format(current);
     final intl.NumberFormat totalNumberFormat = intl.NumberFormat.decimalPattern(localeName);
     final String totalString = totalNumberFormat.format(total);
-    return '$currentString/$totalString';
+    return '${currentString}/${totalString}';
   }
 
   @override
@@ -341,12 +341,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String greeting(String name) {
-    return 'Hi, $name';
+    return 'Hi, ${name}';
   }
 
   @override
   String todayLabel(String date) {
-    return 'Today, $date';
+    return 'Today, ${date}';
   }
 
   @override
@@ -354,7 +354,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String ofKcal(String consumed, String target) {
-    return '$consumed/$target kcal';
+    return '${consumed}/${target} kcal';
   }
 
   @override
@@ -418,7 +418,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String kundalikTableBadge(int number, String title) {
     final intl.NumberFormat numberNumberFormat = intl.NumberFormat.decimalPattern(localeName);
     final String numberString = numberNumberFormat.format(number);
-    return 'Diet Table #$numberString — $title';
+    return 'Diet Table #${numberString} — ${title}';
   }
 
   @override
@@ -485,7 +485,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String streakDays(int days) {
     final intl.NumberFormat daysNumberFormat = intl.NumberFormat.decimalPattern(localeName);
     final String daysString = daysNumberFormat.format(days);
-    return '$daysString days';
+    return '${daysString} days';
   }
 
   @override
@@ -520,7 +520,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String remainingShort(String kcal) {
-    return '$kcal left';
+    return '${kcal} left';
   }
 
   @override
@@ -561,7 +561,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String rawWeightG(String grams) {
-    return '$grams g';
+    return '${grams} g';
   }
 
   @override
@@ -659,7 +659,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String kcalPerPortion(String kcal) {
-    return '$kcal kcal';
+    return '${kcal} kcal';
   }
 
   @override
@@ -724,14 +724,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String identified(String name) {
-    return 'Detected: $name';
+    return 'Detected: ${name}';
   }
 
   @override
   String confidence(int percent) {
     final intl.NumberFormat percentNumberFormat = intl.NumberFormat.decimalPattern(localeName);
     final String percentString = percentNumberFormat.format(percent);
-    return '$percentString% confidence';
+    return '${percentString}% confidence';
   }
 
   @override
@@ -772,14 +772,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String planRange(String start, String end, String kcal) {
-    return '$start–$end · $kcal kcal/day';
+    return '${start}–${end} · ${kcal} kcal/day';
   }
 
   @override
   String dayLabel(int n) {
     final intl.NumberFormat nNumberFormat = intl.NumberFormat.decimalPattern(localeName);
     final String nString = nNumberFormat.format(n);
-    return 'Day $nString';
+    return 'Day ${nString}';
   }
 
   @override
@@ -820,7 +820,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String dayTotal(String actual, String target) {
-    return 'Daily total: $actual / $target kcal';
+    return 'Daily total: ${actual} / ${target} kcal';
   }
 
   @override
@@ -835,14 +835,14 @@ class AppLocalizationsEn extends AppLocalizations {
     final String checkedString = checkedNumberFormat.format(checked);
     final intl.NumberFormat totalNumberFormat = intl.NumberFormat.decimalPattern(localeName);
     final String totalString = totalNumberFormat.format(total);
-    return '$checkedString/$totalString checked';
+    return '${checkedString}/${totalString} checked';
   }
 
   @override
   String familyMultiplier(int n) {
     final intl.NumberFormat nNumberFormat = intl.NumberFormat.decimalPattern(localeName);
     final String nString = nNumberFormat.format(n);
-    return 'Family mode ×$nString';
+    return 'Family mode ×${nString}';
   }
 
   @override
@@ -936,7 +936,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String remainingStock(int count) {
     final intl.NumberFormat countNumberFormat = intl.NumberFormat.decimalPattern(localeName);
     final String countString = countNumberFormat.format(count);
-    return 'Left: $countString';
+    return 'Left: ${countString}';
   }
 
   @override
@@ -1108,7 +1108,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String resendIn(int seconds) {
     final intl.NumberFormat secondsNumberFormat = intl.NumberFormat.decimalPattern(localeName);
     final String secondsString = secondsNumberFormat.format(seconds);
-    return 'Resend in $secondsStrings';
+    return 'Resend in ${secondsString}s';
   }
 
   @override
@@ -1191,7 +1191,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String weeklyPace(String kg) {
-    return 'Approx. $kg kg/week';
+    return 'Approx. ${kg} kg/week';
   }
 
   @override
@@ -1403,7 +1403,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String orderSuccessBody(String id) {
-    return 'Order number: $id';
+    return 'Order number: ${id}';
   }
 
   @override
@@ -1573,7 +1573,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String renewsOn(String date) {
-    return 'Next billing: $date';
+    return 'Next billing: ${date}';
   }
 
   @override
@@ -1587,7 +1587,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String dietitianPrice(String price) {
-    return 'Fee: $price';
+    return 'Fee: ${price}';
   }
 
   @override
@@ -1667,12 +1667,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String memberSince(String date) {
-    return 'Member since $date';
+    return 'Member since ${date}';
   }
 
   @override
   String subscriptionUntil(String date) {
-    return 'Valid until $date';
+    return 'Valid until ${date}';
   }
 
   @override
@@ -1879,12 +1879,12 @@ class AppLocalizationsEn extends AppLocalizations {
     final String usedString = usedNumberFormat.format(used);
     final intl.NumberFormat totalNumberFormat = intl.NumberFormat.decimalPattern(localeName);
     final String totalString = totalNumberFormat.format(total);
-    return '$usedString/$totalString seats used';
+    return '${usedString}/${totalString} seats used';
   }
 
   @override
   String budgetPerMember(String budget) {
-    return '$budget/mo per member';
+    return '${budget}/mo per member';
   }
 
   @override
@@ -2093,7 +2093,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String commissionPreview(String percent) {
-    return 'Rate: $percent%';
+    return 'Rate: ${percent}%';
   }
 
   @override
@@ -2314,7 +2314,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String deliveryFeeFrom(String price) {
-    return 'Delivery: $price';
+    return 'Delivery: ${price}';
   }
 
   @override
@@ -2328,7 +2328,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String overKcal(String kcal) {
-    return '$kcal over target';
+    return '${kcal} over target';
   }
 
   @override
@@ -2422,7 +2422,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String orderLineQty(int qty) {
     final intl.NumberFormat qtyNumberFormat = intl.NumberFormat.decimalPattern(localeName);
     final String qtyString = qtyNumberFormat.format(qty);
-    return '$qtyString pcs';
+    return '${qtyString} pcs';
   }
 
   @override
@@ -2486,24 +2486,24 @@ class AppLocalizationsEn extends AppLocalizations {
   String yearsShort(int n) {
     final intl.NumberFormat nNumberFormat = intl.NumberFormat.decimalPattern(localeName);
     final String nString = nNumberFormat.format(n);
-    return '$nString yrs';
+    return '${nString} yrs';
   }
 
   @override
   String cmShort(int n) {
     final intl.NumberFormat nNumberFormat = intl.NumberFormat.decimalPattern(localeName);
     final String nString = nNumberFormat.format(n);
-    return '$nString cm';
+    return '${nString} cm';
   }
 
   @override
   String kgShort(String value) {
-    return '$value kg';
+    return '${value} kg';
   }
 
   @override
   String waterTargetLabel(String value) {
-    return 'Target: $value';
+    return 'Target: ${value}';
   }
 
   @override
@@ -2511,12 +2511,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String weightTrendDown(String value) {
-    return 'Down $value kg';
+    return 'Down ${value} kg';
   }
 
   @override
   String weightTrendUp(String value) {
-    return 'Up $value kg';
+    return 'Up ${value} kg';
   }
 
   @override
@@ -2643,7 +2643,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String dietTableNumber(int number) {
     final intl.NumberFormat numberNumberFormat = intl.NumberFormat.decimalPattern(localeName);
     final String numberString = numberNumberFormat.format(number);
-    return 'Diet Table #$numberString';
+    return 'Diet Table #${numberString}';
   }
 
   @override
@@ -2662,7 +2662,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String dietTableCodeLabel(int number) {
     final intl.NumberFormat numberNumberFormat = intl.NumberFormat.decimalPattern(localeName);
     final String numberString = numberNumberFormat.format(number);
-    return '#$numberString';
+    return '#${numberString}';
   }
 
   @override
@@ -3009,7 +3009,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String suggestedPlanForYou(String goal) {
-    return 'Suggested plan from your BMI: $goal';
+    return 'Suggested plan from your BMI: ${goal}';
   }
 
   @override
@@ -3047,5 +3047,44 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get chatClearHistory => 'Clear chat';
+
+  @override
+  String get welcomeNewYearBadge => '✨ New Year 2027 • Healthy Start';
+
+  @override
+  String get welcomeHeroTitle => 'Uzbek cuisine. Doctor\'s diet. Personal AI.';
+
+  @override
+  String get welcomeHeroSubtitle => 'Start 2027 with a healthy habit — your personalized daily plan ready in 60 seconds.';
+
+  @override
+  String get welcomeTrustPevzner => '15 Pevzner tables';
+
+  @override
+  String get welcomeTrustDishes => '48+ national dishes';
+
+  @override
+  String get welcomeTrustAi => 'AI diet guidance';
+
+  @override
+  String get welcomePrimaryCta => 'Build my 2027 plan →';
+
+  @override
+  String get welcomeDemoQuickLabel => 'Demo accounts (quick judge login)';
+
+  @override
+  String get chatNewThread => 'New chat';
+
+  @override
+  String get chatConversations => 'Conversations';
+
+  @override
+  String get chatNoConversations => 'No saved conversations yet';
+
+  @override
+  String get chatMedicineRefusal => 'Nutri AI does not recommend or prescribe medicines — please consult a licensed physician for medication advice.';
+
+  @override
+  String get chatSafetyPrecaution => 'Precaution: monitor personal tolerance and allergies; consult your doctor or dietitian for medical conditions.';
 
 }
