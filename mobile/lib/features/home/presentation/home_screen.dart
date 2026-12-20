@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../../app/app_scope.dart';
 import '../../../core/l10n/l10n_ext.dart';
@@ -11,13 +12,12 @@ import '../../../core/utils/formatters.dart';
 import '../../../core/utils/labels.dart';
 import '../../../core/widgets/nutri_pull_to_refresh.dart';
 import '../../../core/widgets/nutri_widgets.dart';
+import '../../../shared/widgets/odometer_number.dart';
 import '../../diet_tables/domain/diet_table_catalog.dart';
 import '../../diary/models/diary_models.dart';
 import '../../diary/presentation/quick_add_sheet.dart';
 import '../../marketplace/presentation/marketplace_screen.dart';
 import '../../plan/models/plan_models.dart';
-
-const Color _cardBorder = Color(0xFFE3EBE5);
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({
@@ -43,6 +43,7 @@ class _HomeScreenState extends State<HomeScreen> {
   String? _error;
   bool _busy = false;
   int? _pendingItemId;
+  int _replayKey = 0;
 
   DateTime get _selectedDate =>
       dateOnly(DateTime.now().subtract(Duration(days: _daysAgo)));
@@ -51,6 +52,11 @@ class _HomeScreenState extends State<HomeScreen> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) => _load());
+  }
+
+  void _replayCounters() {
+    HapticFeedback.lightImpact();
+    setState(() => _replayKey++);
   }
 
   Future<void> _load({bool showLoading = true}) async {
@@ -74,6 +80,7 @@ class _HomeScreenState extends State<HomeScreen> {
         _plan = results[1] as MealPlan?;
         _loading = false;
         _error = null;
+        _replayKey++;
       });
     } catch (error) {
       if (!mounted) return;
@@ -235,6 +242,8 @@ class _HomeScreenState extends State<HomeScreen> {
                                 targetKcal: targetKcal.toDouble(),
                                 dietTableLabel: recommendedTable.code,
                                 refreshState: refreshState,
+                                replayKey: _replayKey,
+                                onTapRing: _replayCounters,
                                 onViewStatistics: widget.onOpenDiary,
                               ),
                               Divider(
@@ -258,6 +267,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                       (profile?.effectiveCarbsG ?? 250)
                                           .toDouble(),
                                   refreshState: refreshState,
+                                  replayKey: _replayKey,
                                 ),
                               ),
                             ],
@@ -338,6 +348,7 @@ class _HomeScreenState extends State<HomeScreen> {
                               profile?.currentWeightKg ??
                               0,
                           streakDays: progress?.streakDays ?? 0,
+                          replayKey: _replayKey,
                         ),
                       ],
                     ),
@@ -428,6 +439,8 @@ class _HeroCard extends StatelessWidget {
     required this.targetKcal,
     required this.dietTableLabel,
     required this.refreshState,
+    required this.replayKey,
+    this.onTapRing,
     required this.onViewStatistics,
   });
 
@@ -436,6 +449,8 @@ class _HeroCard extends StatelessWidget {
   final double targetKcal;
   final String dietTableLabel;
   final PullRefreshState refreshState;
+  final int replayKey;
+  final VoidCallback? onTapRing;
   final VoidCallback onViewStatistics;
 
   @override
@@ -519,70 +534,85 @@ class _HeroCard extends StatelessWidget {
             right: 0,
             top: 26,
             child: Center(
-              child: SizedBox(
-                width: 142,
-                height: 142,
-                child: Stack(
-                  alignment: Alignment.center,
-                  children: [
-                    CustomPaint(
-                      size: const Size(142, 142),
-                      painter: _CalorieRingPainter(
-                        progress: progress,
-                        refreshState: refreshState,
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: onTapRing,
+                child: SizedBox(
+                  width: 142,
+                  height: 142,
+                  child: Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      TweenAnimationBuilder<double>(
+                        key: ValueKey('hero-ring-$replayKey'),
+                        tween: Tween<double>(begin: 0, end: progress),
+                        duration: const Duration(milliseconds: 980),
+                        curve: const Cubic(0.16, 1.0, 0.3, 1.0),
+                        builder: (context, animatedProgress, _) => CustomPaint(
+                          size: const Size(142, 142),
+                          painter: _CalorieRingPainter(
+                            progress: animatedProgress,
+                            refreshState: refreshState,
+                          ),
+                        ),
                       ),
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      child: PullMetricMotion(
-                        state: refreshState,
-                        maxOffset: 6,
-                        minScale: 0.92,
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            FittedBox(
-                              fit: BoxFit.scaleDown,
-                              child: Text(
-                                formatInt(remainingKcal),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        child: PullMetricMotion(
+                          state: refreshState,
+                          maxOffset: 6,
+                          minScale: 0.92,
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              OdometerNumber(
+                                value: formatInt(remainingKcal),
+                                replayKey: replayKey,
+                                duration: const Duration(milliseconds: 1050),
+                                minSpins: 3,
+                                maxSpins: 4,
+                                enableHaptic: true,
+                                textAlign: TextAlign.center,
                                 style: const TextStyle(
                                   fontSize: 33,
                                   fontWeight: FontWeight.w800,
                                   letterSpacing: -0.8,
                                   color: Colors.white,
                                   height: 1.05,
-                                  fontFeatures: [FontFeature.tabularFigures()],
                                 ),
                               ),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              l10n.homeKcalLeft,
-                              style: TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w500,
-                                color: Colors.white.withValues(alpha: 0.85),
-                                height: 1.1,
+                              const SizedBox(height: 2),
+                              Text(
+                                l10n.homeKcalLeft,
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w500,
+                                  color: Colors.white.withValues(alpha: 0.85),
+                                  height: 1.1,
+                                ),
                               ),
-                            ),
-                            const SizedBox(height: 3),
-                            Text(
-                              '${formatInt(consumedKcal)} / ${formatInt(targetKcal)}',
-                              style: TextStyle(
-                                fontSize: 9.5,
-                                fontWeight: FontWeight.w600,
-                                color: AppPalette.primaryContainer
-                                    .withValues(alpha: 0.82),
-                                fontFeatures: const [
-                                  FontFeature.tabularFigures()
-                                ],
+                              const SizedBox(height: 3),
+                              OdometerNumber(
+                                value:
+                                    '${formatInt(consumedKcal)} / ${formatInt(targetKcal)}',
+                                replayKey: replayKey,
+                                duration: const Duration(milliseconds: 920),
+                                minSpins: 3,
+                                maxSpins: 4,
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  fontSize: 9.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: AppPalette.primaryContainer
+                                      .withValues(alpha: 0.82),
+                                ),
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -882,6 +912,7 @@ class _MacroBreakdownCard extends StatelessWidget {
     required this.consumedCarbs,
     required this.targetCarbs,
     required this.refreshState,
+    required this.replayKey,
   });
 
   final double consumedProtein;
@@ -891,6 +922,7 @@ class _MacroBreakdownCard extends StatelessWidget {
   final double consumedCarbs;
   final double targetCarbs;
   final PullRefreshState refreshState;
+  final int replayKey;
 
   @override
   Widget build(BuildContext context) {
@@ -907,6 +939,7 @@ class _MacroBreakdownCard extends StatelessWidget {
                   : (consumedProtein / targetProtein).clamp(0.0, 1.0),
               color: context.colors.secondary,
               refreshState: refreshState,
+              replayKey: replayKey,
             ),
           ),
           Expanded(
@@ -917,6 +950,7 @@ class _MacroBreakdownCard extends StatelessWidget {
                   : (consumedFat / targetFat).clamp(0.0, 1.0),
               color: context.nutri.fat,
               refreshState: refreshState,
+              replayKey: replayKey,
             ),
           ),
           Expanded(
@@ -927,6 +961,7 @@ class _MacroBreakdownCard extends StatelessWidget {
                   : (consumedCarbs / targetCarbs).clamp(0.0, 1.0),
               color: context.nutri.accent,
               refreshState: refreshState,
+              replayKey: replayKey,
             ),
           ),
         ],
@@ -941,16 +976,24 @@ class _MacroBar extends StatelessWidget {
     required this.progress,
     required this.color,
     required this.refreshState,
+    required this.replayKey,
   });
 
   final String label;
   final double progress;
   final Color color;
   final PullRefreshState refreshState;
+  final int replayKey;
 
   @override
   Widget build(BuildContext context) {
     final percent = (progress.clamp(0.0, 1.0) * 100).round();
+    final labelStyle = TextStyle(
+      fontSize: 11,
+      fontWeight: FontWeight.w700,
+      color: context.colors.onSurface,
+      height: 1.1,
+    );
     return Column(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
@@ -958,15 +1001,19 @@ class _MacroBar extends StatelessWidget {
           state: refreshState,
           maxOffset: 2.5,
           minScale: 0.95,
-          child: Text(
-            '$label $percent%',
-            style: TextStyle(
-              fontSize: 11,
-              fontWeight: FontWeight.w700,
-              color: context.colors.onSurface,
-              height: 1.1,
-              fontFeatures: const [FontFeature.tabularFigures()],
-            ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text('$label ', style: labelStyle),
+              OdometerNumber(
+                value: '$percent%',
+                replayKey: replayKey,
+                duration: const Duration(milliseconds: 820),
+                minSpins: 3,
+                maxSpins: 3,
+                style: labelStyle,
+              ),
+            ],
           ),
         ),
         const SizedBox(height: 6),
@@ -978,9 +1025,18 @@ class _MacroBar extends StatelessWidget {
             child: Stack(
               children: [
                 Container(color: context.colors.surfaceContainerHighest),
-                FractionallySizedBox(
-                  widthFactor: progress.clamp(0.0, 1.0),
-                  child: Container(color: color),
+                TweenAnimationBuilder<double>(
+                  key: ValueKey('macro-bar-$label-$replayKey'),
+                  tween: Tween<double>(
+                    begin: 0,
+                    end: progress.clamp(0.0, 1.0),
+                  ),
+                  duration: const Duration(milliseconds: 820),
+                  curve: const Cubic(0.16, 1.0, 0.3, 1.0),
+                  builder: (context, animWidth, _) => FractionallySizedBox(
+                    widthFactor: animWidth,
+                    child: Container(color: color),
+                  ),
                 ),
               ],
             ),
@@ -1358,12 +1414,14 @@ class _QuickStatsRow extends StatelessWidget {
     required this.waterTargetMl,
     required this.weightKg,
     required this.streakDays,
+    required this.replayKey,
   });
 
   final int waterMl;
   final int waterTargetMl;
   final double weightKg;
   final int streakDays;
+  final int replayKey;
 
   @override
   Widget build(BuildContext context) {
@@ -1377,6 +1435,7 @@ class _QuickStatsRow extends StatelessWidget {
             value: formatMl(waterMl),
             background: context.nutri.infoContainer,
             foreground: context.nutri.info,
+            replayKey: replayKey,
           ),
         ),
         const SizedBox(width: 8),
@@ -1387,6 +1446,7 @@ class _QuickStatsRow extends StatelessWidget {
             value: '${formatDecimalTrimmed(weightKg)} kg',
             background: context.nutri.accentContainer,
             foreground: context.colors.secondary,
+            replayKey: replayKey,
           ),
         ),
         const SizedBox(width: 8),
@@ -1397,6 +1457,7 @@ class _QuickStatsRow extends StatelessWidget {
             value: l10n.streakDays(streakDays),
             background: context.nutri.warningContainer,
             foreground: context.nutri.warning,
+            replayKey: replayKey,
           ),
         ),
       ],
@@ -1411,6 +1472,7 @@ class _QuickStatCard extends StatelessWidget {
     required this.value,
     required this.background,
     required this.foreground,
+    required this.replayKey,
   });
 
   final IconData icon;
@@ -1418,6 +1480,7 @@ class _QuickStatCard extends StatelessWidget {
   final String value;
   final Color background;
   final Color foreground;
+  final int replayKey;
 
   @override
   Widget build(BuildContext context) {
@@ -1433,10 +1496,12 @@ class _QuickStatCard extends StatelessWidget {
         children: [
           Icon(icon, size: 17, color: foreground),
           const SizedBox(height: 5),
-          Text(
-            value,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
+          OdometerNumber(
+            value: value,
+            replayKey: replayKey,
+            duration: const Duration(milliseconds: 840),
+            minSpins: 3,
+            maxSpins: 3,
             style: text.labelLarge?.copyWith(
               color: context.colors.onSurface,
               fontWeight: FontWeight.w700,

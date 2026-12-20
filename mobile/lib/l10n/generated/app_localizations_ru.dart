@@ -4,7 +4,7 @@ import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
 
-/// The translations for `ru`.
+/// The translations for Russian (`ru`).
 class AppLocalizationsRu extends AppLocalizations {
   AppLocalizationsRu([String locale = 'ru']) : super(locale);
 
@@ -169,7 +169,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String otpSubtitle(String identifier) {
-    return '6-значный код отправлен на ${identifier}';
+    return '6-значный код отправлен на $identifier';
   }
 
   @override
@@ -177,7 +177,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String otpDevHint(String code) {
-    return 'Тестовый код: ${code}';
+    return 'Тестовый код: $code';
   }
 
   @override
@@ -193,7 +193,8 @@ class AppLocalizationsRu extends AppLocalizations {
   String get pilotTitle => 'Закрытая бета';
 
   @override
-  String get pilotBody => 'Закрытая бета для Ургенча. Присоединяйтесь по инвайт-коду или через лист ожидания.';
+  String get pilotBody =>
+      'Закрытая бета для Ургенча. Присоединяйтесь по инвайт-коду или через лист ожидания.';
 
   @override
   String get waitlistButton => 'Записаться в лист ожидания';
@@ -211,15 +212,12 @@ class AppLocalizationsRu extends AppLocalizations {
   String get onboardingTitle => 'О вас';
 
   @override
-  String get onboardingSubtitle => 'Несколько вопросов для расчёта вашего плана';
+  String get onboardingSubtitle =>
+      'Несколько вопросов для расчёта вашего плана';
 
   @override
   String stepProgress(int current, int total) {
-    final intl.NumberFormat currentNumberFormat = intl.NumberFormat.decimalPattern(localeName);
-    final String currentString = currentNumberFormat.format(current);
-    final intl.NumberFormat totalNumberFormat = intl.NumberFormat.decimalPattern(localeName);
-    final String totalString = totalNumberFormat.format(total);
-    return '${currentString}/${totalString}';
+    return '$current/$total';
   }
 
   @override
@@ -331,7 +329,8 @@ class AppLocalizationsRu extends AppLocalizations {
   String get dailyWater => 'Вода в день';
 
   @override
-  String get resultNote => 'Ориентировочный расчёт; можно изменить в любое время.';
+  String get resultNote =>
+      'Ориентировочный расчёт; можно изменить в любое время.';
 
   @override
   String get editManually => 'Изменить вручную';
@@ -341,12 +340,12 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String greeting(String name) {
-    return 'Привет, ${name}';
+    return 'Привет, $name';
   }
 
   @override
   String todayLabel(String date) {
-    return 'Сегодня, ${date}';
+    return 'Сегодня, $date';
   }
 
   @override
@@ -354,7 +353,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String ofKcal(String consumed, String target) {
-    return '${consumed}/${target} ккал';
+    return '$consumed/$target ккал';
   }
 
   @override
@@ -397,7 +396,8 @@ class AppLocalizationsRu extends AppLocalizations {
   String get chatSend => 'Отправить';
 
   @override
-  String get chatGreeting => 'Здравствуйте! Я ваш консультант Nutri AI. Спросите меня о вашем лечебном столе, калориях или выборе блюд.';
+  String get chatGreeting =>
+      'Здравствуйте! Я ваш консультант Nutri AI. Спросите меня о вашем лечебном столе, калориях или выборе блюд.';
 
   @override
   String get chatError => 'AI не смог ответить. Попробуйте ещё раз.';
@@ -416,9 +416,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String kundalikTableBadge(int number, String title) {
-    final intl.NumberFormat numberNumberFormat = intl.NumberFormat.decimalPattern(localeName);
-    final String numberString = numberNumberFormat.format(number);
-    return 'Диетический стол №${numberString} — ${title}';
+    return 'Диетический стол №$number — $title';
   }
 
   @override
@@ -458,7 +456,8 @@ class AppLocalizationsRu extends AppLocalizations {
   String get kundalikSuggestedTitle => 'Рекомендуемые блюда для вас';
 
   @override
-  String get kundalikSuggestedHint => 'Смахните вверх, чтобы увидеть больше вариантов';
+  String get kundalikSuggestedHint =>
+      'Смахните вверх, чтобы увидеть больше вариантов';
 
   @override
   String get bozor => 'Заказы';
@@ -483,9 +482,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String streakDays(int days) {
-    final intl.NumberFormat daysNumberFormat = intl.NumberFormat.decimalPattern(localeName);
-    final String daysString = daysNumberFormat.format(days);
-    return '${daysString} дн.';
+    return '$days дн.';
   }
 
   @override
@@ -513,14 +510,15 @@ class AppLocalizationsRu extends AppLocalizations {
   String get dailyScore => 'Дневной балл';
 
   @override
-  String get dailyScoreInfo => 'Рассчитывается по соблюдению плана, балансу макросов и воде.';
+  String get dailyScoreInfo =>
+      'Рассчитывается по соблюдению плана, балансу макросов и воде.';
 
   @override
   String get diaryTitle => 'Дневник';
 
   @override
   String remainingShort(String kcal) {
-    return 'Осталось ${kcal}';
+    return 'Осталось $kcal';
   }
 
   @override
@@ -561,7 +559,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String rawWeightG(String grams) {
-    return '${grams} г';
+    return '$grams г';
   }
 
   @override
@@ -659,7 +657,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String kcalPerPortion(String kcal) {
-    return '${kcal} ккал';
+    return '$kcal ккал';
   }
 
   @override
@@ -724,14 +722,12 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String identified(String name) {
-    return 'Распознано: ${name}';
+    return 'Распознано: $name';
   }
 
   @override
   String confidence(int percent) {
-    final intl.NumberFormat percentNumberFormat = intl.NumberFormat.decimalPattern(localeName);
-    final String percentString = percentNumberFormat.format(percent);
-    return 'Точность ${percentString}%';
+    return 'Точность $percent%';
   }
 
   @override
@@ -744,7 +740,8 @@ class AppLocalizationsRu extends AppLocalizations {
   String get mealSlotLabel => 'Приём пищи';
 
   @override
-  String get estimateNotice => 'Оценка AI — можно скорректировать перед сохранением.';
+  String get estimateNotice =>
+      'Оценка AI — можно скорректировать перед сохранением.';
 
   @override
   String get saveEntry => 'Сохранить';
@@ -772,14 +769,12 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String planRange(String start, String end, String kcal) {
-    return '${start}–${end} · ${kcal} ккал/день';
+    return '$start–$end · $kcal ккал/день';
   }
 
   @override
   String dayLabel(int n) {
-    final intl.NumberFormat nNumberFormat = intl.NumberFormat.decimalPattern(localeName);
-    final String nString = nNumberFormat.format(n);
-    return 'День ${nString}';
+    return 'День $n';
   }
 
   @override
@@ -816,11 +811,12 @@ class AppLocalizationsRu extends AppLocalizations {
   String get generatingPlan => 'Составляем план...';
 
   @override
-  String get planLocked => '7-дневный план, безлимитные замены и список покупок доступны с Premium.';
+  String get planLocked =>
+      '7-дневный план, безлимитные замены и список покупок доступны с Premium.';
 
   @override
   String dayTotal(String actual, String target) {
-    return 'За день: ${actual} / ${target} ккал';
+    return 'За день: $actual / $target ккал';
   }
 
   @override
@@ -831,18 +827,12 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String groceriesProgress(int checked, int total) {
-    final intl.NumberFormat checkedNumberFormat = intl.NumberFormat.decimalPattern(localeName);
-    final String checkedString = checkedNumberFormat.format(checked);
-    final intl.NumberFormat totalNumberFormat = intl.NumberFormat.decimalPattern(localeName);
-    final String totalString = totalNumberFormat.format(total);
-    return 'Куплено ${checkedString}/${totalString}';
+    return 'Куплено $checked/$total';
   }
 
   @override
   String familyMultiplier(int n) {
-    final intl.NumberFormat nNumberFormat = intl.NumberFormat.decimalPattern(localeName);
-    final String nString = nNumberFormat.format(n);
-    return 'Семья ×${nString}';
+    return 'Семья ×$n';
   }
 
   @override
@@ -934,9 +924,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String remainingStock(int count) {
-    final intl.NumberFormat countNumberFormat = intl.NumberFormat.decimalPattern(localeName);
-    final String countString = countNumberFormat.format(count);
-    return 'Осталось: ${countString}';
+    return 'Осталось: $count';
   }
 
   @override
@@ -1018,10 +1006,12 @@ class AppLocalizationsRu extends AppLocalizations {
   String get premiumPrice => '39 000 сум/мес';
 
   @override
-  String get premiumBenefits => 'AI-план на 7 дней, безлимитные замены, умный список покупок и семейный режим.';
+  String get premiumBenefits =>
+      'AI-план на 7 дней, безлимитные замены, умный список покупок и семейный режим.';
 
   @override
-  String get premiumBillingNote => 'Продлевается ежемесячно. Отмена в любой момент.';
+  String get premiumBillingNote =>
+      'Продлевается ежемесячно. Отмена в любой момент.';
 
   @override
   String get premiumCta => 'Подключить Premium';
@@ -1057,10 +1047,12 @@ class AppLocalizationsRu extends AppLocalizations {
   String get targetsSaved => 'Норма сохранена';
 
   @override
-  String get targetsInfo => 'Значения, введённые вручную, имеют приоритет над авто-расчётом.';
+  String get targetsInfo =>
+      'Значения, введённые вручную, имеют приоритет над авто-расчётом.';
 
   @override
-  String get portalComingSoon => 'Этот раздел станет доступен в следующем обновлении.';
+  String get portalComingSoon =>
+      'Этот раздел станет доступен в следующем обновлении.';
 
   @override
   String get roleKitchenOrders => 'Заказы';
@@ -1106,9 +1098,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String resendIn(int seconds) {
-    final intl.NumberFormat secondsNumberFormat = intl.NumberFormat.decimalPattern(localeName);
-    final String secondsString = secondsNumberFormat.format(seconds);
-    return 'Повторно через ${secondsString}с';
+    return 'Повторно через $secondsс';
   }
 
   @override
@@ -1136,7 +1126,8 @@ class AppLocalizationsRu extends AppLocalizations {
   String get inviteHow => 'Нет инвайт-кода?';
 
   @override
-  String get waitlistSubtitle => 'Мы сообщим вам, когда откроется доступ в Ургенче.';
+  String get waitlistSubtitle =>
+      'Мы сообщим вам, когда откроется доступ в Ургенче.';
 
   @override
   String get step1Title => 'Профиль и целевой вес';
@@ -1191,7 +1182,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String weeklyPace(String kg) {
-    return 'Около ${kg} кг/нед';
+    return 'Около $kg кг/нед';
   }
 
   @override
@@ -1204,7 +1195,8 @@ class AppLocalizationsRu extends AppLocalizations {
   String get invalidWeight => 'Вес должен быть от 30 до 300 кг';
 
   @override
-  String get householdHint => 'Рецепты и список покупок масштабируются под размер семьи.';
+  String get householdHint =>
+      'Рецепты и список покупок масштабируются под размер семьи.';
 
   @override
   String get calculatedTargets => 'Рассчитано автоматически';
@@ -1403,7 +1395,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String orderSuccessBody(String id) {
-    return 'Номер заказа: ${id}';
+    return 'Номер заказа: $id';
   }
 
   @override
@@ -1573,7 +1565,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String renewsOn(String date) {
-    return 'Следующее списание: ${date}';
+    return 'Следующее списание: $date';
   }
 
   @override
@@ -1587,11 +1579,12 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String dietitianPrice(String price) {
-    return 'Стоимость: ${price}';
+    return 'Стоимость: $price';
   }
 
   @override
-  String get consentLabelText => 'Я согласен делиться биометрией и дневником питания с этим диетологом';
+  String get consentLabelText =>
+      'Я согласен делиться биометрией и дневником питания с этим диетологом';
 
   @override
   String get consentRequiredError => 'Сначала подтвердите согласие';
@@ -1667,12 +1660,12 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String memberSince(String date) {
-    return 'С нами с ${date}';
+    return 'С нами с $date';
   }
 
   @override
   String subscriptionUntil(String date) {
-    return 'Действует до: ${date}';
+    return 'Действует до: $date';
   }
 
   @override
@@ -1875,16 +1868,12 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String seatsUsed(int used, int total) {
-    final intl.NumberFormat usedNumberFormat = intl.NumberFormat.decimalPattern(localeName);
-    final String usedString = usedNumberFormat.format(used);
-    final intl.NumberFormat totalNumberFormat = intl.NumberFormat.decimalPattern(localeName);
-    final String totalString = totalNumberFormat.format(total);
-    return 'Занято ${usedString}/${totalString} мест';
+    return 'Занято $used/$total мест';
   }
 
   @override
   String budgetPerMember(String budget) {
-    return '${budget}/мес на сотрудника';
+    return '$budget/мес на сотрудника';
   }
 
   @override
@@ -2093,7 +2082,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String commissionPreview(String percent) {
-    return 'Ставка: ${percent}%';
+    return 'Ставка: $percent%';
   }
 
   @override
@@ -2314,7 +2303,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String deliveryFeeFrom(String price) {
-    return 'Доставка: ${price}';
+    return 'Доставка: $price';
   }
 
   @override
@@ -2328,7 +2317,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String overKcal(String kcal) {
-    return 'Превышение на ${kcal}';
+    return 'Превышение на $kcal';
   }
 
   @override
@@ -2356,13 +2345,15 @@ class AppLocalizationsRu extends AppLocalizations {
   String get kcalPer100g => 'На 100 г';
 
   @override
-  String get cartOtherKitchen => 'В корзине есть блюда из другой кухни. Заменить?';
+  String get cartOtherKitchen =>
+      'В корзине есть блюда из другой кухни. Заменить?';
 
   @override
   String get emptyCartTitle => 'Корзина пуста';
 
   @override
-  String get emptyCartBody => 'Откройте для себя полезные блюда от кухонь-партнёров.';
+  String get emptyCartBody =>
+      'Откройте для себя полезные блюда от кухонь-партнёров.';
 
   @override
   String get browseMenu => 'Открыть меню';
@@ -2420,9 +2411,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String orderLineQty(int qty) {
-    final intl.NumberFormat qtyNumberFormat = intl.NumberFormat.decimalPattern(localeName);
-    final String qtyString = qtyNumberFormat.format(qty);
-    return '${qtyString} шт';
+    return '$qty шт';
   }
 
   @override
@@ -2456,7 +2445,8 @@ class AppLocalizationsRu extends AppLocalizations {
   String get profileSubscription => 'Подписка';
 
   @override
-  String get subscriptionFreeDesc => 'План на 1 день и базовый дневник питания.';
+  String get subscriptionFreeDesc =>
+      'План на 1 день и базовый дневник питания.';
 
   @override
   String get subscriptionPremiumDesc => 'Все функции Premium активны.';
@@ -2484,26 +2474,22 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String yearsShort(int n) {
-    final intl.NumberFormat nNumberFormat = intl.NumberFormat.decimalPattern(localeName);
-    final String nString = nNumberFormat.format(n);
-    return '${nString} лет';
+    return '$n лет';
   }
 
   @override
   String cmShort(int n) {
-    final intl.NumberFormat nNumberFormat = intl.NumberFormat.decimalPattern(localeName);
-    final String nString = nNumberFormat.format(n);
-    return '${nString} см';
+    return '$n см';
   }
 
   @override
   String kgShort(String value) {
-    return '${value} кг';
+    return '$value кг';
   }
 
   @override
   String waterTargetLabel(String value) {
-    return 'Норма: ${value}';
+    return 'Норма: $value';
   }
 
   @override
@@ -2511,12 +2497,12 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String weightTrendDown(String value) {
-    return 'Минус ${value} кг';
+    return 'Минус $value кг';
   }
 
   @override
   String weightTrendUp(String value) {
-    return 'Плюс ${value} кг';
+    return 'Плюс $value кг';
   }
 
   @override
@@ -2562,10 +2548,12 @@ class AppLocalizationsRu extends AppLocalizations {
   String get healthStepTitle => 'Показатели здоровья';
 
   @override
-  String get rolePortalUnavailable => 'Портал для этой роли пока недоступен в мобильном приложении.';
+  String get rolePortalUnavailable =>
+      'Портал для этой роли пока недоступен в мобильном приложении.';
 
   @override
-  String get healthStepSubtitle => 'Выберите состояния ниже для подбора лечебного стола.';
+  String get healthStepSubtitle =>
+      'Выберите состояния ниже для подбора лечебного стола.';
 
   @override
   String get healthConditionsLabel => 'Выберите имеющиеся состояния';
@@ -2625,7 +2613,8 @@ class AppLocalizationsRu extends AppLocalizations {
   String get dietTablePreviewTitle => '15 столов Певзнера';
 
   @override
-  String get dietTablePreviewSubtitle => 'Нажмите на блок, чтобы посмотреть разрешённые и запрещённые продукты.';
+  String get dietTablePreviewSubtitle =>
+      'Нажмите на блок, чтобы посмотреть разрешённые и запрещённые продукты.';
 
   @override
   String get dietTableIndications => 'Показания к применению';
@@ -2641,16 +2630,15 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String dietTableNumber(int number) {
-    final intl.NumberFormat numberNumberFormat = intl.NumberFormat.decimalPattern(localeName);
-    final String numberString = numberNumberFormat.format(number);
-    return 'Диетический стол №${numberString}';
+    return 'Диетический стол №$number';
   }
 
   @override
   String get dietTableSubtitle => '15 клинических лечебных столов по Певзнеру';
 
   @override
-  String get dietTableDisclaimer => 'Только для общей информации; лечебную диету согласуйте с врачом или диетологом.';
+  String get dietTableDisclaimer =>
+      'Только для общей информации; лечебную диету согласуйте с врачом или диетологом.';
 
   @override
   String get dietTableBasedOn => 'На основе вашего профиля';
@@ -2660,9 +2648,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String dietTableCodeLabel(int number) {
-    final intl.NumberFormat numberNumberFormat = intl.NumberFormat.decimalPattern(localeName);
-    final String numberString = numberNumberFormat.format(number);
-    return '№${numberString}';
+    return '№$number';
   }
 
   @override
@@ -2702,7 +2688,8 @@ class AppLocalizationsRu extends AppLocalizations {
   String get healthConditionConstipation => 'Запоры';
 
   @override
-  String get healthConditionDiarrhea => 'Диарея / острое расстройство кишечника';
+  String get healthConditionDiarrhea =>
+      'Диарея / острое расстройство кишечника';
 
   @override
   String get healthConditionRespiratory => 'Астма / болезни лёгких';
@@ -2723,271 +2710,346 @@ class AppLocalizationsRu extends AppLocalizations {
   String get dietTable1Title => 'Язвенная болезнь и гиперацидный гастрит';
 
   @override
-  String get dietTable1Desc => 'Щадящее питание без раздражителей для защиты слизистой желудка.';
+  String get dietTable1Desc =>
+      'Щадящее питание без раздражителей для защиты слизистой желудка.';
 
   @override
-  String get dietTable1Indications => 'Язва желудка или 12-перстной кишки, острый и гиперацидный гастрит.';
+  String get dietTable1Indications =>
+      'Язва желудка или 12-перстной кишки, острый и гиперацидный гастрит.';
 
   @override
-  String get dietTable1Allowed => 'Протёртые каши, курица и рыба на пару, яичный белок, овощные пюре, нежирные молочные продукты, подсушенный белый хлеб.';
+  String get dietTable1Allowed =>
+      'Протёртые каши, курица и рыба на пару, яичный белок, овощные пюре, нежирные молочные продукты, подсушенный белый хлеб.';
 
   @override
-  String get dietTable1Avoid => 'Острое, жареное, копчёное, крепкий чай, кофе, газированные напитки, сырые овощи, цитрусовые.';
+  String get dietTable1Avoid =>
+      'Острое, жареное, копчёное, крепкий чай, кофе, газированные напитки, сырые овощи, цитрусовые.';
 
   @override
-  String get dietTable1SampleMenu => 'Завтрак: молочная рисовая каша. Обед: курица на пару и овощное пюре. Ужин: рыбные котлеты и картофельное пюре.';
+  String get dietTable1SampleMenu =>
+      'Завтрак: молочная рисовая каша. Обед: курица на пару и овощное пюре. Ужин: рыбные котлеты и картофельное пюре.';
 
   @override
   String get dietTable2Title => 'Гастрит (пониженная кислотность)';
 
   @override
-  String get dietTable2Desc => 'Питание для мягкой стимуляции желудочной секреции и лёгкого пищеварения.';
+  String get dietTable2Desc =>
+      'Питание для мягкой стимуляции желудочной секреции и лёгкого пищеварения.';
 
   @override
-  String get dietTable2Indications => 'Хронический гастрит с пониженной кислотностью, вялое пищеварение.';
+  String get dietTable2Indications =>
+      'Хронический гастрит с пониженной кислотностью, вялое пищеварение.';
 
   @override
-  String get dietTable2Allowed => 'Отварное нежирное мясо и рыба, овощные супы, творог, кефир, яйца, мягкий сыр, фруктовые пюре.';
+  String get dietTable2Allowed =>
+      'Отварное нежирное мясо и рыба, овощные супы, творог, кефир, яйца, мягкий сыр, фруктовые пюре.';
 
   @override
-  String get dietTable2Avoid => 'Очень жирные и жареные блюда, копчёности, острые специи, свежая сдоба, алкоголь.';
+  String get dietTable2Avoid =>
+      'Очень жирные и жареные блюда, копчёности, острые специи, свежая сдоба, алкоголь.';
 
   @override
-  String get dietTable2SampleMenu => 'Завтрак: творог с бананом. Обед: овощной суп и отварная курица. Ужин: рыба на пару и гречка.';
+  String get dietTable2SampleMenu =>
+      'Завтрак: творог с бананом. Обед: овощной суп и отварная курица. Ужин: рыба на пару и гречка.';
 
   @override
   String get dietTable3Title => 'Запоры и атония кишечника';
 
   @override
-  String get dietTable3Desc => 'Рацион с высоким содержанием клетчатки и жидкости для перистальтики кишечника.';
+  String get dietTable3Desc =>
+      'Рацион с высоким содержанием клетчатки и жидкости для перистальтики кишечника.';
 
   @override
-  String get dietTable3Indications => 'Хронические запоры, замедленный транзит кишечника.';
+  String get dietTable3Indications =>
+      'Хронические запоры, замедленный транзит кишечника.';
 
   @override
-  String get dietTable3Allowed => 'Цельнозерновой хлеб, гречка, овсянка, овощи и фрукты, курага, чернослив, кефир, растительные масла.';
+  String get dietTable3Allowed =>
+      'Цельнозерновой хлеб, гречка, овсянка, овощи и фрукты, курага, чернослив, кефир, растительные масла.';
 
   @override
-  String get dietTable3Avoid => 'Белый хлеб, сладости, избыток крепкого чая и кофе, жареная и жирная пища.';
+  String get dietTable3Avoid =>
+      'Белый хлеб, сладости, избыток крепкого чая и кофе, жареная и жирная пища.';
 
   @override
-  String get dietTable3SampleMenu => 'Завтрак: овсянка с яблоком. Обед: гречка, овощной салат и отварное мясо. Ужин: кефир и зелень.';
+  String get dietTable3SampleMenu =>
+      'Завтрак: овсянка с яблоком. Обед: гречка, овощной салат и отварное мясо. Ужин: кефир и зелень.';
 
   @override
   String get dietTable4Title => 'Диарея / покой кишечника';
 
   @override
-  String get dietTable4Desc => 'Краткосрочный мягкий рацион с низким содержанием клетчатки при раздражении кишечника.';
+  String get dietTable4Desc =>
+      'Краткосрочный мягкий рацион с низким содержанием клетчатки при раздражении кишечника.';
 
   @override
-  String get dietTable4Indications => 'Острый энтероколит, диарея, расстройство пищеварения.';
+  String get dietTable4Indications =>
+      'Острый энтероколит, диарея, расстройство пищеварения.';
 
   @override
-  String get dietTable4Allowed => 'Рисовая каша на воде, отварная курица, яйца, подсушенный белый хлеб, печёное яблоко, нежирный йогурт.';
+  String get dietTable4Allowed =>
+      'Рисовая каша на воде, отварная курица, яйца, подсушенный белый хлеб, печёное яблоко, нежирный йогурт.';
 
   @override
-  String get dietTable4Avoid => 'Жирное, острое, жареное, цельное молоко, сырые овощи, соки, копчёности.';
+  String get dietTable4Avoid =>
+      'Жирное, острое, жареное, цельное молоко, сырые овощи, соки, копчёности.';
 
   @override
-  String get dietTable4SampleMenu => 'Завтрак: рисовая каша на воде. Обед: отварная курица и тост. Ужин: печёное яблоко и нежирный йогурт.';
+  String get dietTable4SampleMenu =>
+      'Завтрак: рисовая каша на воде. Обед: отварная курица и тост. Ужин: печёное яблоко и нежирный йогурт.';
 
   @override
   String get dietTable5Title => 'Заболевания печени и желчного пузыря';
 
   @override
-  String get dietTable5Desc => 'Маложирные щадящие блюда, снижающие нагрузку на печень и желчевыводящие пути.';
+  String get dietTable5Desc =>
+      'Маложирные щадящие блюда, снижающие нагрузку на печень и желчевыводящие пути.';
 
   @override
-  String get dietTable5Indications => 'Хронический гепатит, холецистит, дискинезия желчных путей.';
+  String get dietTable5Indications =>
+      'Хронический гепатит, холецистит, дискинезия желчных путей.';
 
   @override
-  String get dietTable5Allowed => 'Овощные супы, постное мясо и рыба, творог, лёгкие каши, тушёные и запечённые овощи, фрукты.';
+  String get dietTable5Allowed =>
+      'Овощные супы, постное мясо и рыба, творог, лёгкие каши, тушёные и запечённые овощи, фрукты.';
 
   @override
-  String get dietTable5Avoid => 'Жареное, жирное, острое, субпродукты, избыток желтков, газированные напитки.';
+  String get dietTable5Avoid =>
+      'Жареное, жирное, острое, субпродукты, избыток желтков, газированные напитки.';
 
   @override
-  String get dietTable5SampleMenu => 'Завтрак: гречка на молоке. Обед: овощной суп и курица на пару. Ужин: творог и печёное яблоко.';
+  String get dietTable5SampleMenu =>
+      'Завтрак: гречка на молоке. Обед: овощной суп и курица на пару. Ужин: творог и печёное яблоко.';
 
   @override
   String get dietTable6Title => 'Почечная недостаточность';
 
   @override
-  String get dietTable6Desc => 'Питание с контролем белка и натрия для снижения нагрузки на почки.';
+  String get dietTable6Desc =>
+      'Питание с контролем белка и натрия для снижения нагрузки на почки.';
 
   @override
-  String get dietTable6Indications => 'Хроническая почечная недостаточность, тяжёлый нефрит.';
+  String get dietTable6Indications =>
+      'Хроническая почечная недостаточность, тяжёлый нефрит.';
 
   @override
-  String get dietTable6Allowed => 'Низкобелковые овощи, фрукты, рис, картофель, дозированное растительное масло, молочные продукты по согласованию с врачом.';
+  String get dietTable6Allowed =>
+      'Низкобелковые овощи, фрукты, рис, картофель, дозированное растительное масло, молочные продукты по согласованию с врачом.';
 
   @override
-  String get dietTable6Avoid => 'Соль, копчёности, консервы, избыток мяса и рыбы, большое количество сухофруктов.';
+  String get dietTable6Avoid =>
+      'Соль, копчёности, консервы, избыток мяса и рыбы, большое количество сухофруктов.';
 
   @override
-  String get dietTable6SampleMenu => 'Завтрак: яблоко и малосольная каша. Обед: овощной суп и рис. Ужин: запечённый картофель с овощами.';
+  String get dietTable6SampleMenu =>
+      'Завтрак: яблоко и малосольная каша. Обед: овощной суп и рис. Ужин: запечённый картофель с овощами.';
 
   @override
   String get dietTable7Title => 'Хроническая болезнь почек';
 
   @override
-  String get dietTable7Desc => 'Сбалансированный рацион с ограничением соли для поддержки функции почек.';
+  String get dietTable7Desc =>
+      'Сбалансированный рацион с ограничением соли для поддержки функции почек.';
 
   @override
-  String get dietTable7Indications => 'Хронический нефрит, пиелонефрит без почечной недостаточности.';
+  String get dietTable7Indications =>
+      'Хронический нефрит, пиелонефрит без почечной недостаточности.';
 
   @override
-  String get dietTable7Allowed => 'Постное мясо и рыба, творог, овощи и фрукты, рис, гречка, бессолевой хлеб.';
+  String get dietTable7Allowed =>
+      'Постное мясо и рыба, творог, овощи и фрукты, рис, гречка, бессолевой хлеб.';
 
   @override
-  String get dietTable7Avoid => 'Солёная, копчёная, консервированная и острая пища, жирное красное мясо, газировка.';
+  String get dietTable7Avoid =>
+      'Солёная, копчёная, консервированная и острая пища, жирное красное мясо, газировка.';
 
   @override
-  String get dietTable7SampleMenu => 'Завтрак: творог и печёное яблоко. Обед: гречка и отварная курица. Ужин: овощной салат и рыба.';
+  String get dietTable7SampleMenu =>
+      'Завтрак: творог и печёное яблоко. Обед: гречка и отварная курица. Ужин: овощной салат и рыба.';
 
   @override
   String get dietTable8Title => 'Снижение веса и коррекция ожирения';
 
   @override
-  String get dietTable8Desc => 'Контролируемая калорийность с достаточным белком и высокой долей клетчатки.';
+  String get dietTable8Desc =>
+      'Контролируемая калорийность с достаточным белком и высокой долей клетчатки.';
 
   @override
-  String get dietTable8Indications => 'Избыточный вес, ожирение, безопасное снижение жировой массы.';
+  String get dietTable8Indications =>
+      'Избыточный вес, ожирение, безопасное снижение жировой массы.';
 
   @override
-  String get dietTable8Allowed => 'Постное мясо и рыба, яйца, некрахмалистые овощи, ягоды, цельнозерновые продукты, нежирная молочка.';
+  String get dietTable8Allowed =>
+      'Постное мясо и рыба, яйца, некрахмалистые овощи, ягоды, цельнозерновые продукты, нежирная молочка.';
 
   @override
-  String get dietTable8Avoid => 'Сладости, сладкая газировка, жареное, фастфуд, белый хлеб и сдоба.';
+  String get dietTable8Avoid =>
+      'Сладости, сладкая газировка, жареное, фастфуд, белый хлеб и сдоба.';
 
   @override
-  String get dietTable8SampleMenu => 'Завтрак: яйца и свежий салат. Обед: курица на пару и гречка. Ужин: рыба и овощи на пару.';
+  String get dietTable8SampleMenu =>
+      'Завтрак: яйца и свежий салат. Обед: курица на пару и гречка. Ужин: рыба и овощи на пару.';
 
   @override
   String get dietTable9Title => 'Сахарный диабет и контроль глюкозы';
 
   @override
-  String get dietTable9Desc => 'Низкогликемический рацион со сложными углеводами для стабильного уровня сахара.';
+  String get dietTable9Desc =>
+      'Низкогликемический рацион со сложными углеводами для стабильного уровня сахара.';
 
   @override
-  String get dietTable9Indications => 'Сахарный диабет 2 типа, инсулинорезистентность, преддиабет.';
+  String get dietTable9Indications =>
+      'Сахарный диабет 2 типа, инсулинорезистентность, преддиабет.';
 
   @override
-  String get dietTable9Allowed => 'Овощи, цельные крупы, постное мясо и рыба, яйца, орехи в меру, несладкие фрукты.';
+  String get dietTable9Allowed =>
+      'Овощи, цельные крупы, постное мясо и рыба, яйца, орехи в меру, несладкие фрукты.';
 
   @override
-  String get dietTable9Avoid => 'Сахар, кондитерские изделия, сладкие напитки, белый хлеб, выпечка, жареная пища, алкоголь.';
+  String get dietTable9Avoid =>
+      'Сахар, кондитерские изделия, сладкие напитки, белый хлеб, выпечка, жареная пища, алкоголь.';
 
   @override
-  String get dietTable9SampleMenu => 'Завтрак: творог и ягоды. Обед: курица на пару, гречка и салат. Ужин: рыба и овощи.';
+  String get dietTable9SampleMenu =>
+      'Завтрак: творог и ягоды. Обед: курица на пару, гречка и салат. Ужин: рыба и овощи.';
 
   @override
   String get dietTable10Title => 'Сердце, сосуды и давление';
 
   @override
-  String get dietTable10Desc => 'Кардиопротективный рацион с уменьшением соли, насыщенных жиров и холестерина.';
+  String get dietTable10Desc =>
+      'Кардиопротективный рацион с уменьшением соли, насыщенных жиров и холестерина.';
 
   @override
-  String get dietTable10Indications => 'Гипертония, ишемическая болезнь сердца, атеросклероз.';
+  String get dietTable10Indications =>
+      'Гипертония, ишемическая болезнь сердца, атеросклероз.';
 
   @override
-  String get dietTable10Allowed => 'Фрукты и овощи, морская и нежирная рыба, птица, бобовые, оливковое масло, цельнозерновые крупы.';
+  String get dietTable10Allowed =>
+      'Фрукты и овощи, морская и нежирная рыба, птица, бобовые, оливковое масло, цельнозерновые крупы.';
 
   @override
-  String get dietTable10Avoid => 'Поваренная соль, копчёное и жирное мясо, сливочное масло, жареные блюда, сладости, газировка.';
+  String get dietTable10Avoid =>
+      'Поваренная соль, копчёное и жирное мясо, сливочное масло, жареные блюда, сладости, газировка.';
 
   @override
-  String get dietTable10SampleMenu => 'Завтрак: овсянка и яблоко. Обед: рыба на пару и салат. Ужин: чечевичный суп и цельнозерновой хлеб.';
+  String get dietTable10SampleMenu =>
+      'Завтрак: овсянка и яблоко. Обед: рыба на пару и салат. Ужин: чечевичный суп и цельнозерновой хлеб.';
 
   @override
   String get dietTable11Title => 'Дыхательная система и астма';
 
   @override
-  String get dietTable11Desc => 'Противоаллергенный рацион для укрепления иммунитета без гистаминовых триггеров.';
+  String get dietTable11Desc =>
+      'Противоаллергенный рацион для укрепления иммунитета без гистаминовых триггеров.';
 
   @override
-  String get dietTable11Indications => 'Бронхиальная астма, хронические болезни лёгких, респираторная аллергия.';
+  String get dietTable11Indications =>
+      'Бронхиальная астма, хронические болезни лёгких, респираторная аллергия.';
 
   @override
-  String get dietTable11Allowed => 'Нежирные молочные продукты, птица, рыба, овощи, гречка, овсянка, запечённые фрукты.';
+  String get dietTable11Allowed =>
+      'Нежирные молочные продукты, птица, рыба, овощи, гречка, овсянка, запечённые фрукты.';
 
   @override
-  String get dietTable11Avoid => 'Мёд, орехи, цитрусовые триггеры, острые специи, копчёности, консервы, газировка.';
+  String get dietTable11Avoid =>
+      'Мёд, орехи, цитрусовые триггеры, острые специи, копчёности, консервы, газировка.';
 
   @override
-  String get dietTable11SampleMenu => 'Завтрак: овсяная каша. Обед: курица на пару и гречка. Ужин: запечённые овощи и рыба.';
+  String get dietTable11SampleMenu =>
+      'Завтрак: овсяная каша. Обед: курица на пару и гречка. Ужин: запечённые овощи и рыба.';
 
   @override
   String get dietTable12Title => 'Нервная система и восстановление';
 
   @override
-  String get dietTable12Desc => 'Богатый магнием и успокаивающий рацион для сна и устойчивости к стрессу.';
+  String get dietTable12Desc =>
+      'Богатый магнием и успокаивающий рацион для сна и устойчивости к стрессу.';
 
   @override
-  String get dietTable12Indications => 'Хронический стресс, нервное истощение, нарушения сна.';
+  String get dietTable12Indications =>
+      'Хронический стресс, нервное истощение, нарушения сна.';
 
   @override
-  String get dietTable12Allowed => 'Гречка, овсянка, орехи (в меру), банан, зелень, нежирные молочные продукты, рыба.';
+  String get dietTable12Allowed =>
+      'Гречка, овсянка, орехи (в меру), банан, зелень, нежирные молочные продукты, рыба.';
 
   @override
-  String get dietTable12Avoid => 'Крепкий чай и кофе, энергетики, алкоголь, острые и жареные блюда, сладости.';
+  String get dietTable12Avoid =>
+      'Крепкий чай и кофе, энергетики, алкоголь, острые и жареные блюда, сладости.';
 
   @override
-  String get dietTable12SampleMenu => 'Завтрак: овсянка и банан. Обед: гречка и рыба на пару. Ужин: творог и запечённые овощи.';
+  String get dietTable12SampleMenu =>
+      'Завтрак: овсянка и банан. Обед: гречка и рыба на пару. Ужин: творог и запечённые овощи.';
 
   @override
   String get dietTable13Title => 'Острые инфекции и восстановление';
 
   @override
-  String get dietTable13Desc => 'Лёгкое усвояемое питание и обильное питьё в период повышенной температуры.';
+  String get dietTable13Desc =>
+      'Лёгкое усвояемое питание и обильное питьё в период повышенной температуры.';
 
   @override
-  String get dietTable13Indications => 'Острые инфекционные заболевания, лихорадка, восстановление после болезни.';
+  String get dietTable13Indications =>
+      'Острые инфекционные заболевания, лихорадка, восстановление после болезни.';
 
   @override
-  String get dietTable13Allowed => 'Жидкие каши, лёгкие бульоны и овощные супы, отварная курица, компот, фруктовое пюре, обильное питьё.';
+  String get dietTable13Allowed =>
+      'Жидкие каши, лёгкие бульоны и овощные супы, отварная курица, компот, фруктовое пюре, обильное питьё.';
 
   @override
-  String get dietTable13Avoid => 'Жирное, жареное, копчёное, острые специи, газированные напитки, алкоголь.';
+  String get dietTable13Avoid =>
+      'Жирное, жареное, копчёное, острые специи, газированные напитки, алкоголь.';
 
   @override
-  String get dietTable13SampleMenu => 'Завтрак: рисовая каша. Обед: курино-овощной суп. Ужин: овощное пюре и фруктовый компот.';
+  String get dietTable13SampleMenu =>
+      'Завтрак: рисовая каша. Обед: курино-овощной суп. Ужин: овощное пюре и фруктовый компот.';
 
   @override
   String get dietTable14Title => 'Мочекаменная болезнь';
 
   @override
-  String get dietTable14Desc => 'Водный режим и баланс рациона, ограничивающий продукты, формирующие камни.';
+  String get dietTable14Desc =>
+      'Водный режим и баланс рациона, ограничивающий продукты, формирующие камни.';
 
   @override
-  String get dietTable14Indications => 'Мочекаменная болезнь, уролитиаз, повышенная мочевая кислота.';
+  String get dietTable14Indications =>
+      'Мочекаменная болезнь, уролитиаз, повышенная мочевая кислота.';
 
   @override
-  String get dietTable14Allowed => 'Обильная вода (2–2,5 л), овощи, фрукты, рис, гречка, нежирные молочные продукты.';
+  String get dietTable14Allowed =>
+      'Обильная вода (2–2,5 л), овощи, фрукты, рис, гречка, нежирные молочные продукты.';
 
   @override
-  String get dietTable14Avoid => 'Продукты с высоким содержанием оксалатов (шпинат, шоколад), солёное, копчёное, крепкий чай, субпродукты.';
+  String get dietTable14Avoid =>
+      'Продукты с высоким содержанием оксалатов (шпинат, шоколад), солёное, копчёное, крепкий чай, субпродукты.';
 
   @override
-  String get dietTable14SampleMenu => 'Завтрак: овсянка и яблоко. Обед: овощной суп и отварная курица. Ужин: рис и овощи на пару.';
+  String get dietTable14SampleMenu =>
+      'Завтрак: овсянка и яблоко. Обед: овощной суп и отварная курица. Ужин: рис и овощи на пару.';
 
   @override
   String get dietTable15Title => 'Сбалансированное питание';
 
   @override
-  String get dietTable15Desc => 'Полноценный повседневный рацион для здоровых взрослых без строгих ограничений.';
+  String get dietTable15Desc =>
+      'Полноценный повседневный рацион для здоровых взрослых без строгих ограничений.';
 
   @override
-  String get dietTable15Indications => 'Поддержание здоровья, здоровый образ жизни, баланс веса.';
+  String get dietTable15Indications =>
+      'Поддержание здоровья, здоровый образ жизни, баланс веса.';
 
   @override
-  String get dietTable15Allowed => 'Овощи, фрукты, цельнозерновые крупы, нежирные источники белка, молочные продукты, полезные растительные масла.';
+  String get dietTable15Allowed =>
+      'Овощи, фрукты, цельнозерновые крупы, нежирные источники белка, молочные продукты, полезные растительные масла.';
 
   @override
-  String get dietTable15Avoid => 'Избыток сахара, сладкая газировка, блюда во фритюре, алкоголь.';
+  String get dietTable15Avoid =>
+      'Избыток сахара, сладкая газировка, блюда во фритюре, алкоголь.';
 
   @override
-  String get dietTable15SampleMenu => 'Завтрак: творог и фрукты. Обед: курица, гречка и салат. Ужин: рыба и овощи на пару.';
+  String get dietTable15SampleMenu =>
+      'Завтрак: творог и фрукты. Обед: курица, гречка и салат. Ужин: рыба и овощи на пару.';
 
   @override
   String get restrictionDairy => 'Молочные продукты';
@@ -3009,7 +3071,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String suggestedPlanForYou(String goal) {
-    return 'План по вашему ИМТ: ${goal}';
+    return 'План по вашему ИМТ: $goal';
   }
 
   @override
@@ -3019,7 +3081,8 @@ class AppLocalizationsRu extends AppLocalizations {
   String get aiConclusionTitle => 'AI-вывод и диета';
 
   @override
-  String get aiAnalyzingLabel => 'AI анализирует ваш вес, состояние и предпочтения...';
+  String get aiAnalyzingLabel =>
+      'AI анализирует ваш вес, состояние и предпочтения...';
 
   @override
   String get aiMemoryTitle => 'Память AI';
@@ -3049,13 +3112,14 @@ class AppLocalizationsRu extends AppLocalizations {
   String get chatClearHistory => 'Очистить чат';
 
   @override
-  String get welcomeNewYearBadge => '✨ Новый год 2027 • Здоровый старт';
+  String get welcomeNewYearBadge => '2027';
 
   @override
-  String get welcomeHeroTitle => 'Узбекская кухня. Врачебная диета. Личный AI.';
+  String get welcomeHeroTitle => 'Питайтесь с пользой для здоровья';
 
   @override
-  String get welcomeHeroSubtitle => 'Начните 2027 год со здоровой привычки — персональный план на день за 60 секунд.';
+  String get welcomeHeroSubtitle =>
+      'Узбекские блюда, врачебные столы и личный AI-помощник — всё подстроено под ваш ритм.';
 
   @override
   String get welcomeTrustPevzner => '15 столов Певзнера';
@@ -3067,10 +3131,35 @@ class AppLocalizationsRu extends AppLocalizations {
   String get welcomeTrustAi => 'AI-контроль питания';
 
   @override
-  String get welcomePrimaryCta => 'Создать план на 2027 →';
+  String get welcomePrimaryCta => 'Начать';
 
   @override
-  String get welcomeDemoQuickLabel => 'Демо-аккаунты (быстрый вход)';
+  String get welcomeDemoQuickLabel => 'Демо-аккаунты';
+
+  @override
+  String get welcomePlanPreviewTitle => 'Личный план на день';
+
+  @override
+  String get welcomeKicker => 'Новый год — новая привычка';
+
+  @override
+  String get welcomeEditorialTitle => 'Питайтесь с пользой для здоровья';
+
+  @override
+  String get welcomeEditorialBody =>
+      'Узбекские блюда, врачебные столы и личный AI-помощник — всё подстроено под ваш ритм.';
+
+  @override
+  String get welcomeStartCta => 'Начать';
+
+  @override
+  String get welcomeSignInCta => 'Войти в аккаунт';
+
+  @override
+  String get welcomeQuickDemoTrigger => 'Быстрый демо-вход';
+
+  @override
+  String get welcomeDemoSheetTitle => 'Демо-аккаунты';
 
   @override
   String get chatNewThread => 'Новый чат';
@@ -3082,9 +3171,10 @@ class AppLocalizationsRu extends AppLocalizations {
   String get chatNoConversations => 'Сохранённых диалогов пока нет';
 
   @override
-  String get chatMedicineRefusal => 'Nutri AI не назначает и не рекомендует лекарства — по вопросам препаратов обратитесь к врачу.';
+  String get chatMedicineRefusal =>
+      'Nutri AI не назначает и не рекомендует лекарства — по вопросам препаратов обратитесь к врачу.';
 
   @override
-  String get chatSafetyPrecaution => 'Предосторожность: учитывайте индивидуальную переносимость и аллергии; при заболеваниях проконсультируйтесь с врачом.';
-
+  String get chatSafetyPrecaution =>
+      'Предосторожность: учитывайте индивидуальную переносимость и аллергии; при заболеваниях проконсультируйтесь с врачом.';
 }

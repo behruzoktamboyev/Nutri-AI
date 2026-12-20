@@ -11,6 +11,7 @@ import '../../../core/network/api_exception.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/widgets/nutri_pull_to_refresh.dart';
 import '../../../core/widgets/nutri_widgets.dart';
+import '../../../shared/widgets/odometer_number.dart';
 import '../../diet_tables/models/kundalik_models.dart';
 import '../../diet_tables/presentation/kundalik_guidance_panel.dart';
 import '../../marketplace/models/marketplace_models.dart';
@@ -36,6 +37,7 @@ class _DiaryScreenState extends State<DiaryScreen> {
   bool _onboardingIncomplete = false;
   bool _loading = true;
   String? _error;
+  int _replayKey = 0;
 
   DateTime get _date =>
       dateOnly(DateTime.now().subtract(Duration(days: _daysAgo)));
@@ -45,6 +47,11 @@ class _DiaryScreenState extends State<DiaryScreen> {
     super.initState();
     _daysAgo = AppScope.read(context).session.selectedDay ?? 0;
     WidgetsBinding.instance.addPostFrameCallback((_) => _load());
+  }
+
+  void _replayCounters() {
+    HapticFeedback.lightImpact();
+    setState(() => _replayKey++);
   }
 
   Future<void> _load() async {
@@ -92,6 +99,7 @@ class _DiaryScreenState extends State<DiaryScreen> {
         _kundalikError = guidanceError;
         _onboardingIncomplete = incomplete;
         _loading = false;
+        _replayKey++;
       });
     } catch (error) {
       if (!mounted) return;
@@ -417,6 +425,7 @@ class _DiaryScreenState extends State<DiaryScreen> {
                           data: _kundalik!,
                           diary: diary,
                           activeOrders: _ordersForDate,
+                          replayKey: _replayKey,
                           onLogSuggested: _logSuggested,
                           onEditEntry: _editEntry,
                           onDeleteEntry: _deleteEntry,
@@ -498,19 +507,24 @@ class _DiaryScreenState extends State<DiaryScreen> {
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
         child: Center(
-          child: _RingStat(
-            progress: kcalProgress,
-            size: 108,
-            strokeWidth: 9,
-            color: remaining >= 0
-                ? context.colors.primary
-                : context.nutri.warning,
-            centerTop: formatInt(consumed),
-            centerBottom: '/ ${formatInt(targetKcal)} kcal',
-            label: remaining >= 0
-                ? l10n.remainingShort(formatInt(remaining))
-                : l10n.overKcal(formatInt(remaining.abs())),
-            refreshState: refreshState,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: _replayCounters,
+            child: _RingStat(
+              progress: kcalProgress,
+              size: 108,
+              strokeWidth: 9,
+              color: remaining >= 0
+                  ? context.colors.primary
+                  : context.nutri.warning,
+              centerTop: formatInt(consumed),
+              centerBottom: '/ ${formatInt(targetKcal)} kcal',
+              label: remaining >= 0
+                  ? l10n.remainingShort(formatInt(remaining))
+                  : l10n.overKcal(formatInt(remaining.abs())),
+              refreshState: refreshState,
+              replayKey: _replayKey,
+            ),
           ),
         ),
       ),
@@ -537,6 +551,7 @@ class _DiaryScreenState extends State<DiaryScreen> {
               target: targetProtein,
               color: context.colors.secondary,
               refreshState: refreshState,
+              replayKey: _replayKey,
             ),
             _MacroRingStat(
               label: l10n.fat,
@@ -544,6 +559,7 @@ class _DiaryScreenState extends State<DiaryScreen> {
               target: targetFat,
               color: context.nutri.fat,
               refreshState: refreshState,
+              replayKey: _replayKey,
             ),
             _MacroRingStat(
               label: l10n.carbs,
@@ -551,6 +567,7 @@ class _DiaryScreenState extends State<DiaryScreen> {
               target: targetCarbs,
               color: context.nutri.accent,
               refreshState: refreshState,
+              replayKey: _replayKey,
             ),
           ],
         ),
@@ -569,6 +586,7 @@ class _RingStat extends StatelessWidget {
     required this.label,
     this.strokeWidth = 7,
     this.refreshState = PullRefreshState.idle,
+    this.replayKey = 0,
   });
 
   final double progress;
@@ -579,6 +597,7 @@ class _RingStat extends StatelessWidget {
   final String label;
   final double strokeWidth;
   final PullRefreshState refreshState;
+  final int replayKey;
 
   @override
   Widget build(BuildContext context) {
@@ -592,41 +611,59 @@ class _RingStat extends StatelessWidget {
           child: Stack(
             alignment: Alignment.center,
             children: [
-              CustomPaint(
-                size: Size(size, size),
-                painter: _DiaryRingPainter(
-                  progress: progress,
-                  strokeWidth: strokeWidth,
-                  trackColor: context.colors.surfaceContainerHighest,
-                  color: color,
-                  refreshState: refreshState,
+              TweenAnimationBuilder<double>(
+                key: ValueKey('diary-goal-ring-$replayKey'),
+                tween: Tween<double>(begin: 0, end: progress),
+                duration: const Duration(milliseconds: 980),
+                curve: const Cubic(0.16, 1.0, 0.3, 1.0),
+                builder: (context, animProgress, _) => CustomPaint(
+                  size: Size(size, size),
+                  painter: _DiaryRingPainter(
+                    progress: animProgress,
+                    strokeWidth: strokeWidth,
+                    trackColor: context.colors.surfaceContainerHighest,
+                    color: color,
+                    refreshState: refreshState,
+                  ),
                 ),
               ),
-              PullMetricMotion(
-                state: refreshState,
-                maxOffset: 5,
-                minScale: 0.92,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      centerTop,
-                      style: text.titleLarge?.copyWith(
-                        fontSize: size >= 100 ? 26 : 14,
-                        fontWeight: FontWeight.w800,
-                        height: 1,
-                        fontFeatures: const [FontFeature.tabularFigures()],
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 10),
+                child: PullMetricMotion(
+                  state: refreshState,
+                  maxOffset: 5,
+                  minScale: 0.92,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      OdometerNumber(
+                        value: centerTop,
+                        replayKey: replayKey,
+                        duration: const Duration(milliseconds: 1050),
+                        minSpins: 3,
+                        maxSpins: 4,
+                        enableHaptic: true,
+                        textAlign: TextAlign.center,
+                        style: text.titleLarge?.copyWith(
+                          fontSize: size >= 100 ? 26 : 14,
+                          fontWeight: FontWeight.w800,
+                          height: 1,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      centerBottom,
-                      style: text.labelSmall?.copyWith(
-                        fontSize: size >= 100 ? 11 : 9,
-                        fontFeatures: const [FontFeature.tabularFigures()],
+                      const SizedBox(height: 2),
+                      OdometerNumber(
+                        value: centerBottom,
+                        replayKey: replayKey,
+                        duration: const Duration(milliseconds: 920),
+                        minSpins: 3,
+                        maxSpins: 4,
+                        textAlign: TextAlign.center,
+                        style: text.labelSmall?.copyWith(
+                          fontSize: size >= 100 ? 11 : 9,
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ],
@@ -637,12 +674,16 @@ class _RingStat extends StatelessWidget {
           state: refreshState,
           maxOffset: 2.5,
           minScale: 0.96,
-          child: Text(
-            label,
+          child: OdometerNumber(
+            value: label,
+            replayKey: replayKey,
+            duration: const Duration(milliseconds: 900),
+            minSpins: 3,
+            maxSpins: 3,
+            textAlign: TextAlign.center,
             style: text.labelMedium?.copyWith(
               fontSize: size >= 100 ? 11 : 10,
               color: context.nutri.muted,
-              fontFeatures: const [FontFeature.tabularFigures()],
             ),
           ),
         ),
@@ -658,6 +699,7 @@ class _MacroRingStat extends StatelessWidget {
     required this.target,
     required this.color,
     this.refreshState = PullRefreshState.idle,
+    this.replayKey = 0,
   });
 
   final String label;
@@ -665,6 +707,7 @@ class _MacroRingStat extends StatelessWidget {
   final double target;
   final Color color;
   final PullRefreshState refreshState;
+  final int replayKey;
 
   @override
   Widget build(BuildContext context) {
@@ -680,28 +723,38 @@ class _MacroRingStat extends StatelessWidget {
             child: Stack(
               alignment: Alignment.center,
               children: [
-                CustomPaint(
-                  size: const Size(52, 52),
-                  painter: _DiaryRingPainter(
-                    progress: progress,
-                    strokeWidth: 6,
-                    trackColor: context.colors.surfaceContainerHighest,
-                    color: color,
-                    refreshState: refreshState,
-                    cometLength: 0.34,
+                TweenAnimationBuilder<double>(
+                  key: ValueKey('diary-macro-ring-$label-$replayKey'),
+                  tween: Tween<double>(begin: 0, end: progress),
+                  duration: const Duration(milliseconds: 820),
+                  curve: const Cubic(0.16, 1.0, 0.3, 1.0),
+                  builder: (context, animProgress, _) => CustomPaint(
+                    size: const Size(52, 52),
+                    painter: _DiaryRingPainter(
+                      progress: animProgress,
+                      strokeWidth: 6,
+                      trackColor: context.colors.surfaceContainerHighest,
+                      color: color,
+                      refreshState: refreshState,
+                      cometLength: 0.34,
+                    ),
                   ),
                 ),
                 PullMetricMotion(
                   state: refreshState,
                   maxOffset: 3,
                   minScale: 0.92,
-                  child: Text(
-                    '${(progress * 100).round()}%',
+                  child: OdometerNumber(
+                    value: '${(progress * 100).round()}%',
+                    replayKey: replayKey,
+                    duration: const Duration(milliseconds: 820),
+                    minSpins: 3,
+                    maxSpins: 3,
+                    textAlign: TextAlign.center,
                     style: text.labelSmall?.copyWith(
                       fontSize: 9,
                       fontWeight: FontWeight.w700,
                       color: context.colors.onSurface,
-                      fontFeatures: const [FontFeature.tabularFigures()],
                     ),
                   ),
                 ),
@@ -719,14 +772,14 @@ class _MacroRingStat extends StatelessWidget {
             state: refreshState,
             maxOffset: 2,
             minScale: 0.95,
-            child: Text(
-              '${formatInt(value)}/${formatInt(target)} g',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: text.labelSmall?.copyWith(
-                fontSize: 9,
-                fontFeatures: const [FontFeature.tabularFigures()],
-              ),
+            child: OdometerNumber(
+              value: '${formatInt(value)}/${formatInt(target)} g',
+              replayKey: replayKey,
+              duration: const Duration(milliseconds: 820),
+              minSpins: 3,
+              maxSpins: 3,
+              textAlign: TextAlign.center,
+              style: text.labelSmall?.copyWith(fontSize: 9),
             ),
           ),
         ],

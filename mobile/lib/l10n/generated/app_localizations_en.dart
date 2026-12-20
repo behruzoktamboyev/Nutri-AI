@@ -4,7 +4,7 @@ import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
 
-/// The translations for `en`.
+/// The translations for English (`en`).
 class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
@@ -169,7 +169,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String otpSubtitle(String identifier) {
-    return '6-digit code sent to ${identifier}';
+    return '6-digit code sent to $identifier';
   }
 
   @override
@@ -177,7 +177,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String otpDevHint(String code) {
-    return 'Test code: ${code}';
+    return 'Test code: $code';
   }
 
   @override
@@ -193,7 +193,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pilotTitle => 'Closed Beta';
 
   @override
-  String get pilotBody => 'Closed beta for Urgench. Join using an invite code or the waitlist.';
+  String get pilotBody =>
+      'Closed beta for Urgench. Join using an invite code or the waitlist.';
 
   @override
   String get waitlistButton => 'Join waitlist';
@@ -211,15 +212,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get onboardingTitle => 'About you';
 
   @override
-  String get onboardingSubtitle => 'A few quick details to personalize your plan';
+  String get onboardingSubtitle =>
+      'A few quick details to personalize your plan';
 
   @override
   String stepProgress(int current, int total) {
-    final intl.NumberFormat currentNumberFormat = intl.NumberFormat.decimalPattern(localeName);
-    final String currentString = currentNumberFormat.format(current);
-    final intl.NumberFormat totalNumberFormat = intl.NumberFormat.decimalPattern(localeName);
-    final String totalString = totalNumberFormat.format(total);
-    return '${currentString}/${totalString}';
+    return '$current/$total';
   }
 
   @override
@@ -341,12 +339,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String greeting(String name) {
-    return 'Hi, ${name}';
+    return 'Hi, $name';
   }
 
   @override
   String todayLabel(String date) {
-    return 'Today, ${date}';
+    return 'Today, $date';
   }
 
   @override
@@ -354,7 +352,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String ofKcal(String consumed, String target) {
-    return '${consumed}/${target} kcal';
+    return '$consumed/$target kcal';
   }
 
   @override
@@ -397,7 +395,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chatSend => 'Send';
 
   @override
-  String get chatGreeting => 'Hello! I\'m your Nutri AI advisor. Ask me about your diet table, calories, or meal choices.';
+  String get chatGreeting =>
+      'Hello! I\'m your Nutri AI advisor. Ask me about your diet table, calories, or meal choices.';
 
   @override
   String get chatError => 'AI could not respond. Please try again.';
@@ -416,9 +415,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String kundalikTableBadge(int number, String title) {
-    final intl.NumberFormat numberNumberFormat = intl.NumberFormat.decimalPattern(localeName);
-    final String numberString = numberNumberFormat.format(number);
-    return 'Diet Table #${numberString} — ${title}';
+    return 'Diet Table #$number — $title';
   }
 
   @override
@@ -452,7 +449,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get kundalikIncomplete => 'Finish setup first';
 
   @override
-  String get kundalikEmptySlot => 'Recommendations for this slot are being prepared';
+  String get kundalikEmptySlot =>
+      'Recommendations for this slot are being prepared';
 
   @override
   String get kundalikSuggestedTitle => 'Suggested meals for you';
@@ -483,9 +481,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String streakDays(int days) {
-    final intl.NumberFormat daysNumberFormat = intl.NumberFormat.decimalPattern(localeName);
-    final String daysString = daysNumberFormat.format(days);
-    return '${daysString} days';
+    return '$days days';
   }
 
   @override
@@ -513,14 +509,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dailyScore => 'Daily score';
 
   @override
-  String get dailyScoreInfo => 'Calculated from plan adherence, macro balance, and water.';
+  String get dailyScoreInfo =>
+      'Calculated from plan adherence, macro balance, and water.';
 
   @override
   String get diaryTitle => 'Diary';
 
   @override
   String remainingShort(String kcal) {
-    return '${kcal} left';
+    return '$kcal left';
   }
 
   @override
@@ -561,7 +558,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String rawWeightG(String grams) {
-    return '${grams} g';
+    return '$grams g';
   }
 
   @override
@@ -659,7 +656,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String kcalPerPortion(String kcal) {
-    return '${kcal} kcal';
+    return '$kcal kcal';
   }
 
   @override
@@ -724,14 +721,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String identified(String name) {
-    return 'Detected: ${name}';
+    return 'Detected: $name';
   }
 
   @override
   String confidence(int percent) {
-    final intl.NumberFormat percentNumberFormat = intl.NumberFormat.decimalPattern(localeName);
-    final String percentString = percentNumberFormat.format(percent);
-    return '${percentString}% confidence';
+    return '$percent% confidence';
   }
 
   @override
@@ -772,14 +767,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String planRange(String start, String end, String kcal) {
-    return '${start}–${end} · ${kcal} kcal/day';
+    return '$start–$end · $kcal kcal/day';
   }
 
   @override
   String dayLabel(int n) {
-    final intl.NumberFormat nNumberFormat = intl.NumberFormat.decimalPattern(localeName);
-    final String nString = nNumberFormat.format(n);
-    return 'Day ${nString}';
+    return 'Day $n';
   }
 
   @override
@@ -816,11 +809,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get generatingPlan => 'Generating plan...';
 
   @override
-  String get planLocked => '7-day plans, unlimited swaps, and grocery lists are included with Premium.';
+  String get planLocked =>
+      '7-day plans, unlimited swaps, and grocery lists are included with Premium.';
 
   @override
   String dayTotal(String actual, String target) {
-    return 'Daily total: ${actual} / ${target} kcal';
+    return 'Daily total: $actual / $target kcal';
   }
 
   @override
@@ -831,18 +825,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String groceriesProgress(int checked, int total) {
-    final intl.NumberFormat checkedNumberFormat = intl.NumberFormat.decimalPattern(localeName);
-    final String checkedString = checkedNumberFormat.format(checked);
-    final intl.NumberFormat totalNumberFormat = intl.NumberFormat.decimalPattern(localeName);
-    final String totalString = totalNumberFormat.format(total);
-    return '${checkedString}/${totalString} checked';
+    return '$checked/$total checked';
   }
 
   @override
   String familyMultiplier(int n) {
-    final intl.NumberFormat nNumberFormat = intl.NumberFormat.decimalPattern(localeName);
-    final String nString = nNumberFormat.format(n);
-    return 'Family mode ×${nString}';
+    return 'Family mode ×$n';
   }
 
   @override
@@ -934,9 +922,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String remainingStock(int count) {
-    final intl.NumberFormat countNumberFormat = intl.NumberFormat.decimalPattern(localeName);
-    final String countString = countNumberFormat.format(count);
-    return 'Left: ${countString}';
+    return 'Left: $count';
   }
 
   @override
@@ -1018,7 +1004,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get premiumPrice => '39,000 UZS/mo';
 
   @override
-  String get premiumBenefits => '7-day AI meal plans, unlimited swaps, smart grocery list, and family scaling.';
+  String get premiumBenefits =>
+      '7-day AI meal plans, unlimited swaps, smart grocery list, and family scaling.';
 
   @override
   String get premiumBillingNote => 'Renews monthly. Cancel anytime.';
@@ -1057,7 +1044,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get targetsSaved => 'Targets saved';
 
   @override
-  String get targetsInfo => 'Manual overrides take priority over automatic calculations.';
+  String get targetsInfo =>
+      'Manual overrides take priority over automatic calculations.';
 
   @override
   String get portalComingSoon => 'This portal is coming in a future update.';
@@ -1106,9 +1094,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String resendIn(int seconds) {
-    final intl.NumberFormat secondsNumberFormat = intl.NumberFormat.decimalPattern(localeName);
-    final String secondsString = secondsNumberFormat.format(seconds);
-    return 'Resend in ${secondsString}s';
+    return 'Resend in ${seconds}s';
   }
 
   @override
@@ -1136,7 +1122,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get inviteHow => 'No invite code?';
 
   @override
-  String get waitlistSubtitle => 'We will notify you when Urgench access opens.';
+  String get waitlistSubtitle =>
+      'We will notify you when Urgench access opens.';
 
   @override
   String get step1Title => 'Profile & Target Weight';
@@ -1191,7 +1178,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String weeklyPace(String kg) {
-    return 'Approx. ${kg} kg/week';
+    return 'Approx. $kg kg/week';
   }
 
   @override
@@ -1403,7 +1390,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String orderSuccessBody(String id) {
-    return 'Order number: ${id}';
+    return 'Order number: $id';
   }
 
   @override
@@ -1573,7 +1560,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String renewsOn(String date) {
-    return 'Next billing: ${date}';
+    return 'Next billing: $date';
   }
 
   @override
@@ -1587,11 +1574,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String dietitianPrice(String price) {
-    return 'Fee: ${price}';
+    return 'Fee: $price';
   }
 
   @override
-  String get consentLabelText => 'I consent to sharing my biometrics and diary with this dietitian';
+  String get consentLabelText =>
+      'I consent to sharing my biometrics and diary with this dietitian';
 
   @override
   String get consentRequiredError => 'Please grant consent first';
@@ -1657,7 +1645,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get manualTargets => 'Manual targets';
 
   @override
-  String get minKcalWarning => 'Keeping calories at least 1,200 kcal is recommended';
+  String get minKcalWarning =>
+      'Keeping calories at least 1,200 kcal is recommended';
 
   @override
   String get invalidNumber => 'Enter a valid number';
@@ -1667,12 +1656,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String memberSince(String date) {
-    return 'Member since ${date}';
+    return 'Member since $date';
   }
 
   @override
   String subscriptionUntil(String date) {
-    return 'Valid until ${date}';
+    return 'Valid until $date';
   }
 
   @override
@@ -1875,16 +1864,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String seatsUsed(int used, int total) {
-    final intl.NumberFormat usedNumberFormat = intl.NumberFormat.decimalPattern(localeName);
-    final String usedString = usedNumberFormat.format(used);
-    final intl.NumberFormat totalNumberFormat = intl.NumberFormat.decimalPattern(localeName);
-    final String totalString = totalNumberFormat.format(total);
-    return '${usedString}/${totalString} seats used';
+    return '$used/$total seats used';
   }
 
   @override
   String budgetPerMember(String budget) {
-    return '${budget}/mo per member';
+    return '$budget/mo per member';
   }
 
   @override
@@ -2093,7 +2078,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String commissionPreview(String percent) {
-    return 'Rate: ${percent}%';
+    return 'Rate: $percent%';
   }
 
   @override
@@ -2310,11 +2295,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get addMoreItems => 'Add more items';
 
   @override
-  String get orderConfirmedBody => 'Your order was received and sent to the kitchen.';
+  String get orderConfirmedBody =>
+      'Your order was received and sent to the kitchen.';
 
   @override
   String deliveryFeeFrom(String price) {
-    return 'Delivery: ${price}';
+    return 'Delivery: $price';
   }
 
   @override
@@ -2328,7 +2314,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String overKcal(String kcal) {
-    return '${kcal} over target';
+    return '$kcal over target';
   }
 
   @override
@@ -2356,7 +2342,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get kcalPer100g => 'Per 100 g';
 
   @override
-  String get cartOtherKitchen => 'Your cart has items from another kitchen. Replace with this item?';
+  String get cartOtherKitchen =>
+      'Your cart has items from another kitchen. Replace with this item?';
 
   @override
   String get emptyCartTitle => 'Cart is empty';
@@ -2420,9 +2407,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String orderLineQty(int qty) {
-    final intl.NumberFormat qtyNumberFormat = intl.NumberFormat.decimalPattern(localeName);
-    final String qtyString = qtyNumberFormat.format(qty);
-    return '${qtyString} pcs';
+    return '$qty pcs';
   }
 
   @override
@@ -2484,26 +2469,22 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String yearsShort(int n) {
-    final intl.NumberFormat nNumberFormat = intl.NumberFormat.decimalPattern(localeName);
-    final String nString = nNumberFormat.format(n);
-    return '${nString} yrs';
+    return '$n yrs';
   }
 
   @override
   String cmShort(int n) {
-    final intl.NumberFormat nNumberFormat = intl.NumberFormat.decimalPattern(localeName);
-    final String nString = nNumberFormat.format(n);
-    return '${nString} cm';
+    return '$n cm';
   }
 
   @override
   String kgShort(String value) {
-    return '${value} kg';
+    return '$value kg';
   }
 
   @override
   String waterTargetLabel(String value) {
-    return 'Target: ${value}';
+    return 'Target: $value';
   }
 
   @override
@@ -2511,12 +2492,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String weightTrendDown(String value) {
-    return 'Down ${value} kg';
+    return 'Down $value kg';
   }
 
   @override
   String weightTrendUp(String value) {
-    return 'Up ${value} kg';
+    return 'Up $value kg';
   }
 
   @override
@@ -2562,10 +2543,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get healthStepTitle => 'Health conditions';
 
   @override
-  String get rolePortalUnavailable => 'This role portal is not available in the mobile app yet.';
+  String get rolePortalUnavailable =>
+      'This role portal is not available in the mobile app yet.';
 
   @override
-  String get healthStepSubtitle => 'Select conditions below to tailor your recommended diet table.';
+  String get healthStepSubtitle =>
+      'Select conditions below to tailor your recommended diet table.';
 
   @override
   String get healthConditionsLabel => 'Select any conditions you have';
@@ -2625,7 +2608,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dietTablePreviewTitle => '15 Pevzner Diet Tables';
 
   @override
-  String get dietTablePreviewSubtitle => 'Tap a block to inspect allowed and avoided foods.';
+  String get dietTablePreviewSubtitle =>
+      'Tap a block to inspect allowed and avoided foods.';
 
   @override
   String get dietTableIndications => 'Who it is recommended for';
@@ -2641,16 +2625,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String dietTableNumber(int number) {
-    final intl.NumberFormat numberNumberFormat = intl.NumberFormat.decimalPattern(localeName);
-    final String numberString = numberNumberFormat.format(number);
-    return 'Diet Table #${numberString}';
+    return 'Diet Table #$number';
   }
 
   @override
   String get dietTableSubtitle => '15 clinical Pevzner therapeutic diet tables';
 
   @override
-  String get dietTableDisclaimer => 'For general guidance only; confirm medical diets with your physician or dietitian.';
+  String get dietTableDisclaimer =>
+      'For general guidance only; confirm medical diets with your physician or dietitian.';
 
   @override
   String get dietTableBasedOn => 'Based on your profile';
@@ -2660,9 +2643,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String dietTableCodeLabel(int number) {
-    final intl.NumberFormat numberNumberFormat = intl.NumberFormat.decimalPattern(localeName);
-    final String numberString = numberNumberFormat.format(number);
-    return '#${numberString}';
+    return '#$number';
   }
 
   @override
@@ -2723,271 +2704,346 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dietTable1Title => 'Peptic Ulcer & Acid Gastritis';
 
   @override
-  String get dietTable1Desc => 'Gentle, low-irritation nutrition protecting the stomach lining.';
+  String get dietTable1Desc =>
+      'Gentle, low-irritation nutrition protecting the stomach lining.';
 
   @override
-  String get dietTable1Indications => 'Stomach or duodenal ulcer, acute/acid gastritis.';
+  String get dietTable1Indications =>
+      'Stomach or duodenal ulcer, acute/acid gastritis.';
 
   @override
-  String get dietTable1Allowed => 'Soft porridges, steamed chicken & fish, egg whites, mashed cooked vegetables, low-fat dairy, white toast.';
+  String get dietTable1Allowed =>
+      'Soft porridges, steamed chicken & fish, egg whites, mashed cooked vegetables, low-fat dairy, white toast.';
 
   @override
-  String get dietTable1Avoid => 'Spicy, fried, smoked foods, strong tea, coffee, fizzy drinks, raw vegetables, citrus.';
+  String get dietTable1Avoid =>
+      'Spicy, fried, smoked foods, strong tea, coffee, fizzy drinks, raw vegetables, citrus.';
 
   @override
-  String get dietTable1SampleMenu => 'Breakfast: milk rice porridge. Lunch: steamed chicken & veg puree. Dinner: fish patties & mashed potato.';
+  String get dietTable1SampleMenu =>
+      'Breakfast: milk rice porridge. Lunch: steamed chicken & veg puree. Dinner: fish patties & mashed potato.';
 
   @override
   String get dietTable2Title => 'Gastritis (Low Acidity)';
 
   @override
-  String get dietTable2Desc => 'Supports gentle digestion and mild gastric stimulation.';
+  String get dietTable2Desc =>
+      'Supports gentle digestion and mild gastric stimulation.';
 
   @override
-  String get dietTable2Indications => 'Chronic low-acid gastritis, sluggish digestion.';
+  String get dietTable2Indications =>
+      'Chronic low-acid gastritis, sluggish digestion.';
 
   @override
-  String get dietTable2Allowed => 'Boiled lean meat & fish, vegetable soups, cottage cheese, kefir, eggs, mild cheese, fruit purees.';
+  String get dietTable2Allowed =>
+      'Boiled lean meat & fish, vegetable soups, cottage cheese, kefir, eggs, mild cheese, fruit purees.';
 
   @override
-  String get dietTable2Avoid => 'Very fatty or fried foods, smoked meats, hot spices, fresh rich pastries, alcohol.';
+  String get dietTable2Avoid =>
+      'Very fatty or fried foods, smoked meats, hot spices, fresh rich pastries, alcohol.';
 
   @override
-  String get dietTable2SampleMenu => 'Breakfast: cottage cheese & banana. Lunch: vegetable soup & boiled chicken. Dinner: steamed fish & buckwheat.';
+  String get dietTable2SampleMenu =>
+      'Breakfast: cottage cheese & banana. Lunch: vegetable soup & boiled chicken. Dinner: steamed fish & buckwheat.';
 
   @override
   String get dietTable3Title => 'Constipation & Motility';
 
   @override
-  String get dietTable3Desc => 'High-fiber plan supporting gut motility and hydration.';
+  String get dietTable3Desc =>
+      'High-fiber plan supporting gut motility and hydration.';
 
   @override
-  String get dietTable3Indications => 'Chronic constipation, slow bowel transit.';
+  String get dietTable3Indications =>
+      'Chronic constipation, slow bowel transit.';
 
   @override
-  String get dietTable3Allowed => 'Whole-grain bread, buckwheat, oats, vegetables, fruits, apricots, prunes, kefir, vegetable oils.';
+  String get dietTable3Allowed =>
+      'Whole-grain bread, buckwheat, oats, vegetables, fruits, apricots, prunes, kefir, vegetable oils.';
 
   @override
-  String get dietTable3Avoid => 'White bread, sweets, excessive strong tea/coffee, fried & greasy foods.';
+  String get dietTable3Avoid =>
+      'White bread, sweets, excessive strong tea/coffee, fried & greasy foods.';
 
   @override
-  String get dietTable3SampleMenu => 'Breakfast: oatmeal & apple. Lunch: buckwheat, veg salad & boiled meat. Dinner: kefir & greens.';
+  String get dietTable3SampleMenu =>
+      'Breakfast: oatmeal & apple. Lunch: buckwheat, veg salad & boiled meat. Dinner: kefir & greens.';
 
   @override
   String get dietTable4Title => 'Diarrhea / Acute Bowel Rest';
 
   @override
-  String get dietTable4Desc => 'Short-term soothing, low-fiber plan calming intestinal irritation.';
+  String get dietTable4Desc =>
+      'Short-term soothing, low-fiber plan calming intestinal irritation.';
 
   @override
-  String get dietTable4Indications => 'Acute enterocolitis, diarrhea, upset stomach.';
+  String get dietTable4Indications =>
+      'Acute enterocolitis, diarrhea, upset stomach.';
 
   @override
-  String get dietTable4Allowed => 'Water-cooked rice porridge, boiled chicken, eggs, toast, baked apple, low-fat yogurt.';
+  String get dietTable4Allowed =>
+      'Water-cooked rice porridge, boiled chicken, eggs, toast, baked apple, low-fat yogurt.';
 
   @override
-  String get dietTable4Avoid => 'Fatty, spicy, fried foods, whole milk, raw vegetables, fruit juices, smoked meats.';
+  String get dietTable4Avoid =>
+      'Fatty, spicy, fried foods, whole milk, raw vegetables, fruit juices, smoked meats.';
 
   @override
-  String get dietTable4SampleMenu => 'Breakfast: plain rice porridge. Lunch: boiled chicken & toast. Dinner: baked apple & low-fat yogurt.';
+  String get dietTable4SampleMenu =>
+      'Breakfast: plain rice porridge. Lunch: boiled chicken & toast. Dinner: baked apple & low-fat yogurt.';
 
   @override
   String get dietTable5Title => 'Liver & Gallbladder Care';
 
   @override
-  String get dietTable5Desc => 'Low-fat, gently cooked meals easing load on the liver and bile ducts.';
+  String get dietTable5Desc =>
+      'Low-fat, gently cooked meals easing load on the liver and bile ducts.';
 
   @override
-  String get dietTable5Indications => 'Chronic hepatitis, cholecystitis, gallbladder conditions.';
+  String get dietTable5Indications =>
+      'Chronic hepatitis, cholecystitis, gallbladder conditions.';
 
   @override
-  String get dietTable5Allowed => 'Vegetable soups, lean meat & fish, cottage cheese, mild porridges, steamed/baked vegetables, fruits.';
+  String get dietTable5Allowed =>
+      'Vegetable soups, lean meat & fish, cottage cheese, mild porridges, steamed/baked vegetables, fruits.';
 
   @override
-  String get dietTable5Avoid => 'Fried, fatty, spicy dishes, organ meats, excess egg yolks, carbonated drinks.';
+  String get dietTable5Avoid =>
+      'Fried, fatty, spicy dishes, organ meats, excess egg yolks, carbonated drinks.';
 
   @override
-  String get dietTable5SampleMenu => 'Breakfast: buckwheat with milk. Lunch: vegetable soup & steamed chicken. Dinner: cottage cheese & baked apple.';
+  String get dietTable5SampleMenu =>
+      'Breakfast: buckwheat with milk. Lunch: vegetable soup & steamed chicken. Dinner: cottage cheese & baked apple.';
 
   @override
   String get dietTable6Title => 'Kidney Insufficiency';
 
   @override
-  String get dietTable6Desc => 'Protein- and sodium-controlled diet reducing renal workload.';
+  String get dietTable6Desc =>
+      'Protein- and sodium-controlled diet reducing renal workload.';
 
   @override
-  String get dietTable6Indications => 'Chronic renal insufficiency, severe nephritis.';
+  String get dietTable6Indications =>
+      'Chronic renal insufficiency, severe nephritis.';
 
   @override
-  String get dietTable6Allowed => 'Low-protein vegetables, fruits, rice, potato, measured vegetable oil, doctor-approved dairy.';
+  String get dietTable6Allowed =>
+      'Low-protein vegetables, fruits, rice, potato, measured vegetable oil, doctor-approved dairy.';
 
   @override
-  String get dietTable6Avoid => 'Salt, smoked or canned foods, heavy meat/fish intake, excess dried fruit.';
+  String get dietTable6Avoid =>
+      'Salt, smoked or canned foods, heavy meat/fish intake, excess dried fruit.';
 
   @override
-  String get dietTable6SampleMenu => 'Breakfast: apple & low-salt porridge. Lunch: vegetable soup & rice. Dinner: baked potato & vegetables.';
+  String get dietTable6SampleMenu =>
+      'Breakfast: apple & low-salt porridge. Lunch: vegetable soup & rice. Dinner: baked potato & vegetables.';
 
   @override
   String get dietTable7Title => 'Chronic Kidney Support';
 
   @override
-  String get dietTable7Desc => 'Salt-restricted, balanced plan supporting kidney function.';
+  String get dietTable7Desc =>
+      'Salt-restricted, balanced plan supporting kidney function.';
 
   @override
-  String get dietTable7Indications => 'Chronic nephritis, pyelonephritis without failure.';
+  String get dietTable7Indications =>
+      'Chronic nephritis, pyelonephritis without failure.';
 
   @override
-  String get dietTable7Allowed => 'Lean meat & fish, cottage cheese, vegetables & fruits, rice, buckwheat, low-salt bread.';
+  String get dietTable7Allowed =>
+      'Lean meat & fish, cottage cheese, vegetables & fruits, rice, buckwheat, low-salt bread.';
 
   @override
-  String get dietTable7Avoid => 'Salty, smoked, canned, spicy foods, heavy red meat, carbonated drinks.';
+  String get dietTable7Avoid =>
+      'Salty, smoked, canned, spicy foods, heavy red meat, carbonated drinks.';
 
   @override
-  String get dietTable7SampleMenu => 'Breakfast: cottage cheese & baked apple. Lunch: buckwheat & boiled chicken. Dinner: veg salad & fish.';
+  String get dietTable7SampleMenu =>
+      'Breakfast: cottage cheese & baked apple. Lunch: buckwheat & boiled chicken. Dinner: veg salad & fish.';
 
   @override
   String get dietTable8Title => 'Weight Loss & Obesity Care';
 
   @override
-  String get dietTable8Desc => 'Calorie-controlled, protein-sufficient, fiber-rich nutrition.';
+  String get dietTable8Desc =>
+      'Calorie-controlled, protein-sufficient, fiber-rich nutrition.';
 
   @override
-  String get dietTable8Indications => 'Overweight, obesity, safe fat-loss goals.';
+  String get dietTable8Indications =>
+      'Overweight, obesity, safe fat-loss goals.';
 
   @override
-  String get dietTable8Allowed => 'Lean meat & fish, eggs, non-starchy vegetables, berries, whole grains, low-fat dairy.';
+  String get dietTable8Allowed =>
+      'Lean meat & fish, eggs, non-starchy vegetables, berries, whole grains, low-fat dairy.';
 
   @override
-  String get dietTable8Avoid => 'Sweets, sugary sodas, fried foods, fast food, white bread and rich pastries.';
+  String get dietTable8Avoid =>
+      'Sweets, sugary sodas, fried foods, fast food, white bread and rich pastries.';
 
   @override
-  String get dietTable8SampleMenu => 'Breakfast: eggs & fresh veg salad. Lunch: steamed chicken & buckwheat. Dinner: fish & steamed veggies.';
+  String get dietTable8SampleMenu =>
+      'Breakfast: eggs & fresh veg salad. Lunch: steamed chicken & buckwheat. Dinner: fish & steamed veggies.';
 
   @override
   String get dietTable9Title => 'Diabetes & Blood Sugar Control';
 
   @override
-  String get dietTable9Desc => 'Low-glycemic, slow-digesting carbohydrate plan stabilizing blood sugar.';
+  String get dietTable9Desc =>
+      'Low-glycemic, slow-digesting carbohydrate plan stabilizing blood sugar.';
 
   @override
-  String get dietTable9Indications => 'Type 2 diabetes, insulin resistance, prediabetes.';
+  String get dietTable9Indications =>
+      'Type 2 diabetes, insulin resistance, prediabetes.';
 
   @override
-  String get dietTable9Allowed => 'Vegetables, whole grains, lean meat & fish, eggs, measured nuts, low-sugar fruits.';
+  String get dietTable9Allowed =>
+      'Vegetables, whole grains, lean meat & fish, eggs, measured nuts, low-sugar fruits.';
 
   @override
-  String get dietTable9Avoid => 'Sugar, sweets, sweet drinks, white bread, pastries, fried foods, alcohol.';
+  String get dietTable9Avoid =>
+      'Sugar, sweets, sweet drinks, white bread, pastries, fried foods, alcohol.';
 
   @override
-  String get dietTable9SampleMenu => 'Breakfast: cottage cheese & berries. Lunch: steamed chicken, buckwheat & salad. Dinner: fish & veggies.';
+  String get dietTable9SampleMenu =>
+      'Breakfast: cottage cheese & berries. Lunch: steamed chicken, buckwheat & salad. Dinner: fish & veggies.';
 
   @override
   String get dietTable10Title => 'Cardiovascular & Blood Pressure';
 
   @override
-  String get dietTable10Desc => 'Heart-healthy nutrition reducing sodium, saturated fat, and cholesterol.';
+  String get dietTable10Desc =>
+      'Heart-healthy nutrition reducing sodium, saturated fat, and cholesterol.';
 
   @override
-  String get dietTable10Indications => 'Hypertension, coronary heart disease, atherosclerosis.';
+  String get dietTable10Indications =>
+      'Hypertension, coronary heart disease, atherosclerosis.';
 
   @override
-  String get dietTable10Allowed => 'Fruits & vegetables, lean fish, poultry, legumes, olive/vegetable oil, whole grains.';
+  String get dietTable10Allowed =>
+      'Fruits & vegetables, lean fish, poultry, legumes, olive/vegetable oil, whole grains.';
 
   @override
-  String get dietTable10Avoid => 'Table salt, smoked & fatty meats, butter, fried dishes, sweets, sodas.';
+  String get dietTable10Avoid =>
+      'Table salt, smoked & fatty meats, butter, fried dishes, sweets, sodas.';
 
   @override
-  String get dietTable10SampleMenu => 'Breakfast: oatmeal & apple. Lunch: steamed fish & salad. Dinner: lentil soup & a slice of whole bread.';
+  String get dietTable10SampleMenu =>
+      'Breakfast: oatmeal & apple. Lunch: steamed fish & salad. Dinner: lentil soup & a slice of whole bread.';
 
   @override
   String get dietTable11Title => 'Respiratory / Asthma Care';
 
   @override
-  String get dietTable11Desc => 'Immune-supporting plan avoiding common histamine/allergy triggers.';
+  String get dietTable11Desc =>
+      'Immune-supporting plan avoiding common histamine/allergy triggers.';
 
   @override
-  String get dietTable11Indications => 'Bronchial asthma, chronic lung conditions, airway sensitivities.';
+  String get dietTable11Indications =>
+      'Bronchial asthma, chronic lung conditions, airway sensitivities.';
 
   @override
-  String get dietTable11Allowed => 'Low-fat dairy, poultry, fish, vegetables, buckwheat, oats, baked fruits.';
+  String get dietTable11Allowed =>
+      'Low-fat dairy, poultry, fish, vegetables, buckwheat, oats, baked fruits.';
 
   @override
-  String get dietTable11Avoid => 'Honey, nuts, citrus triggers, hot spices, smoked & canned products, fizzy drinks.';
+  String get dietTable11Avoid =>
+      'Honey, nuts, citrus triggers, hot spices, smoked & canned products, fizzy drinks.';
 
   @override
-  String get dietTable11SampleMenu => 'Breakfast: oatmeal. Lunch: steamed chicken & buckwheat. Dinner: baked vegetables & fish.';
+  String get dietTable11SampleMenu =>
+      'Breakfast: oatmeal. Lunch: steamed chicken & buckwheat. Dinner: baked vegetables & fish.';
 
   @override
   String get dietTable12Title => 'Nervous System & Recovery';
 
   @override
-  String get dietTable12Desc => 'Magnesium-rich, calming nutrition supporting focus and sleep.';
+  String get dietTable12Desc =>
+      'Magnesium-rich, calming nutrition supporting focus and sleep.';
 
   @override
-  String get dietTable12Indications => 'Chronic stress, nervous fatigue, sleep disturbances.';
+  String get dietTable12Indications =>
+      'Chronic stress, nervous fatigue, sleep disturbances.';
 
   @override
-  String get dietTable12Allowed => 'Buckwheat, oats, measured nuts, banana, greens, low-fat dairy, fish.';
+  String get dietTable12Allowed =>
+      'Buckwheat, oats, measured nuts, banana, greens, low-fat dairy, fish.';
 
   @override
-  String get dietTable12Avoid => 'Strong tea & coffee, energy drinks, alcohol, spicy & fried dishes, sweets.';
+  String get dietTable12Avoid =>
+      'Strong tea & coffee, energy drinks, alcohol, spicy & fried dishes, sweets.';
 
   @override
-  String get dietTable12SampleMenu => 'Breakfast: oats & banana. Lunch: buckwheat & steamed fish. Dinner: cottage cheese & baked vegetables.';
+  String get dietTable12SampleMenu =>
+      'Breakfast: oats & banana. Lunch: buckwheat & steamed fish. Dinner: cottage cheese & baked vegetables.';
 
   @override
   String get dietTable13Title => 'Acute Infection & Recovery';
 
   @override
-  String get dietTable13Desc => 'Hydrating, easily digestible meals supporting fever recovery.';
+  String get dietTable13Desc =>
+      'Hydrating, easily digestible meals supporting fever recovery.';
 
   @override
-  String get dietTable13Indications => 'Acute infections, fever, post-illness recovery.';
+  String get dietTable13Indications =>
+      'Acute infections, fever, post-illness recovery.';
 
   @override
-  String get dietTable13Allowed => 'Soft porridges, light broths & veg soups, boiled chicken, compote, fruit puree, plenty of water.';
+  String get dietTable13Allowed =>
+      'Soft porridges, light broths & veg soups, boiled chicken, compote, fruit puree, plenty of water.';
 
   @override
-  String get dietTable13Avoid => 'Fatty, fried, smoked foods, hot spices, fizzy drinks, alcohol.';
+  String get dietTable13Avoid =>
+      'Fatty, fried, smoked foods, hot spices, fizzy drinks, alcohol.';
 
   @override
-  String get dietTable13SampleMenu => 'Breakfast: rice porridge. Lunch: chicken veg soup. Dinner: veg puree & fruit compote.';
+  String get dietTable13SampleMenu =>
+      'Breakfast: rice porridge. Lunch: chicken veg soup. Dinner: veg puree & fruit compote.';
 
   @override
   String get dietTable14Title => 'Kidney Stones & Urolithiasis';
 
   @override
-  String get dietTable14Desc => 'Hydration-focused diet balancing urine pH and limiting stone formers.';
+  String get dietTable14Desc =>
+      'Hydration-focused diet balancing urine pH and limiting stone formers.';
 
   @override
-  String get dietTable14Indications => 'Kidney stones, urolithiasis, elevated uric acid.';
+  String get dietTable14Indications =>
+      'Kidney stones, urolithiasis, elevated uric acid.';
 
   @override
-  String get dietTable14Allowed => 'Plentiful water (2–2.5 L), vegetables, fruits, rice, buckwheat, low-fat dairy.';
+  String get dietTable14Allowed =>
+      'Plentiful water (2–2.5 L), vegetables, fruits, rice, buckwheat, low-fat dairy.';
 
   @override
-  String get dietTable14Avoid => 'High-oxalate foods (spinach, chocolate), salty & smoked foods, strong tea, organ meats.';
+  String get dietTable14Avoid =>
+      'High-oxalate foods (spinach, chocolate), salty & smoked foods, strong tea, organ meats.';
 
   @override
-  String get dietTable14SampleMenu => 'Breakfast: oatmeal & apple. Lunch: veg soup & boiled chicken. Dinner: rice & steamed vegetables.';
+  String get dietTable14SampleMenu =>
+      'Breakfast: oatmeal & apple. Lunch: veg soup & boiled chicken. Dinner: rice & steamed vegetables.';
 
   @override
   String get dietTable15Title => 'General Balanced Nutrition';
 
   @override
-  String get dietTable15Desc => 'Balanced everyday diet for healthy adults with no special restrictions.';
+  String get dietTable15Desc =>
+      'Balanced everyday diet for healthy adults with no special restrictions.';
 
   @override
-  String get dietTable15Indications => 'General wellness, healthy lifestyle, maintenance.';
+  String get dietTable15Indications =>
+      'General wellness, healthy lifestyle, maintenance.';
 
   @override
-  String get dietTable15Allowed => 'Vegetables, fruits, whole grains, lean proteins, dairy, healthy plant oils.';
+  String get dietTable15Allowed =>
+      'Vegetables, fruits, whole grains, lean proteins, dairy, healthy plant oils.';
 
   @override
-  String get dietTable15Avoid => 'Excessive sugar, sugary sodas, deep-fried foods, alcohol.';
+  String get dietTable15Avoid =>
+      'Excessive sugar, sugary sodas, deep-fried foods, alcohol.';
 
   @override
-  String get dietTable15SampleMenu => 'Breakfast: cottage cheese & fruit. Lunch: chicken, buckwheat & salad. Dinner: fish & steamed vegetables.';
+  String get dietTable15SampleMenu =>
+      'Breakfast: cottage cheese & fruit. Lunch: chicken, buckwheat & salad. Dinner: fish & steamed vegetables.';
 
   @override
   String get restrictionDairy => 'Dairy';
@@ -3009,7 +3065,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String suggestedPlanForYou(String goal) {
-    return 'Suggested plan from your BMI: ${goal}';
+    return 'Suggested plan from your BMI: $goal';
   }
 
   @override
@@ -3019,7 +3075,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get aiConclusionTitle => 'AI conclusion & diet';
 
   @override
-  String get aiAnalyzingLabel => 'AI is analyzing your weight, conditions, and preferences...';
+  String get aiAnalyzingLabel =>
+      'AI is analyzing your weight, conditions, and preferences...';
 
   @override
   String get aiMemoryTitle => 'AI Memory';
@@ -3049,13 +3106,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chatClearHistory => 'Clear chat';
 
   @override
-  String get welcomeNewYearBadge => '✨ New Year 2027 • Healthy Start';
+  String get welcomeNewYearBadge => '2027';
 
   @override
-  String get welcomeHeroTitle => 'Uzbek cuisine. Doctor\'s diet. Personal AI.';
+  String get welcomeHeroTitle => 'Eat well with national cuisine';
 
   @override
-  String get welcomeHeroSubtitle => 'Start 2027 with a healthy habit — your personalized daily plan ready in 60 seconds.';
+  String get welcomeHeroSubtitle =>
+      'Uzbek dishes, clinical diet tables, and personal AI support tailored to your daily routine.';
 
   @override
   String get welcomeTrustPevzner => '15 Pevzner tables';
@@ -3067,10 +3125,35 @@ class AppLocalizationsEn extends AppLocalizations {
   String get welcomeTrustAi => 'AI diet guidance';
 
   @override
-  String get welcomePrimaryCta => 'Build my 2027 plan →';
+  String get welcomePrimaryCta => 'Get started';
 
   @override
-  String get welcomeDemoQuickLabel => 'Demo accounts (quick judge login)';
+  String get welcomeDemoQuickLabel => 'Demo accounts';
+
+  @override
+  String get welcomePlanPreviewTitle => 'Personal daily plan';
+
+  @override
+  String get welcomeKicker => 'New year — new habit';
+
+  @override
+  String get welcomeEditorialTitle => 'Eat well with national cuisine';
+
+  @override
+  String get welcomeEditorialBody =>
+      'Uzbek dishes, clinical diet tables, and personal AI support tailored to your daily routine.';
+
+  @override
+  String get welcomeStartCta => 'Get started';
+
+  @override
+  String get welcomeSignInCta => 'Sign in';
+
+  @override
+  String get welcomeQuickDemoTrigger => 'Quick demo access';
+
+  @override
+  String get welcomeDemoSheetTitle => 'Demo accounts';
 
   @override
   String get chatNewThread => 'New chat';
@@ -3082,9 +3165,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chatNoConversations => 'No saved conversations yet';
 
   @override
-  String get chatMedicineRefusal => 'Nutri AI does not recommend or prescribe medicines — please consult a licensed physician for medication advice.';
+  String get chatMedicineRefusal =>
+      'Nutri AI does not recommend or prescribe medicines — please consult a licensed physician for medication advice.';
 
   @override
-  String get chatSafetyPrecaution => 'Precaution: monitor personal tolerance and allergies; consult your doctor or dietitian for medical conditions.';
-
+  String get chatSafetyPrecaution =>
+      'Precaution: monitor personal tolerance and allergies; consult your doctor or dietitian for medical conditions.';
 }

@@ -1,6 +1,8 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../../app/app_scope.dart';
 import '../../../core/l10n/l10n_ext.dart';
@@ -8,13 +10,32 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/error_text.dart';
 import '../../../core/widgets/nutri_widgets.dart';
 import '../../../l10n/generated/app_localizations.dart';
+import '../../../shared/widgets/odometer_number.dart';
 import '../models/auth_models.dart';
 import 'login_screen.dart';
 import 'register_screen.dart';
 import 'waitlist_screen.dart';
 
-/// First unauthenticated entry screen with New Year 2027 visual polish,
-/// high-converting value proposition, and quick judge demo access.
+class _HeroPreview {
+  const _HeroPreview({
+    required this.tableBadge,
+    required this.targetKcalText,
+    required this.ringProgress,
+    required this.dishName,
+    required this.dishKcal,
+    required this.statusNote,
+  });
+
+  final String tableBadge;
+  final String targetKcalText;
+  final double ringProgress;
+  final String dishName;
+  final String dishKcal;
+  final String statusNote;
+}
+
+/// Editorial Welcome / Auth entry screen matching Nutri AI's deep forest
+/// emerald palette, live odometer preview card, and discreet demo sheet.
 class WelcomeScreen extends StatefulWidget {
   const WelcomeScreen({super.key});
 
@@ -24,59 +45,93 @@ class WelcomeScreen extends StatefulWidget {
 
 class _WelcomeScreenState extends State<WelcomeScreen>
     with TickerProviderStateMixin {
-  static const Color _goldLight = Color(0xFFC89B2B);
-  static const Color _goldDark = Color(0xFFF3CF6B);
+  static const List<_HeroPreview> _previews = [
+    _HeroPreview(
+      tableBadge: 'Stol №9',
+      targetKcalText: '1 912',
+      ringProgress: 0.72,
+      dishName: 'Choyxona palov (yengil)',
+      dishKcal: '460 kcal',
+      statusNote: "Stol №9 · Me'yorida",
+    ),
+    _HeroPreview(
+      tableBadge: 'Stol №1',
+      targetKcalText: '1 740',
+      ringProgress: 0.64,
+      dishName: "Grechka va tovuq ko'kragi",
+      dishKcal: '340 kcal',
+      statusNote: 'Stol №1 · Tavsiya etiladi',
+    ),
+    _HeroPreview(
+      tableBadge: 'Stol №8',
+      targetKcalText: '2 050',
+      ringProgress: 0.80,
+      dishName: 'Sabzavotli omlet',
+      dishKcal: '240 kcal',
+      statusNote: 'Stol №8 · Nonushta',
+    ),
+  ];
 
-  late final AnimationController _snowController;
+  late final AnimationController _cardAmbientController;
   late final AnimationController _entranceController;
-  late final AnimationController _shimmerController;
+  late final AnimationController _sheenController;
+  Timer? _cycleTimer;
 
-  late final Animation<double> _headerFade;
-  late final Animation<Offset> _headerSlide;
-  late final Animation<double> _heroFade;
-  late final Animation<Offset> _heroSlide;
-  late final Animation<double> _trustFade;
-  late final Animation<Offset> _trustSlide;
+  late final Animation<double> _topFade;
+  late final Animation<Offset> _topSlide;
+  late final Animation<double> _cardFade;
+  late final Animation<Offset> _cardSlide;
+  late final Animation<double> _copyFade;
+  late final Animation<Offset> _copySlide;
   late final Animation<double> _ctaFade;
   late final Animation<Offset> _ctaSlide;
 
+  int _previewIndex = 0;
+  int _previewReplayKey = 1;
   bool _pilotInviteOnly = false;
   bool _demoLoading = true;
-  bool _ctaPressed = false;
+  bool _primaryPressed = false;
   String? _busyDemoId;
-  String? _demoError;
   List<DemoAccount> _demoAccounts = const [];
 
   @override
   void initState() {
     super.initState();
 
-    _snowController = AnimationController(
+    _cardAmbientController = AnimationController(
       vsync: this,
-      duration: const Duration(seconds: 14),
+      duration: const Duration(seconds: 12),
+    )..repeat();
+
+    _sheenController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 5200),
     )..repeat();
 
     _entranceController = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 650),
+      duration: const Duration(milliseconds: 560),
     )..forward();
 
-    _shimmerController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 3400),
-    )..repeat();
+    _topFade = _fadeInterval(0.00, 0.42);
+    _topSlide = _slideInterval(0.00, 0.42);
 
-    _headerFade = _curvedInterval(0.00, 0.45);
-    _headerSlide = _slideInterval(0.00, 0.45);
+    _cardFade = _fadeInterval(0.10, 0.58);
+    _cardSlide = _slideInterval(0.10, 0.58);
 
-    _heroFade = _curvedInterval(0.14, 0.65);
-    _heroSlide = _slideInterval(0.14, 0.65);
+    _copyFade = _fadeInterval(0.24, 0.78);
+    _copySlide = _slideInterval(0.24, 0.78);
 
-    _trustFade = _curvedInterval(0.32, 0.82);
-    _trustSlide = _slideInterval(0.32, 0.82);
+    _ctaFade = _fadeInterval(0.42, 1.00);
+    _ctaSlide = _slideInterval(0.42, 1.00);
 
-    _ctaFade = _curvedInterval(0.48, 1.00);
-    _ctaSlide = _slideInterval(0.48, 1.00);
+    _cycleTimer = Timer.periodic(const Duration(milliseconds: 3600), (_) {
+      if (!mounted) return;
+      setState(() {
+        _previewIndex = (_previewIndex + 1) % _previews.length;
+        _previewReplayKey++;
+      });
+    });
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _loadPilotStatus();
@@ -84,7 +139,7 @@ class _WelcomeScreenState extends State<WelcomeScreen>
     });
   }
 
-  Animation<double> _curvedInterval(double start, double end) {
+  Animation<double> _fadeInterval(double start, double end) {
     return CurvedAnimation(
       parent: _entranceController,
       curve: Interval(start, end, curve: Curves.easeOutCubic),
@@ -93,9 +148,9 @@ class _WelcomeScreenState extends State<WelcomeScreen>
 
   Animation<Offset> _slideInterval(double start, double end) {
     return Tween<Offset>(
-      begin: const Offset(0, 0.08),
+      begin: const Offset(0, 12),
       end: Offset.zero,
-    ).animate(_curvedInterval(start, end));
+    ).animate(_fadeInterval(start, end));
   }
 
   Future<void> _loadPilotStatus() async {
@@ -106,7 +161,7 @@ class _WelcomeScreenState extends State<WelcomeScreen>
       if (!mounted) return;
       setState(() => _pilotInviteOnly = status.pilotInviteOnly);
     } catch (_) {
-      // Informative flag only; register/login work without it.
+      // Optional status flag; entry actions continue smoothly without it.
     }
   }
 
@@ -138,34 +193,8 @@ class _WelcomeScreenState extends State<WelcomeScreen>
     }
   }
 
-  Future<void> _quickDemoLogin(DemoAccount account) async {
-    if (_busyDemoId != null) return;
-    setState(() {
-      _busyDemoId = account.identifier;
-      _demoError = null;
-    });
-    try {
-      await AppScope.read(context).session.loginWithPassword(
-            identifier: account.identifier,
-            password: account.password,
-          );
-    } catch (error) {
-      if (!mounted) return;
-      setState(() {
-        _demoError = apiErrorMessage(
-          context,
-          error,
-          unauthorizedAsInvalidCredentials: true,
-        );
-      });
-    } finally {
-      if (mounted) {
-        setState(() => _busyDemoId = null);
-      }
-    }
-  }
-
   void _openRegister() {
+    HapticFeedback.lightImpact();
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => RegisterScreen(pilotInviteOnly: _pilotInviteOnly),
@@ -174,6 +203,7 @@ class _WelcomeScreenState extends State<WelcomeScreen>
   }
 
   void _openLogin() {
+    HapticFeedback.selectionClick();
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => const LoginScreen(),
@@ -194,11 +224,192 @@ class _WelcomeScreenState extends State<WelcomeScreen>
     };
   }
 
+  Future<void> _openDemoSheet() async {
+    HapticFeedback.selectionClick();
+    final l10n = context.l10n;
+    String? sheetError;
+
+    await showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (sheetContext) {
+        return StatefulBuilder(
+          builder: (sheetContext, setSheetState) {
+            final colors = sheetContext.colors;
+            final text = Theme.of(sheetContext).textTheme;
+
+            Future<void> loginDemo(DemoAccount acc) async {
+              if (_busyDemoId != null) return;
+              setState(() => _busyDemoId = acc.identifier);
+              setSheetState(() => sheetError = null);
+              try {
+                await AppScope.read(context).session.loginWithPassword(
+                      identifier: acc.identifier,
+                      password: acc.password,
+                    );
+                if (sheetContext.mounted && Navigator.of(sheetContext).canPop()) {
+                  Navigator.of(sheetContext).pop();
+                }
+              } catch (error) {
+                if (sheetContext.mounted) {
+                  setSheetState(() {
+                    sheetError = apiErrorMessage(
+                      sheetContext,
+                      error,
+                      unauthorizedAsInvalidCredentials: true,
+                    );
+                  });
+                }
+              } finally {
+                if (mounted) {
+                  setState(() => _busyDemoId = null);
+                }
+                if (sheetContext.mounted) {
+                  setSheetState(() {});
+                }
+              }
+            }
+
+            return SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(20, 4, 20, 22),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      l10n.welcomeDemoSheetTitle,
+                      style: text.titleLarge?.copyWith(
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    if (sheetError != null) ...[
+                      InlineErrorBanner(message: sheetError!),
+                      const SizedBox(height: 10),
+                    ],
+                    if (_demoLoading)
+                      const Padding(
+                        padding: EdgeInsets.symmetric(vertical: 20),
+                        child: Center(
+                          child: SizedBox(
+                            width: 22,
+                            height: 22,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          ),
+                        ),
+                      )
+                    else
+                      ..._demoAccounts.map((acc) {
+                        final isBusy = _busyDemoId == acc.identifier;
+                        final name = (acc.fullName?.trim().isNotEmpty ?? false)
+                            ? acc.fullName!.trim()
+                            : acc.identifier;
+                        final roleTag = _demoRoleTag(l10n, acc);
+                        final isPremium =
+                            acc.subscriptionTier == SubscriptionTier.premium;
+                        return Padding(
+                          padding: const EdgeInsets.only(bottom: 8),
+                          child: Material(
+                            color: colors.surfaceContainerHighest
+                                .withValues(alpha: 0.45),
+                            borderRadius: BorderRadius.circular(14),
+                            clipBehavior: Clip.antiAlias,
+                            child: InkWell(
+                              onTap: _busyDemoId == null
+                                  ? () => loginDemo(acc)
+                                  : null,
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 14,
+                                  vertical: 12,
+                                ),
+                                child: Row(
+                                  children: [
+                                    Container(
+                                      width: 36,
+                                      height: 36,
+                                      decoration: BoxDecoration(
+                                        shape: BoxShape.circle,
+                                        color: isPremium
+                                            ? colors.primaryContainer
+                                            : colors.surface,
+                                      ),
+                                      child: Icon(
+                                        isPremium
+                                            ? Icons.workspace_premium_rounded
+                                            : Icons.person_outline_rounded,
+                                        size: 18,
+                                        color: colors.primary,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 12),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            name,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: text.titleSmall?.copyWith(
+                                              fontWeight: FontWeight.w700,
+                                            ),
+                                          ),
+                                          Text(
+                                            '${acc.identifier} · $roleTag',
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: text.bodySmall?.copyWith(
+                                              color: sheetContext.nutri.muted,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    if (isBusy)
+                                      const SizedBox(
+                                        width: 18,
+                                        height: 18,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                        ),
+                                      )
+                                    else
+                                      Icon(
+                                        Icons.chevron_right_rounded,
+                                        size: 20,
+                                        color: sheetContext.nutri.muted,
+                                      ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                        );
+                      }),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
   @override
   void dispose() {
-    _snowController.dispose();
+    _cycleTimer?.cancel();
+    _cardAmbientController.dispose();
     _entranceController.dispose();
-    _shimmerController.dispose();
+    _sheenController.dispose();
     super.dispose();
   }
 
@@ -209,585 +420,601 @@ class _WelcomeScreenState extends State<WelcomeScreen>
     final nutri = context.nutri;
     final text = Theme.of(context).textTheme;
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final gold = isDark ? _goldDark : _goldLight;
+    final preview = _previews[_previewIndex];
+
+    final canvasColor =
+        isDark ? AppDarkPalette.background : const Color(0xFFF7F8F5);
 
     return Scaffold(
-      body: Stack(
+      backgroundColor: canvasColor,
+      body: SafeArea(
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final isCompact = constraints.maxHeight < 680;
+            final hPad = constraints.maxWidth < 360 ? 18.0 : 24.0;
+            final heroHeight = isCompact ? 178.0 : 196.0;
+
+            return SingleChildScrollView(
+              padding: EdgeInsets.fromLTRB(
+                hPad,
+                isCompact ? 14 : 20,
+                hPad,
+                isCompact ? 12 : 18,
+              ),
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  minHeight: math.max(
+                    0,
+                    constraints.maxHeight - (isCompact ? 26 : 38),
+                  ),
+                ),
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 440),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        // 1. Minimal editorial top header
+                        _StaggeredSlideFade(
+                          fade: _topFade,
+                          offset: _topSlide,
+                          child: Row(
+                            children: [
+                              const NutriLogo(size: 30),
+                              const Spacer(),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 4,
+                                ),
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(999),
+                                  border: Border.all(
+                                    color: colors.outline.withValues(alpha: 0.7),
+                                  ),
+                                ),
+                                child: Text(
+                                  l10n.welcomeNewYearBadge,
+                                  style: text.labelSmall?.copyWith(
+                                    color: nutri.muted,
+                                    fontWeight: FontWeight.w700,
+                                    letterSpacing: 0.4,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+
+                        SizedBox(height: isCompact ? 18 : 26),
+
+                        // 2. Signature Deep Emerald Hero Preview Card
+                        _StaggeredSlideFade(
+                          fade: _cardFade,
+                          offset: _cardSlide,
+                          child: _WelcomeEmeraldHeroCard(
+                            height: heroHeight,
+                            planLabel: l10n.welcomePlanPreviewTitle,
+                            preview: preview,
+                            replayKey: _previewReplayKey,
+                            snowAnimation: _cardAmbientController,
+                            sheenAnimation: _sheenController,
+                          ),
+                        ),
+
+                        SizedBox(height: isCompact ? 20 : 28),
+
+                        // 3. Human left-aligned editorial copy
+                        _StaggeredSlideFade(
+                          fade: _copyFade,
+                          offset: _copySlide,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                l10n.welcomeKicker,
+                                style: text.labelLarge?.copyWith(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w600,
+                                  color: isDark
+                                      ? AppDarkPalette.primary
+                                      : const Color(0xFF165A45),
+                                ),
+                              ),
+                              SizedBox(height: isCompact ? 6 : 8),
+                              Text(
+                                l10n.welcomeEditorialTitle,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: text.headlineMedium?.copyWith(
+                                  fontSize: isCompact ? 24 : 27,
+                                  fontWeight: FontWeight.w800,
+                                  height: 1.18,
+                                  letterSpacing: -0.6,
+                                  color: isDark
+                                      ? colors.onSurface
+                                      : const Color(0xFF111A16),
+                                ),
+                              ),
+                              SizedBox(height: isCompact ? 8 : 10),
+                              Text(
+                                l10n.welcomeEditorialBody,
+                                style: text.bodyMedium?.copyWith(
+                                  fontSize: isCompact ? 14 : 14.5,
+                                  height: 1.45,
+                                  color: isDark
+                                      ? nutri.muted
+                                      : const Color(0xFF5A6660),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+
+                        SizedBox(height: isCompact ? 20 : 28),
+
+                        // 4. Thumb-friendly bottom action stack
+                        _StaggeredSlideFade(
+                          fade: _ctaFade,
+                          offset: _ctaSlide,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              AnimatedScale(
+                                scale: _primaryPressed ? 0.97 : 1.0,
+                                duration: const Duration(milliseconds: 110),
+                                curve: Curves.easeOut,
+                                child: Material(
+                                  color: isDark
+                                      ? colors.primary
+                                      : AppPalette.primary,
+                                  borderRadius: BorderRadius.circular(16),
+                                  elevation: 1,
+                                  shadowColor:
+                                      AppPalette.primary.withValues(alpha: 0.28),
+                                  clipBehavior: Clip.antiAlias,
+                                  child: InkWell(
+                                    onTap: _openRegister,
+                                    onHighlightChanged: (v) {
+                                      if (_primaryPressed != v) {
+                                        setState(() => _primaryPressed = v);
+                                      }
+                                    },
+                                    child: SizedBox(
+                                      height: 54,
+                                      child: Center(
+                                        child: Text(
+                                          l10n.welcomeStartCta,
+                                          style: text.titleMedium?.copyWith(
+                                            color: isDark
+                                                ? colors.onPrimary
+                                                : Colors.white,
+                                            fontWeight: FontWeight.w700,
+                                            letterSpacing: 0.1,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(height: 10),
+                              Material(
+                                color: colors.surface,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(16),
+                                  side: BorderSide(
+                                    color: colors.outline.withValues(alpha: 0.7),
+                                  ),
+                                ),
+                                clipBehavior: Clip.antiAlias,
+                                child: InkWell(
+                                  onTap: _openLogin,
+                                  child: SizedBox(
+                                    height: 52,
+                                    child: Center(
+                                      child: Text(
+                                        l10n.welcomeSignInCta,
+                                        style: text.titleMedium?.copyWith(
+                                          color: colors.onSurface,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                              Center(
+                                child: TextButton.icon(
+                                  onPressed: _openDemoSheet,
+                                  style: TextButton.styleFrom(
+                                    foregroundColor: nutri.muted,
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 12,
+                                      vertical: 6,
+                                    ),
+                                  ),
+                                  icon: const Icon(
+                                    Icons.person_outline_rounded,
+                                    size: 16,
+                                  ),
+                                  label: Text(
+                                    l10n.welcomeQuickDemoTrigger,
+                                    style: text.labelLarge?.copyWith(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w600,
+                                      color: nutri.muted,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              if (_pilotInviteOnly)
+                                Center(
+                                  child: TextButton.icon(
+                                    onPressed: () => Navigator.of(context).push(
+                                      MaterialPageRoute<void>(
+                                        builder: (_) => const WaitlistScreen(),
+                                      ),
+                                    ),
+                                    icon: const Icon(
+                                      Icons.lock_clock_outlined,
+                                      size: 15,
+                                    ),
+                                    label: Text(l10n.waitlistButton),
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
+
+class _StaggeredSlideFade extends StatelessWidget {
+  const _StaggeredSlideFade({
+    required this.fade,
+    required this.offset,
+    required this.child,
+  });
+
+  final Animation<double> fade;
+  final Animation<Offset> offset;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: fade,
+      builder: (context, inner) => Opacity(
+        opacity: fade.value,
+        child: Transform.translate(
+          offset: offset.value,
+          child: inner,
+        ),
+      ),
+      child: child,
+    );
+  }
+}
+
+class _WelcomeEmeraldHeroCard extends StatelessWidget {
+  const _WelcomeEmeraldHeroCard({
+    required this.height,
+    required this.planLabel,
+    required this.preview,
+    required this.replayKey,
+    required this.snowAnimation,
+    required this.sheenAnimation,
+  });
+
+  final double height;
+  final String planLabel;
+  final _HeroPreview preview;
+  final int replayKey;
+  final Animation<double> snowAnimation;
+  final Animation<double> sheenAnimation;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: height,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(24),
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            Color(0xFF0C3225),
+            Color(0xFF0E4434),
+            Color(0xFF165A45),
+          ],
+          stops: [0.0, 0.48, 1.0],
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFF0E4434).withValues(alpha: 0.24),
+            blurRadius: 22,
+            offset: const Offset(0, 10),
+          ),
+        ],
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Stack(
         fit: StackFit.expand,
         children: [
-          _WinterBackdrop(isDark: isDark, gold: gold),
+          // Clipped ambient winter snowfall strictly inside the dark emerald card
           IgnorePointer(
             child: RepaintBoundary(
               child: CustomPaint(
-                painter: _SnowfallPainter(
-                  animation: _snowController,
-                  snowColor: isDark
-                      ? Colors.white.withValues(alpha: 0.42)
-                      : nutri.accent.withValues(alpha: 0.34),
-                  sparkColor: gold.withValues(alpha: isDark ? 0.34 : 0.24),
-                ),
-                child: const SizedBox.expand(),
+                painter: _CardSnowfallPainter(animation: snowAnimation),
               ),
             ),
           ),
-          SafeArea(
-            child: LayoutBuilder(
-              builder: (context, constraints) {
-                final isCompact = constraints.maxHeight < 680;
-                final hPad = constraints.maxWidth < 360 ? 18.0 : 24.0;
-
-                return SingleChildScrollView(
-                  padding: EdgeInsets.fromLTRB(
-                    hPad,
-                    isCompact ? 12 : 20,
-                    hPad,
-                    isCompact ? 14 : 22,
-                  ),
-                  child: ConstrainedBox(
-                    constraints: BoxConstraints(
-                      minHeight: math.max(
-                        0,
-                        constraints.maxHeight - (isCompact ? 26 : 42),
-                      ),
-                    ),
-                    child: Center(
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 440),
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            // Top: Brand logo + New Year 2027 pill badge
-                            FadeTransition(
-                              opacity: _headerFade,
-                              child: SlideTransition(
-                                position: _headerSlide,
-                                child: Column(
-                                  children: [
-                                    const NutriLogo(size: 36),
-                                    SizedBox(height: isCompact ? 14 : 20),
-                                    _SeasonalBadge(
-                                      label: l10n.welcomeNewYearBadge,
-                                      gold: gold,
-                                      isDark: isDark,
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-
-                            SizedBox(height: isCompact ? 16 : 24),
-
-                            // Middle: Headline, subheadline & 3 scannable trust pills
-                            Column(
-                              crossAxisAlignment: CrossAxisAlignment.center,
-                              children: [
-                                FadeTransition(
-                                  opacity: _heroFade,
-                                  child: SlideTransition(
-                                    position: _heroSlide,
-                                    child: Column(
-                                      children: [
-                                        Text(
-                                          l10n.welcomeHeroTitle,
-                                          textAlign: TextAlign.center,
-                                          style: (isCompact
-                                                  ? text.headlineSmall
-                                                  : text.displaySmall)
-                                              ?.copyWith(
-                                            fontSize: isCompact ? 25 : 29,
-                                            fontWeight: FontWeight.w800,
-                                            height: 1.16,
-                                            letterSpacing: -0.4,
-                                            color: colors.onSurface,
-                                          ),
-                                        ),
-                                        SizedBox(height: isCompact ? 10 : 14),
-                                        Text(
-                                          l10n.welcomeHeroSubtitle,
-                                          textAlign: TextAlign.center,
-                                          style: text.bodyLarge?.copyWith(
-                                            fontSize: isCompact ? 14.5 : 15.5,
-                                            height: 1.45,
-                                            color: nutri.muted,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ),
-                                SizedBox(height: isCompact ? 16 : 22),
-                                FadeTransition(
-                                  opacity: _trustFade,
-                                  child: SlideTransition(
-                                    position: _trustSlide,
-                                    child: Wrap(
-                                      alignment: WrapAlignment.center,
-                                      spacing: 8,
-                                      runSpacing: 8,
-                                      children: [
-                                        _TrustPill(
-                                          icon: Icons.medical_information_outlined,
-                                          label: l10n.welcomeTrustPevzner,
-                                        ),
-                                        _TrustPill(
-                                          icon: Icons.restaurant_menu_rounded,
-                                          label: l10n.welcomeTrustDishes,
-                                        ),
-                                        _TrustPill(
-                                          icon: Icons.auto_awesome_rounded,
-                                          label: l10n.welcomeTrustAi,
-                                          accentTint: gold,
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-
-                            SizedBox(height: isCompact ? 18 : 26),
-
-                            // Bottom: Outcome-driven CTA + Secondary Login + Judge Demo Strip
-                            FadeTransition(
-                              opacity: _ctaFade,
-                              child: SlideTransition(
-                                position: _ctaSlide,
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                                  children: [
-                                    _ShimmerCtaButton(
-                                      label: l10n.welcomePrimaryCta,
-                                      shimmer: _shimmerController,
-                                      pressed: _ctaPressed,
-                                      enabled: _busyDemoId == null,
-                                      onHighlightChanged: (v) {
-                                        if (_ctaPressed != v) {
-                                          setState(() => _ctaPressed = v);
-                                        }
-                                      },
-                                      onPressed: _openRegister,
-                                    ),
-                                    const SizedBox(height: 8),
-                                    Row(
-                                      mainAxisAlignment:
-                                          MainAxisAlignment.center,
-                                      children: [
-                                        Flexible(
-                                          child: Text(
-                                            l10n.alreadyHave,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: text.bodyMedium?.copyWith(
-                                              color: nutri.muted,
-                                            ),
-                                          ),
-                                        ),
-                                        TextButton(
-                                          onPressed: _busyDemoId != null
-                                              ? null
-                                              : _openLogin,
-                                          child: Text(
-                                            l10n.loginLink,
-                                            style: const TextStyle(
-                                              fontWeight: FontWeight.w700,
-                                            ),
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                    if (_demoError != null) ...[
-                                      const SizedBox(height: 6),
-                                      InlineErrorBanner(message: _demoError!),
-                                    ],
-                                    SizedBox(height: isCompact ? 8 : 12),
-                                    _JudgeDemoPanel(
-                                      loading: _demoLoading,
-                                      busyId: _busyDemoId,
-                                      accounts: _demoAccounts,
-                                      title: l10n.welcomeDemoQuickLabel,
-                                      roleLabelBuilder: (acc) =>
-                                          _demoRoleTag(l10n, acc),
-                                      onSelect: _quickDemoLogin,
-                                    ),
-                                    if (_pilotInviteOnly) ...[
-                                      const SizedBox(height: 6),
-                                      Center(
-                                        child: TextButton.icon(
-                                          onPressed: _busyDemoId != null
-                                              ? null
-                                              : () => Navigator.of(context).push(
-                                                    MaterialPageRoute<void>(
-                                                      builder: (_) =>
-                                                          const WaitlistScreen(),
-                                                    ),
-                                                  ),
-                                          icon: const Icon(
-                                            Icons.lock_clock_outlined,
-                                            size: 16,
-                                          ),
-                                          label: Text(l10n.waitlistButton),
-                                        ),
-                                      ),
-                                    ],
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
+          // Subtle periodic glass-sheen sweep (~every 5s)
+          IgnorePointer(
+            child: AnimatedBuilder(
+              animation: sheenAnimation,
+              builder: (context, _) {
+                final t = sheenAnimation.value;
+                if (t > 0.26) return const SizedBox.shrink();
+                final sweep = (t / 0.26) * 2.8 - 1.4;
+                return DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment(sweep - 0.55, -0.5),
+                      end: Alignment(sweep + 0.55, 0.5),
+                      colors: [
+                        Colors.white.withValues(alpha: 0.0),
+                        Colors.white.withValues(alpha: 0.08),
+                        Colors.white.withValues(alpha: 0.0),
+                      ],
                     ),
                   ),
                 );
               },
             ),
           ),
-        ],
-      ),
-    );
-  }
-}
-
-class _WinterBackdrop extends StatelessWidget {
-  const _WinterBackdrop({required this.isDark, required this.gold});
-
-  final bool isDark;
-  final Color gold;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: isDark
-              ? [
-                  const Color(0xFF03150E),
-                  const Color(0xFF000000),
-                  const Color(0xFF061E14),
-                ]
-              : [
-                  const Color(0xFFEAF5EE),
-                  colors.surface,
-                  const Color(0xFFF6F9F4),
-                ],
-          stops: const [0.0, 0.52, 1.0],
-        ),
-      ),
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          Positioned(
-            top: -90,
-            right: -70,
-            child: Container(
-              width: 240,
-              height: 240,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: RadialGradient(
-                  colors: [
-                    gold.withValues(alpha: isDark ? 0.14 : 0.13),
-                    gold.withValues(alpha: 0.0),
-                  ],
-                ),
-              ),
-            ),
-          ),
-          Positioned(
-            bottom: -110,
-            left: -80,
-            child: Container(
-              width: 280,
-              height: 280,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: RadialGradient(
-                  colors: [
-                    colors.primary.withValues(alpha: isDark ? 0.22 : 0.10),
-                    colors.primary.withValues(alpha: 0.0),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _SeasonalBadge extends StatelessWidget {
-  const _SeasonalBadge({
-    required this.label,
-    required this.gold,
-    required this.isDark,
-  });
-
-  final String label;
-  final Color gold;
-  final bool isDark;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
-      decoration: BoxDecoration(
-        color: isDark
-            ? gold.withValues(alpha: 0.10)
-            : gold.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(999),
-        border: Border.all(
-          color: gold.withValues(alpha: isDark ? 0.42 : 0.48),
-          width: 1,
-        ),
-      ),
-      child: Text(
-        label,
-        textAlign: TextAlign.center,
-        style: Theme.of(context).textTheme.labelLarge?.copyWith(
-              fontSize: 12.5,
-              fontWeight: FontWeight.w600,
-              color: isDark ? gold : colors.onSurface,
-              letterSpacing: 0.1,
-            ),
-      ),
-    );
-  }
-}
-
-class _TrustPill extends StatelessWidget {
-  const _TrustPill({
-    required this.icon,
-    required this.label,
-    this.accentTint,
-  });
-
-  final IconData icon;
-  final String label;
-  final Color? accentTint;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    final tint = accentTint ?? colors.primary;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
-      decoration: BoxDecoration(
-        color: colors.surface.withValues(alpha: 0.88),
-        borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: colors.outline.withValues(alpha: 0.65)),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 15, color: tint),
-          const SizedBox(width: 6),
-          Text(
-            label,
-            style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                  color: colors.onSurface,
-                  fontWeight: FontWeight.w600,
-                ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _ShimmerCtaButton extends StatelessWidget {
-  const _ShimmerCtaButton({
-    required this.label,
-    required this.shimmer,
-    required this.pressed,
-    required this.enabled,
-    required this.onHighlightChanged,
-    required this.onPressed,
-  });
-
-  final String label;
-  final Animation<double> shimmer;
-  final bool pressed;
-  final bool enabled;
-  final ValueChanged<bool> onHighlightChanged;
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    return AnimatedScale(
-      scale: pressed ? 0.98 : 1.0,
-      duration: const Duration(milliseconds: 110),
-      curve: Curves.easeOut,
-      child: Material(
-        color: enabled ? colors.primary : colors.primary.withValues(alpha: 0.55),
-        borderRadius: BorderRadius.circular(16),
-        elevation: 2,
-        shadowColor: colors.primary.withValues(alpha: 0.30),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: enabled ? onPressed : null,
-          onHighlightChanged: enabled ? onHighlightChanged : null,
-          child: SizedBox(
-            height: 54,
-            child: Stack(
-              fit: StackFit.expand,
+          Padding(
+            padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                AnimatedBuilder(
-                  animation: shimmer,
-                  builder: (context, _) {
-                    // Subtle periodic sweep in the first 38% of the cycle
-                    final t = shimmer.value;
-                    if (t > 0.38) return const SizedBox.shrink();
-                    final sweep = (t / 0.38) * 2.4 - 1.2;
-                    return DecoratedBox(
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment(sweep - 0.55, -0.3),
-                          end: Alignment(sweep + 0.55, 0.3),
-                          colors: [
-                            Colors.white.withValues(alpha: 0.0),
-                            Colors.white.withValues(alpha: 0.16),
-                            Colors.white.withValues(alpha: 0.0),
-                          ],
+                // Top label + cross-fading Pevzner table pill
+                Row(
+                  children: [
+                    Text(
+                      planLabel,
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: Colors.white.withValues(alpha: 0.78),
+                      ),
+                    ),
+                    const Spacer(),
+                    AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 350),
+                      child: Container(
+                        key: ValueKey(preview.tableBadge),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(999),
+                          color: Colors.white.withValues(alpha: 0.14),
+                          border: Border.all(
+                            color: Colors.white.withValues(alpha: 0.18),
+                          ),
+                        ),
+                        child: Text(
+                          preview.tableBadge,
+                          style: const TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                            color: AppPalette.primaryContainer,
+                          ),
                         ),
                       ),
-                    );
-                  },
-                ),
-                Center(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    child: Text(
-                      label,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                            color: colors.onPrimary,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: 0.1,
-                          ),
                     ),
-                  ),
+                  ],
                 ),
+                const Spacer(),
+                // Middle: Mini circular progress arc + Odometer target kcal
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    SizedBox(
+                      width: 68,
+                      height: 68,
+                      child: TweenAnimationBuilder<double>(
+                        key: ValueKey('welcome-arc-$replayKey'),
+                        tween: Tween<double>(
+                          begin: 0,
+                          end: preview.ringProgress,
+                        ),
+                        duration: const Duration(milliseconds: 950),
+                        curve: const Cubic(0.16, 1.0, 0.3, 1.0),
+                        builder: (context, val, _) => CustomPaint(
+                          painter: _MiniHeroRingPainter(progress: val),
+                          child: Center(
+                            child: Text(
+                              '${(val * 100).round()}%',
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w700,
+                                color: Colors.white.withValues(alpha: 0.92),
+                                fontFeatures: const [
+                                  FontFeature.tabularFigures()
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.baseline,
+                            textBaseline: TextBaseline.alphabetic,
+                            children: [
+                              Flexible(
+                                child: OdometerNumber(
+                                  value: preview.targetKcalText,
+                                  replayKey: replayKey,
+                                  duration: const Duration(milliseconds: 980),
+                                  minSpins: 3,
+                                  maxSpins: 4,
+                                  style: const TextStyle(
+                                    fontSize: 30,
+                                    fontWeight: FontWeight.w800,
+                                    letterSpacing: -0.7,
+                                    color: Colors.white,
+                                    height: 1.05,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 5),
+                              Text(
+                                'kcal',
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w600,
+                                  color: AppPalette.primaryContainer
+                                      .withValues(alpha: 0.85),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 6),
+                          AnimatedSwitcher(
+                            duration: const Duration(milliseconds: 450),
+                            transitionBuilder: (child, anim) => FadeTransition(
+                              opacity: anim,
+                              child: SlideTransition(
+                                position: Tween<Offset>(
+                                  begin: const Offset(0, 0.22),
+                                  end: Offset.zero,
+                                ).animate(CurvedAnimation(
+                                  parent: anim,
+                                  curve: Curves.easeOutCubic,
+                                )),
+                                child: child,
+                              ),
+                            ),
+                            child: Column(
+                              key: ValueKey(preview.dishName),
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  '${preview.dishName} · ${preview.dishKcal}',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w700,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  preview.statusNote,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w500,
+                                    color: AppPalette.primaryContainer
+                                        .withValues(alpha: 0.82),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const Spacer(),
               ],
             ),
           ),
-        ),
-      ),
-    );
-  }
-}
-
-class _JudgeDemoPanel extends StatelessWidget {
-  const _JudgeDemoPanel({
-    required this.loading,
-    required this.busyId,
-    required this.accounts,
-    required this.title,
-    required this.roleLabelBuilder,
-    required this.onSelect,
-  });
-
-  final bool loading;
-  final String? busyId;
-  final List<DemoAccount> accounts;
-  final String title;
-  final String Function(DemoAccount) roleLabelBuilder;
-  final ValueChanged<DemoAccount> onSelect;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    final nutri = context.nutri;
-    final text = Theme.of(context).textTheme;
-
-    if (loading) {
-      return const Padding(
-        padding: EdgeInsets.symmetric(vertical: 8),
-        child: Center(
-          child: SizedBox(
-            width: 16,
-            height: 16,
-            child: CircularProgressIndicator(strokeWidth: 2),
-          ),
-        ),
-      );
-    }
-
-    if (accounts.isEmpty) return const SizedBox.shrink();
-
-    return Container(
-      padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
-      decoration: BoxDecoration(
-        color: colors.surface.withValues(alpha: 0.78),
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: colors.outline.withValues(alpha: 0.55)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(Icons.bolt_rounded, size: 15, color: colors.primary),
-              const SizedBox(width: 5),
-              Text(
-                title,
-                style: text.labelMedium?.copyWith(
-                  color: nutri.muted,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: accounts.map((acc) {
-              final isBusy = busyId == acc.identifier;
-              final name = (acc.fullName?.trim().isNotEmpty ?? false)
-                  ? acc.fullName!.trim().split(' ').first
-                  : acc.identifier;
-              return ActionChip(
-                avatar: isBusy
-                    ? const SizedBox(
-                        width: 14,
-                        height: 14,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : Icon(
-                        acc.subscriptionTier == SubscriptionTier.premium
-                            ? Icons.workspace_premium_rounded
-                            : Icons.person_outline_rounded,
-                        size: 16,
-                        color: colors.primary,
-                      ),
-                label: Text(
-                  '$name · ${roleLabelBuilder(acc)}',
-                  style: text.labelMedium?.copyWith(
-                    color: colors.onSurface,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                backgroundColor: colors.surfaceContainerHighest,
-                side: BorderSide(color: colors.outline.withValues(alpha: 0.45)),
-                onPressed: busyId == null ? () => onSelect(acc) : null,
-              );
-            }).toList(),
-          ),
         ],
       ),
     );
   }
 }
 
-class _Snowflake {
-  const _Snowflake({
+class _MiniHeroRingPainter extends CustomPainter {
+  const _MiniHeroRingPainter({required this.progress});
+
+  final double progress;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width / 2, size.height / 2);
+    const stroke = 6.5;
+    final radius = (size.shortestSide - stroke) / 2;
+    final rect = Rect.fromCircle(center: center, radius: radius);
+
+    canvas.drawCircle(
+      center,
+      radius,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = stroke
+        ..color = Colors.white.withValues(alpha: 0.14),
+    );
+
+    final sweep = 2 * math.pi * progress.clamp(0.0, 1.0);
+    if (sweep > 0) {
+      final gradient = SweepGradient(
+        startAngle: 0,
+        endAngle: sweep.clamp(0.25, 2 * math.pi),
+        colors: const [
+          Color(0xFF42A87C),
+          AppPalette.accent,
+          Color(0xFFA8F0CB),
+        ],
+        transform: const GradientRotation(-math.pi / 2),
+      );
+      canvas.drawArc(
+        rect,
+        -math.pi / 2,
+        sweep,
+        false,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = stroke
+          ..strokeCap = StrokeCap.round
+          ..shader = gradient.createShader(rect),
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _MiniHeroRingPainter oldDelegate) {
+    return oldDelegate.progress != progress;
+  }
+}
+
+class _CardSnowflake {
+  const _CardSnowflake({
     required this.xFrac,
     required this.yOffset,
     required this.speed,
@@ -795,7 +1022,6 @@ class _Snowflake {
     required this.swayAmp,
     required this.swayPhase,
     required this.alpha,
-    required this.isSpark,
   });
 
   final double xFrac;
@@ -805,67 +1031,44 @@ class _Snowflake {
   final double swayAmp;
   final double swayPhase;
   final double alpha;
-  final bool isSpark;
 }
 
-class _SnowfallPainter extends CustomPainter {
-  _SnowfallPainter({
-    required this.animation,
-    required this.snowColor,
-    required this.sparkColor,
-  }) : super(repaint: animation);
+class _CardSnowfallPainter extends CustomPainter {
+  _CardSnowfallPainter({required this.animation}) : super(repaint: animation);
 
   final Animation<double> animation;
-  final Color snowColor;
-  final Color sparkColor;
 
-  static final List<_Snowflake> _flakes = List.generate(26, (i) {
-    final r = math.Random(2027 + i * 37);
-    return _Snowflake(
-      xFrac: r.nextDouble(),
-      yOffset: r.nextDouble(),
-      speed: i.isEven ? 1.0 : 2.0,
-      radius: 1.4 + r.nextDouble() * 2.2,
-      swayAmp: 6.0 + r.nextDouble() * 12.0,
-      swayPhase: r.nextDouble() * math.pi * 2,
-      alpha: 0.35 + r.nextDouble() * 0.55,
-      isSpark: i % 6 == 0,
+  static final List<_CardSnowflake> _flakes = List.generate(20, (i) {
+    final h1 = ((i * 73 + 19) % 100) / 100.0;
+    final h2 = ((i * 41 + 7) % 100) / 100.0;
+    final h3 = ((i * 29 + 53) % 100) / 100.0;
+    final depth = i % 3; // 0 = near, 1 = mid, 2 = far
+    return _CardSnowflake(
+      xFrac: h1,
+      yOffset: h2,
+      speed: depth == 0 ? 1.0 : (depth == 1 ? 0.72 : 0.48),
+      radius: depth == 0 ? 2.1 : (depth == 1 ? 1.5 : 1.05),
+      swayAmp: 6.0 + h3 * 8.0,
+      swayPhase: h3 * math.pi * 2,
+      alpha: depth == 0 ? 0.34 : (depth == 1 ? 0.22 : 0.14),
     );
   });
 
   @override
   void paint(Canvas canvas, Size size) {
-    if (size.isEmpty) return;
     final t = animation.value;
     final paint = Paint()..style = PaintingStyle.fill;
-
-    for (final flake in _flakes) {
-      final yProgress = (flake.yOffset + t * flake.speed) % 1.0;
-      final y = yProgress * (size.height + 20) - 10;
-      final sway = math.sin(t * math.pi * 2 + flake.swayPhase) * flake.swayAmp;
-      final x = (flake.xFrac * size.width + sway) % size.width;
-
-      if (flake.isSpark) {
-        paint.color = sparkColor.withValues(alpha: sparkColor.a * flake.alpha);
-        final r = flake.radius * 1.45;
-        final path = Path()
-          ..moveTo(x, y - r)
-          ..quadraticBezierTo(x, y, x + r, y)
-          ..quadraticBezierTo(x, y, x, y + r)
-          ..quadraticBezierTo(x, y, x - r, y)
-          ..quadraticBezierTo(x, y, x, y - r)
-          ..close();
-        canvas.drawPath(path, paint);
-      } else {
-        paint.color = snowColor.withValues(alpha: snowColor.a * flake.alpha);
-        canvas.drawCircle(Offset(x, y), flake.radius, paint);
-      }
+    for (final f in _flakes) {
+      final yFrac = (f.yOffset + t * f.speed) % 1.0;
+      final y = yFrac * (size.height + 16) - 8;
+      final sway =
+          math.sin(t * math.pi * 2 * f.speed + f.swayPhase) * f.swayAmp;
+      final x = (f.xFrac * size.width + sway).clamp(4.0, size.width - 4.0);
+      paint.color = Colors.white.withValues(alpha: f.alpha);
+      canvas.drawCircle(Offset(x, y), f.radius, paint);
     }
   }
 
   @override
-  bool shouldRepaint(covariant _SnowfallPainter oldDelegate) {
-    return oldDelegate.snowColor != snowColor ||
-        oldDelegate.sparkColor != sparkColor;
-  }
+  bool shouldRepaint(covariant _CardSnowfallPainter oldDelegate) => false;
 }

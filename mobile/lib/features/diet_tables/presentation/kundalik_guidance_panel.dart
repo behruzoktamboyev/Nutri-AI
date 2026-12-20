@@ -5,6 +5,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/utils/labels.dart';
 import '../../../core/widgets/nutri_widgets.dart';
+import '../../../shared/widgets/odometer_number.dart';
 import '../../diary/models/diary_models.dart';
 import '../../dishes/domain/cooking_manuals.dart';
 import '../../marketplace/models/marketplace_models.dart';
@@ -16,6 +17,7 @@ class KundalikGuidancePanel extends StatelessWidget {
     required this.data,
     required this.diary,
     this.activeOrders = const [],
+    this.replayKey = 0,
     this.onLogSuggested,
     this.onEditEntry,
     this.onDeleteEntry,
@@ -25,6 +27,7 @@ class KundalikGuidancePanel extends StatelessWidget {
   final KundalikData data;
   final DailyDiary diary;
   final List<FoodOrder> activeOrders;
+  final int replayKey;
   final void Function(MealSlot slot, KundalikItem item)? onLogSuggested;
   final ValueChanged<FoodLogEntry>? onEditEntry;
   final ValueChanged<FoodLogEntry>? onDeleteEntry;
@@ -144,6 +147,7 @@ class KundalikGuidancePanel extends StatelessWidget {
               mealSlot: mealSlot,
               loggedEntries: logged,
               activeOrder: activeOrder,
+              replayKey: replayKey,
               onLogSuggested: onLogSuggested == null
                   ? null
                   : (item) => onLogSuggested!(mealSlot, item),
@@ -193,6 +197,7 @@ class _SlotSuggestionCarousel extends StatefulWidget {
     required this.mealSlot,
     required this.loggedEntries,
     required this.activeOrder,
+    this.replayKey = 0,
     this.onLogSuggested,
     this.onEditEntry,
     this.onDeleteEntry,
@@ -203,6 +208,7 @@ class _SlotSuggestionCarousel extends StatefulWidget {
   final MealSlot mealSlot;
   final List<FoodLogEntry> loggedEntries;
   final FoodOrder? activeOrder;
+  final int replayKey;
   final ValueChanged<KundalikItem>? onLogSuggested;
   final ValueChanged<FoodLogEntry>? onEditEntry;
   final ValueChanged<FoodLogEntry>? onDeleteEntry;
@@ -453,8 +459,12 @@ class _SlotSuggestionCarouselState extends State<_SlotSuggestionCarousel> {
                   color: context.nutri.muted,
                 ),
                 const SizedBox(width: 4),
-                Text(
-                  '${cards.length}',
+                OdometerNumber(
+                  value: '${cards.length}',
+                  replayKey: widget.replayKey,
+                  duration: const Duration(milliseconds: 780),
+                  minSpins: 3,
+                  maxSpins: 3,
                   style: text.labelSmall?.copyWith(
                     color: context.nutri.muted,
                     fontWeight: FontWeight.w600,
@@ -533,6 +543,7 @@ class _SlotSuggestionCarouselState extends State<_SlotSuggestionCarousel> {
                         locked: card.locked,
                         lockedEntry: card.entry,
                         lockedByOrder: card.lockedByOrder && card.entry == null,
+                        replayKey: widget.replayKey,
                         onTap: () => _showKundalikFoodDetails(
                           context,
                           item: card.item,
@@ -572,6 +583,7 @@ class _SuggestedMealCard extends StatelessWidget {
     required this.locked,
     this.lockedEntry,
     this.lockedByOrder = false,
+    this.replayKey = 0,
     this.onTap,
     this.onLog,
     this.onEdit,
@@ -583,6 +595,7 @@ class _SuggestedMealCard extends StatelessWidget {
   final bool locked;
   final FoodLogEntry? lockedEntry;
   final bool lockedByOrder;
+  final int replayKey;
   final VoidCallback? onTap;
   final VoidCallback? onLog;
   final ValueChanged<FoodLogEntry>? onEdit;
@@ -655,10 +668,12 @@ class _SuggestedMealCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 4),
                     if (stats.isNotEmpty)
-                      Text(
-                        stats.join(' · '),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+                      OdometerNumber(
+                        value: stats.join(' · '),
+                        replayKey: replayKey,
+                        duration: const Duration(milliseconds: 800),
+                        minSpins: 3,
+                        maxSpins: 3,
                         style: text.labelSmall?.copyWith(
                           color: colors.primary,
                           fontWeight: FontWeight.w700,
@@ -677,10 +692,13 @@ class _SuggestedMealCard extends StatelessWidget {
                               color: colors.primaryContainer,
                               borderRadius: BorderRadius.circular(8),
                             ),
-                            child: Text(
-                              '${l10n.protein} ${formatGrams(item.proteinG!)}',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
+                            child: OdometerNumber(
+                              value:
+                                  '${l10n.protein} ${formatGrams(item.proteinG!)}',
+                              replayKey: replayKey,
+                              duration: const Duration(milliseconds: 780),
+                              minSpins: 3,
+                              maxSpins: 3,
                               style: text.labelSmall?.copyWith(
                                 fontSize: 10.5,
                                 fontWeight: FontWeight.w700,
