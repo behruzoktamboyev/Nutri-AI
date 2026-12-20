@@ -1774,25 +1774,16 @@ def _term_matches(term: str, text: str) -> bool:
     return bool(re.search(rf"(?<!\w){re.escape(term)}(?!\w)", text))
 
 
-def check_food(db: Session, user: User, query: str) -> dict[str, Any]:
-    row = get_or_create_onboarding(db, user.id)
-    missing_steps, missing_fields = onboarding_missing(db, user, row)
-    if missing_steps:
-        raise AppError(
-            ErrorCode.ONBOARDING_INCOMPLETE,
-            "Onboarding to'liq yakunlanmagan.",
-            status_code=409,
-            details={"missing_steps": missing_steps, "missing_fields": missing_fields},
-        )
-    assignment = get_active_assignment(db, user.id) or evaluate_assignment(db, user)
-    inputs = _extract_inputs(db, user, row)
-    resolved = resolve_slot_rules(db, assignment=assignment, inputs=inputs)
+def lookup_dish_and_ingredient(
+    db: Session, query: str
+) -> tuple[Dish | None, Ingredient | None, list[str], set[str]]:
+    """Find best matching dish & ingredient using Uzbek normalization and osh<->palov synonyms."""
     query_clean = query.strip()
     normalized = normalize_uzbek_latin(query_clean)
-    terms = expand_uzbek_search_terms(query_clean) or [normalized]
+    terms = expand_uzbek_search_terms(query_clean) or ([normalized] if normalized else [])
 
-    dish = None
-    ingredient = None
+    dish: Dish | None = None
+    ingredient: Ingredient | None = None
     for term in terms:
         if not term:
             continue
@@ -1841,6 +1832,121 @@ def check_food(db: Session, user: User, query: str) -> dict[str, Any]:
     }
     matched_names = {name for name in matched_names if name}
     matched_names.update(terms)
+    return dish, ingredient, terms, matched_names
+
+
+def evaluate_food_for_tables(
+    db: Session,
+    query: str,
+    table_ids: tuple[int, ...] = (1, 9),
+) -> dict[str, Any]:
+    """Look up a dish/ingredient and compute rule verdicts for selected Pevzner tables."""
+    table_labels = {
+        1: "Stol №1 — Oshqozon",
+        5: "Stol №5 — Jigar",
+        8: "Stol №8 — Ozish",
+        9: "Stol №9 — Diabet",
+    }
+    dish, ingredient, _terms, matched_names = lookup_dish_and_ingredient(db, query)
+    if dish is None and ingredient is None:
+        return {"found": False, "verdicts": []}
+
+    verdict_uz_map = {
+        "forbidden": "Taqiqlanadi",
+        "limited": "Me'yorida",
+        "allowed": "Ruxsat etiladi",
+        "unknown": "Jadvalda alohida ko'rsatilmagan",
+    }
+    verdicts: list[dict[str, Any]] = []
+    for table_id in table_ids:
+        rules = db.scalars(
+            select(DietTableSlotRule)
+            .where(DietTableSlotRule.diet_table_id == table_id)
+            .order_by(DietTableSlotRule.priority.desc(), DietTableSlotRule.id.asc())
+        ).all()
+        buckets: dict[str, list[DietTableSlotRule]] = {
+            "forbidden": [],
+            "limited": [],
+            "allowed": [],
+        }
+        rule_map = {"avoid": "forbidden", "limit": "limited", "allow": "allowed"}
+        for rule in rules:
+            target = rule_map.get(rule.rule_type)
+            if not target:
+                continue
+            item_name = normalize_uzbek_latin(rule.food_name_uz or "")
+            id_match = (dish is not None and rule.dish_id == dish.id) or (
+                ingredient is not None and rule.ingredient_id == ingredient.id
+            )
+            text_match = any(
+                _term_matches(name, item_name) or _term_matches(item_name, name)
+                for name in matched_names
+                if name and item_name
+            )
+            if id_match or text_match:
+                buckets[target].append(rule)
+
+        chosen_verdict = "unknown"
+        reason_uz = ""
+        for verdict_key in ("forbidden", "limited", "allowed"):
+            if buckets[verdict_key]:
+                chosen_verdict = verdict_key
+                reason_uz = buckets[verdict_key][0].reason_uz or ""
+                break
+
+        verdicts.append(
+            {
+                "table_id": table_id,
+                "short_label": table_labels.get(table_id, f"Stol №{table_id}"),
+                "verdict": chosen_verdict,
+                "verdict_uz": verdict_uz_map[chosen_verdict],
+                "reason_uz": reason_uz,
+            }
+        )
+
+    if dish is not None:
+        portion = dish.default_portion_g or 100
+        factor = portion / 100.0
+        return {
+            "found": True,
+            "name_uz": dish.name_uz,
+            "portion_g": portion,
+            "kcal": round(dish.kcal_per_100g * factor),
+            "protein_g": round(dish.protein_g_per_100g * factor, 1),
+            "fat_g": round(dish.fat_g_per_100g * factor, 1),
+            "carbs_g": round(dish.carbs_g_per_100g * factor, 1),
+            "verdicts": verdicts,
+        }
+
+    assert ingredient is not None
+    return {
+        "found": True,
+        "name_uz": ingredient.name_uz,
+        "portion_g": 100,
+        "kcal": round(ingredient.kcal_per_100g),
+        "protein_g": round(ingredient.protein_per_100g, 1),
+        "fat_g": round(ingredient.fat_per_100g, 1),
+        "carbs_g": round(ingredient.carbs_per_100g, 1),
+        "verdicts": verdicts,
+    }
+
+
+def check_food(db: Session, user: User, query: str) -> dict[str, Any]:
+    row = get_or_create_onboarding(db, user.id)
+    missing_steps, missing_fields = onboarding_missing(db, user, row)
+    if missing_steps:
+        raise AppError(
+            ErrorCode.ONBOARDING_INCOMPLETE,
+            "Onboarding to'liq yakunlanmagan.",
+            status_code=409,
+            details={"missing_steps": missing_steps, "missing_fields": missing_fields},
+        )
+    assignment = get_active_assignment(db, user.id) or evaluate_assignment(db, user)
+    inputs = _extract_inputs(db, user, row)
+    resolved = resolve_slot_rules(db, assignment=assignment, inputs=inputs)
+    query_clean = query.strip()
+    normalized = normalize_uzbek_latin(query_clean)
+    dish, ingredient, terms, matched_names = lookup_dish_and_ingredient(db, query_clean)
 
     table_id = assignment.primary_table_id
     reasons: list[dict[str, str]] = []

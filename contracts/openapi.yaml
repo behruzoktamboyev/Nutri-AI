@@ -6511,6 +6511,24 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
       security:
       - HTTPBearer: []
+  /api/v1/telegram/webhook:
+    post:
+      tags:
+      - telegram
+      summary: Telegram Bot webhook (24/7 food check and Mini App launcher)
+      description: Handle Telegram updates safely and acknowledge every update with
+        HTTP 200.
+      operationId: telegram_webhook_api_v1_telegram_webhook_post
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                additionalProperties:
+                  type: boolean
+                type: object
+                title: Response Telegram Webhook Api V1 Telegram Webhook Post
 components:
   schemas:
     ActiveProvidersOut:

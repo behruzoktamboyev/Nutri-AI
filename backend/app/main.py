@@ -24,6 +24,7 @@ from app.api.routes.plans import plans_router
 from app.api.routes.profile import profile_router
 from app.api.routes.subscriptions import subscriptions_router
 from app.api.routes.system import system_router
+from app.api.routes.telegram import telegram_router
 from app.core.config import Settings, get_settings
 from app.core.errors import ErrorCode, ErrorResponse, register_exception_handlers
 from app.db.base import Base
@@ -82,7 +83,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             request: Request,
             call_next: Callable[[Request], Awaitable[Response]],
         ) -> Response:
-            if request.url.path != "/health" and not request.url.path.startswith("/static/"):
+            path = request.url.path
+            webhook_path = f"{cfg.api_v1_prefix.rstrip('/')}/telegram/webhook"
+            if (
+                path != "/health"
+                and path != webhook_path
+                and not path.startswith("/static/")
+            ):
                 provided = request.headers.get("X-App-Client-Key", "")
                 if not hmac.compare_digest(provided, expected_client_key):
                     payload = ErrorResponse(
@@ -95,12 +102,17 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     origins = cfg.cors_origin_list()
     if origins:
+        is_wildcard = origins == ["*"]
         app.add_middleware(
             CORSMiddleware,
-            allow_origins=origins,
-            allow_credentials=origins != ["*"],
-            allow_methods=["*"],
-            allow_headers=["*"],
+            allow_origins=["*"] if is_wildcard else origins,
+            allow_credentials=False if is_wildcard else True,
+            allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+            allow_headers=(
+                ["*"]
+                if is_wildcard
+                else ["Authorization", "Content-Type", "X-App-Client-Key", "Accept"]
+            ),
         )
 
     register_exception_handlers(app)
@@ -124,6 +136,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(dietitian_router)
     app.include_router(b2b_router)
     app.include_router(admin_router)
+    app.include_router(telegram_router)
     return app
 
 

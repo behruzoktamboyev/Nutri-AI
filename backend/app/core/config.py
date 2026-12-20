@@ -52,13 +52,20 @@ class Settings(BaseSettings):
     max_commission_bps: int = 1500
     pilot_invite_only: bool = False
 
+    telegram_bot_token: str = ""
+    web_app_url: str = ""
+
     def cors_origin_list(self) -> list[str]:
         raw = self.cors_origins.strip()
         if not raw:
             return []
         if raw == "*":
             return ["*"]
-        return [item.strip() for item in raw.split(",") if item.strip()]
+        return [
+            item.strip().rstrip("/")
+            for item in raw.split(",")
+            if item.strip().rstrip("/")
+        ]
 
 
 @lru_cache(maxsize=1)
