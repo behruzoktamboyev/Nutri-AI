@@ -349,7 +349,15 @@ class _QuickAddSheetState extends State<QuickAddSheet> {
                 icon: const Icon(Icons.arrow_back_rounded),
               ),
               Expanded(
-                child: Text(selected.nameUz, style: text.titleMedium),
+                child: Text(
+                  context.foodName(
+                    selected.nameUz,
+                    slug: selected.slug,
+                    nameRu: selected.nameRu,
+                    nameEn: selected.nameEn,
+                  ),
+                  style: text.titleMedium,
+                ),
               ),
               if (selected.verifiedByDietitian)
                 Icon(
@@ -362,7 +370,13 @@ class _QuickAddSheetState extends State<QuickAddSheet> {
           const SizedBox(height: 8),
           Center(
             child: MealThumbnail(
-              label: selected.nameUz,
+              label: context.foodName(
+                selected.nameUz,
+                slug: selected.slug,
+                nameRu: selected.nameRu,
+                nameEn: selected.nameEn,
+              ),
+              slug: selected.slug,
               imageUrl: selected.imageUrl,
               width: 150,
               height: 130,
@@ -382,7 +396,7 @@ class _QuickAddSheetState extends State<QuickAddSheet> {
                         child: Text(l10n.weightGrams, style: text.labelMedium),
                       ),
                       Text(
-                        formatGrams(_grams),
+                        context.nutrition.grams(_grams),
                         style: text.titleSmall?.copyWith(
                           color: context.colors.primary,
                         ),
@@ -394,7 +408,7 @@ class _QuickAddSheetState extends State<QuickAddSheet> {
                     min: 20,
                     max: maxGrams,
                     divisions: ((maxGrams - 20) / 5).round(),
-                    label: formatGrams(_grams),
+                    label: context.nutrition.grams(_grams),
                     onChanged: (value) => setState(
                       () => _grams = (value / 5).round() * 5.0,
                     ),
@@ -432,7 +446,7 @@ class _QuickAddSheetState extends State<QuickAddSheet> {
                   Row(
                     children: [
                       Text(
-                        formatKcal(kcal),
+                        context.nutrition.kcal(kcal),
                         style: text.headlineSmall?.copyWith(
                           fontWeight: FontWeight.w800,
                         ),
@@ -445,7 +459,9 @@ class _QuickAddSheetState extends State<QuickAddSheet> {
                       Expanded(
                         child: _EmphasizedMacroPill(
                           label: l10n.protein,
-                          value: formatGrams(selected.proteinForGrams(_grams)),
+                          value: context.nutrition.grams(
+                            selected.proteinForGrams(_grams),
+                          ),
                           background: context.colors.primaryContainer,
                           foreground: context.colors.primary,
                         ),
@@ -454,7 +470,9 @@ class _QuickAddSheetState extends State<QuickAddSheet> {
                       Expanded(
                         child: _EmphasizedMacroPill(
                           label: l10n.fat,
-                          value: formatGrams(selected.fatForGrams(_grams)),
+                          value: context.nutrition.grams(
+                            selected.fatForGrams(_grams),
+                          ),
                           background: context.nutri.warningContainer,
                           foreground: context.nutri.fat,
                         ),
@@ -463,7 +481,9 @@ class _QuickAddSheetState extends State<QuickAddSheet> {
                       Expanded(
                         child: _EmphasizedMacroPill(
                           label: l10n.carbs,
-                          value: formatGrams(selected.carbsForGrams(_grams)),
+                          value: context.nutrition.grams(
+                            selected.carbsForGrams(_grams),
+                          ),
                           background: context.nutri.accentContainer,
                           foreground: context.colors.secondary,
                         ),
@@ -526,7 +546,8 @@ class _QuickAddSheetState extends State<QuickAddSheet> {
                     child: ActionChip(
                       avatar: const Icon(Icons.history_rounded, size: 16),
                       label: Text(
-                        '${food.nameUz} · ${formatInt(food.weightG)} g',
+                        '${context.foodName(food.nameUz)} · '
+                        '${context.nutrition.grams(food.weightG)}',
                       ),
                       onPressed: () => _selectRecent(food),
                     ),
@@ -670,7 +691,13 @@ class _DishBlockCard extends StatelessWidget {
                 fit: StackFit.expand,
                 children: [
                   MealThumbnail(
-                    label: dish.nameUz,
+                    label: context.foodName(
+                      dish.nameUz,
+                      slug: dish.slug,
+                      nameRu: dish.nameRu,
+                      nameEn: dish.nameEn,
+                    ),
+                    slug: dish.slug,
                     imageUrl: dish.imageUrl,
                     width: 200,
                     height: 100,
@@ -712,15 +739,20 @@ class _DishBlockCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    dish.nameUz,
+                    context.foodName(
+                      dish.nameUz,
+                      slug: dish.slug,
+                      nameRu: dish.nameRu,
+                      nameEn: dish.nameEn,
+                    ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: text.titleSmall,
                   ),
                   const SizedBox(height: 3),
                   Text(
-                    '${formatGrams(dish.defaultPortionG)} · '
-                    '${formatKcal(dish.defaultPortionKcal)}',
+                    '${context.nutrition.grams(dish.defaultPortionG)} · '
+                    '${context.nutrition.kcal(dish.defaultPortionKcal)}',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: text.labelSmall?.copyWith(
@@ -739,7 +771,7 @@ class _DishBlockCard extends StatelessWidget {
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: Text(
-                      '${context.l10n.protein}: ${formatGrams(dish.proteinForGrams(dish.defaultPortionG.toDouble()))}',
+                      '${context.l10n.protein}: ${context.nutrition.grams(dish.proteinForGrams(dish.defaultPortionG.toDouble()))}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: text.labelSmall?.copyWith(

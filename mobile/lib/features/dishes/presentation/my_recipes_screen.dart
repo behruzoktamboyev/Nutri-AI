@@ -4,7 +4,6 @@ import '../../../app/app_scope.dart';
 import '../../../core/l10n/l10n_ext.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/error_text.dart';
-import '../../../core/utils/formatters.dart';
 import '../../../core/widgets/nutri_widgets.dart';
 import '../models/dish_models.dart';
 import 'custom_recipe_screen.dart';
@@ -67,7 +66,7 @@ class _MyRecipesScreenState extends State<MyRecipesScreen> {
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: Text(l10n.deleteRecipeConfirm),
-        content: Text(recipe.nameUz),
+        content: Text(context.foodName(recipe.nameUz)),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
@@ -137,7 +136,7 @@ class _MyRecipesScreenState extends State<MyRecipesScreen> {
                                     children: [
                                       Expanded(
                                         child: Text(
-                                          recipe.nameUz,
+                                          context.foodName(recipe.nameUz),
                                           style: text.titleSmall,
                                         ),
                                       ),
@@ -152,17 +151,15 @@ class _MyRecipesScreenState extends State<MyRecipesScreen> {
                                   ),
                                   const SizedBox(height: 4),
                                   Text(
-                                    '${formatKcal(recipe.perServingKcal)} · '
-                                    '${formatGrams(recipe.perServingWeightG)} · '
-                                    'O ${formatGrams(recipe.perServingProteinG)} · '
-                                    'Y ${formatGrams(recipe.perServingFatG)} · '
-                                    'U ${formatGrams(recipe.perServingCarbsG)}',
+                                    '${context.nutrition.kcal(recipe.perServingKcal)} · '
+                                    '${context.nutrition.grams(recipe.perServingWeightG)} · '
+                                    '${context.nutrition.macrosLine(protein: recipe.perServingProteinG, fat: recipe.perServingFatG, carbs: recipe.perServingCarbsG)}',
                                     style: text.bodySmall,
                                   ),
                                   const SizedBox(height: 6),
                                   Text(
                                     '${l10n.recipeIngredients}: '
-                                    '${recipe.ingredients.map((e) => '${e.ingredientNameUz} ${formatGrams(e.weightG)}').join(', ')}',
+                                    '${recipe.ingredients.map((e) => '${context.foodName(e.ingredientNameUz)} ${context.nutrition.grams(e.weightG)}').join(', ')}',
                                     style: text.bodySmall?.copyWith(
                                       color: context.nutri.muted,
                                     ),

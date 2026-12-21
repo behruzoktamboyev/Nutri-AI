@@ -8,10 +8,13 @@ import '../../../core/utils/error_text.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/widgets/nutri_markdown_text.dart';
 import '../../../core/widgets/nutri_widgets.dart';
+import '../../../core/widgets/packed_chip_group.dart';
 import '../../diet_tables/domain/diet_table_catalog.dart';
 import '../../diet_tables/presentation/diet_table_detail_screen.dart';
 import '../../diet_tables/presentation/diet_table_widgets.dart';
 import '../domain/nutrition_calculator.dart';
+import '../domain/onboarding_conclusion_sanitizer.dart';
+import '../domain/onboarding_submission_builder.dart';
 import '../models/profile_models.dart';
 import 'widgets/horizontal_weight_ruler.dart';
 
@@ -27,20 +30,22 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
   final _formKey = GlobalKey<FormState>();
   final _ageController = TextEditingController();
-  final _heightController = TextEditingController();
-  final _weightController = TextEditingController();
   final _dislikedController = TextEditingController();
+  final _otherConditionController = TextEditingController();
 
   int _step = 0;
   Gender _gender = Gender.female;
   final ActivityLevel _activity = ActivityLevel.moderate;
+  double _heightCm = 170.0;
+  double _currentWeightKg = 70.0;
   double _targetWeight = 62.0;
   bool _targetManuallyDragged = false;
   int _mealsPerDay = 3;
-  final Set<String> _restrictions = {};
   final Set<String> _allergies = {};
   final Set<String> _healthConditions = {};
   final List<String> _disliked = [];
+  bool _safetyConsent = false;
+  bool _safetyConsentMissing = false;
 
   NutritionEstimate? _estimate;
   OnboardingConclusion? _aiConclusion;
@@ -55,39 +60,22 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   String? _error;
 
   @override
-  void initState() {
-    super.initState();
-    _heightController.addListener(_onMetricsChanged);
-    _weightController.addListener(_onMetricsChanged);
-  }
-
-  @override
   void dispose() {
-    _heightController.removeListener(_onMetricsChanged);
-    _weightController.removeListener(_onMetricsChanged);
     _ageController.dispose();
-    _heightController.dispose();
-    _weightController.dispose();
     _dislikedController.dispose();
+    _otherConditionController.dispose();
     super.dispose();
   }
 
-  double? get _parsedHeight {
-    final v = double.tryParse(_heightController.text.trim().replaceAll(',', '.'));
-    if (v == null || v < 100 || v > 250) return null;
-    return v;
-  }
+  double? get _parsedHeight => _heightCm >= 100 ? _heightCm : null;
 
-  double? get _parsedWeight {
-    final v = double.tryParse(_weightController.text.trim().replaceAll(',', '.'));
-    if (v == null || v < 30 || v > 300) return null;
-    return v;
-  }
+  double? get _parsedWeight => _currentWeightKg >= 30 ? _currentWeightKg : null;
 
   NutritionGoal get _inferredGoal {
     final h = _parsedHeight ?? 168.0;
     final w = _parsedWeight ?? 65.0;
-    final bmi = NutritionCalculator.calculateBmi(heightCm: h, currentWeightKg: w);
+    final bmi =
+        NutritionCalculator.calculateBmi(heightCm: h, currentWeightKg: w);
     return NutritionCalculator.inferGoal(
       currentWeightKg: w,
       targetWeightKg: _targetWeight,
@@ -95,35 +83,22 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     );
   }
 
-  void _onMetricsChanged() {
-    final h = _parsedHeight;
-    final w = _parsedWeight;
-    if (h == null || w == null) {
-      if (mounted) setState(() {});
-      return;
-    }
-    if (!_targetManuallyDragged) {
+  void _applyMetricsChange({double? heightCm, double? currentWeightKg}) {
+    setState(() {
+      if (heightCm != null) _heightCm = heightCm;
+      if (currentWeightKg != null) _currentWeightKg = currentWeightKg;
+      if (_targetManuallyDragged) return;
+      final h = _parsedHeight;
+      final w = _parsedWeight;
+      if (h == null || w == null) return;
       final suggested = NutritionCalculator.suggestedTargetWeight(
         heightCm: h,
         currentWeightKg: w,
       );
       if ((suggested - _targetWeight).abs() >= 0.1) {
-        setState(() => _targetWeight = suggested);
-        return;
+        _targetWeight = suggested;
       }
-    }
-    if (mounted) setState(() {});
-  }
-
-  List<String> _restrictionOptions(BuildContext context) {
-    final l10n = context.l10n;
-    return [
-      l10n.restrictionDairy,
-      l10n.restrictionNuts,
-      l10n.restrictionEggs,
-      l10n.restrictionFish,
-      l10n.restrictionVegetarian,
-    ];
+    });
   }
 
   String _stepTitle(BuildContext context) {
@@ -140,9 +115,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     return NutritionCalculator.calculate(
       age: int.parse(_ageController.text.trim()),
       gender: _gender,
-      heightCm: double.parse(_heightController.text.trim().replaceAll(',', '.')),
-      currentWeightKg:
-          double.parse(_weightController.text.trim().replaceAll(',', '.')),
+      heightCm: _heightCm,
+      currentWeightKg: _currentWeightKg,
       targetWeightKg: _targetWeight,
       activityLevel: _activity,
       goal: _inferredGoal,
@@ -160,18 +134,13 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         OnboardingConclusionRequest(
           age: int.parse(_ageController.text.trim()),
           gender: _gender,
-          heightCm: double.parse(
-            _heightController.text.trim().replaceAll(',', '.'),
-          ),
-          currentWeightKg: double.parse(
-            _weightController.text.trim().replaceAll(',', '.'),
-          ),
+          heightCm: _heightCm,
+          currentWeightKg: _currentWeightKg,
           targetWeightKg: _targetWeight,
           goal: _inferredGoal,
           healthConditions: _healthConditions.toList(),
           allergies: _allergies.toList(),
           dislikedFoods: List.unmodifiable(_disliked),
-          dietaryRestrictions: _restrictions.toList(),
         ),
       );
       if (!mounted) return;
@@ -236,14 +205,14 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     final estimate = _estimate;
     if (estimate == null) return;
     final l10n = context.l10n;
-    final kcalController =
-        TextEditingController(text: (_manualKcal ?? estimate.targetKcal).toString());
+    final kcalController = TextEditingController(
+        text: (_manualKcal ?? estimate.targetKcal).toString());
     final proteinController = TextEditingController(
         text: (_manualProtein ?? estimate.proteinG).toString());
     final fatController =
         TextEditingController(text: (_manualFat ?? estimate.fatG).toString());
-    final carbsController =
-        TextEditingController(text: (_manualCarbs ?? estimate.carbsG).toString());
+    final carbsController = TextEditingController(
+        text: (_manualCarbs ?? estimate.carbsG).toString());
     final waterController = TextEditingController(
         text: (_manualWater ?? estimate.waterMl).toString());
 
@@ -348,8 +317,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                         final protein =
                             int.tryParse(proteinController.text.trim());
                         final fat = int.tryParse(fatController.text.trim());
-                        final carbs =
-                            int.tryParse(carbsController.text.trim());
+                        final carbs = int.tryParse(carbsController.text.trim());
                         final water = int.tryParse(waterController.text.trim());
                         if (kcal == null ||
                             protein == null ||
@@ -404,49 +372,68 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   Future<void> _finish() async {
     final estimate = _estimate;
     if (estimate == null) return;
+    if (!_safetyConsent) {
+      final l10n = context.l10n;
+      setState(() {
+        _safetyConsentMissing = true;
+        _error = null;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(l10n.safetyConsentRequired)),
+      );
+      return;
+    }
     setState(() {
       _saving = true;
       _error = null;
     });
     final session = AppScope.read(context).session;
+    final otherCondition = _healthConditions.contains('other')
+        ? _otherConditionController.text.trim()
+        : '';
     try {
-      await session.completeOnboarding(
-        ProfileUpsertRequest(
-          age: int.parse(_ageController.text.trim()),
-          gender: _gender,
-          heightCm: double.parse(
-            _heightController.text.trim().replaceAll(',', '.'),
-          ),
-          currentWeightKg: double.parse(
-            _weightController.text.trim().replaceAll(',', '.'),
-          ),
-          targetWeightKg: _targetWeight,
-          activityLevel: _activity,
-          goal: _aiConclusion?.inferredGoal ?? _inferredGoal,
-          mealsPerDay: _mealsPerDay.clamp(2, 6),
-          dietaryRestrictions: _restrictions.toList(),
-          allergies: _allergies.toList(),
-          dislikedFoods: List.unmodifiable(_disliked),
-          homeCookingHabit: 'balanced',
-          budgetLevel: 'standard',
-          householdSize: 1,
-          healthConditions: _healthConditions.toList(),
-          medications: '',
-          healthNotes: '',
-        ),
+      final request = ProfileUpsertRequest(
+        age: int.parse(_ageController.text.trim()),
+        gender: _gender,
+        heightCm: _heightCm,
+        currentWeightKg: _currentWeightKg,
+        targetWeightKg: _targetWeight,
+        activityLevel: _activity,
+        goal: _aiConclusion?.inferredGoal ?? _inferredGoal,
+        mealsPerDay: _mealsPerDay.clamp(2, 6),
+        dietaryRestrictions: const [],
+        allergies: _allergies.toList(),
+        dislikedFoods: List.unmodifiable(_disliked),
+        homeCookingHabit: 'balanced',
+        budgetLevel: 'standard',
+        householdSize: 1,
+        healthConditions: _healthConditions.toList(),
+        medications: '',
+        healthNotes: otherCondition,
       );
-      if (_manualEdited) {
-        await session.updateTargets(
-          TargetOverrideRequest(
-            manualTargetKcal: _manualKcal,
-            manualProteinG: _manualProtein,
-            manualFatG: _manualFat,
-            manualCarbsG: _manualCarbs,
-            manualWaterMl: _manualWater,
-          ),
-        );
-      }
-      await session.refreshProfileAndProgress();
+      final accountName = session.user?.fullName?.trim();
+      final fullName = accountName == null || accountName.isEmpty
+          ? session.user?.displayName
+          : accountName;
+      final onboardingSteps = OnboardingSubmissionBuilder.build(
+        profile: request,
+        fullName: fullName,
+        safetyConsent: _safetyConsent,
+        otherCondition: otherCondition,
+      );
+      await session.completeOnboarding(
+        request,
+        onboardingSteps: onboardingSteps,
+        targetOverride: _manualEdited
+            ? TargetOverrideRequest(
+                manualTargetKcal: _manualKcal,
+                manualProteinG: _manualProtein,
+                manualFatG: _manualFat,
+                manualCarbsG: _manualCarbs,
+                manualWaterMl: _manualWater,
+              )
+            : null,
+      );
     } catch (error) {
       if (!mounted) return;
       setState(() => _error = apiErrorMessage(context, error));
@@ -592,16 +579,17 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     BuildContext context,
     String? raw, {
     required double min,
-    required double max,
+    double? max,
     required String rangeMessage,
     bool isInt = false,
   }) {
     final l10n = context.l10n;
     final value = raw?.trim().replaceAll(',', '.') ?? '';
     if (value.isEmpty) return l10n.requiredField;
-    final parsed = isInt ? int.tryParse(value)?.toDouble() : double.tryParse(value);
+    final parsed =
+        isInt ? int.tryParse(value)?.toDouble() : double.tryParse(value);
     if (parsed == null) return rangeMessage;
-    if (parsed < min || parsed > max) return rangeMessage;
+    if (parsed < min || (max != null && parsed > max)) return rangeMessage;
     return null;
   }
 
@@ -642,62 +630,105 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     };
 
     return [
-      Row(
-        children: [
-          Expanded(
-            child: TextFormField(
-              controller: _ageController,
-              keyboardType: TextInputType.number,
-              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-              decoration: InputDecoration(
-                labelText: l10n.ageLabel,
-                prefixIcon: const Icon(Icons.cake_outlined),
+      Card(
+        margin: EdgeInsets.zero,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(10, 12, 10, 10),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      l10n.currentWeightLabel,
+                      style: text.labelLarge,
+                    ),
+                  ),
+                  const SizedBox(width: 26),
+                  Expanded(
+                    child: Text(
+                      l10n.targetWeightLabel,
+                      style: text.labelLarge,
+                    ),
+                  ),
+                ],
               ),
-              validator: (value) => _numberValidator(
-                context,
-                value,
-                min: 14,
-                max: 100,
-                rangeMessage: l10n.invalidAge,
-                isInt: true,
+              const SizedBox(height: 4),
+              Row(
+                children: [
+                  Expanded(
+                    child: HorizontalWeightRulerPicker(
+                      value: _currentWeightKg,
+                      min: 30.0,
+                      max: 500.0,
+                      unit: 'kg',
+                      compact: true,
+                      framed: false,
+                      onChanged: (next) =>
+                          _applyMetricsChange(currentWeightKg: next),
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 2),
+                    child: Icon(
+                      Icons.arrow_forward_rounded,
+                      size: 18,
+                      color: context.nutri.muted,
+                    ),
+                  ),
+                  Expanded(
+                    child: HorizontalWeightRulerPicker(
+                      value: _targetWeight,
+                      min: 30.0,
+                      max: 500.0,
+                      unit: 'kg',
+                      compact: true,
+                      framed: false,
+                      onChanged: (next) {
+                        setState(() {
+                          _targetManuallyDragged = true;
+                          _targetWeight = next;
+                        });
+                      },
+                    ),
+                  ),
+                ],
               ),
-            ),
+            ],
           ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: TextFormField(
-              controller: _heightController,
-              keyboardType:
-                  const TextInputType.numberWithOptions(decimal: true),
-              decoration: InputDecoration(
-                labelText: l10n.heightLabel,
-                prefixIcon: const Icon(Icons.height_rounded),
-              ),
-              validator: (value) => _numberValidator(
-                context,
-                value,
-                min: 100,
-                max: 250,
-                rangeMessage: l10n.invalidHeight,
-              ),
-            ),
-          ),
-        ],
+        ),
       ),
-      const SizedBox(height: 14),
+      const SizedBox(height: 16),
+      Text(l10n.heightLabel, style: text.titleSmall),
+      const SizedBox(height: 8),
+      HorizontalWeightRulerPicker(
+        value: _heightCm,
+        min: 100.0,
+        max: 300.0,
+        unit: 'sm',
+        step: 1.0,
+        majorTickEvery: 5.0,
+        stepButton: 1.0,
+        decimals: 0,
+        tickSpacing: 14.0,
+        onChanged: (next) => _applyMetricsChange(heightCm: next),
+      ),
+      const SizedBox(height: 16),
       TextFormField(
-        controller: _weightController,
-        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+        controller: _ageController,
+        keyboardType: TextInputType.number,
+        inputFormatters: [FilteringTextInputFormatter.digitsOnly],
         decoration: InputDecoration(
-          labelText: l10n.currentWeightLabel,
-          prefixIcon: const Icon(Icons.monitor_weight_outlined),
+          labelText: l10n.ageLabel,
+          prefixIcon: const Icon(Icons.cake_outlined),
         ),
         validator: (value) => _numberValidator(
           context,
           value,
-          min: 30,
-          max: 300,
-          rangeMessage: l10n.invalidWeight,
+          min: 14,
+          rangeMessage: l10n.invalidAge,
+          isInt: true,
         ),
       ),
       const SizedBox(height: 14),
@@ -719,36 +750,17 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         selected: {_gender},
         onSelectionChanged: (value) => setState(() => _gender = value.first),
       ),
-      const SizedBox(height: 18),
-      Row(
-        children: [
-          Expanded(
-            child: Text(
-              l10n.targetWeightRulerLabel,
-              style: text.titleMedium,
-            ),
-          ),
-          if (bmi != null && bmiLabel != null)
-            AppPill(
+      if (bmi != null) ...[
+        const SizedBox(height: 14),
+        if (bmiLabel != null)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: AppPill(
               label: 'BMI ${bmi.toStringAsFixed(1)} · $bmiLabel',
               background: bmiBg,
               foreground: bmiColor,
             ),
-        ],
-      ),
-      const SizedBox(height: 10),
-      HorizontalWeightRulerPicker(
-        value: _targetWeight,
-        min: 35.0,
-        max: 180.0,
-        onChanged: (next) {
-          setState(() {
-            _targetManuallyDragged = true;
-            _targetWeight = next;
-          });
-        },
-      ),
-      if (bmi != null) ...[
+          ),
         const SizedBox(height: 10),
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
@@ -786,7 +798,6 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   List<Widget> _nutritionStep(BuildContext context) {
     final l10n = context.l10n;
     final text = Theme.of(context).textTheme;
-    final restrictions = _restrictionOptions(context);
     final allergies = [
       l10n.restrictionDairy,
       l10n.restrictionNuts,
@@ -801,9 +812,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           ),
           IconButton(
             tooltip: l10n.remove,
-            onPressed: _mealsPerDay > 2
-                ? () => setState(() => _mealsPerDay--)
-                : null,
+            onPressed:
+                _mealsPerDay > 2 ? () => setState(() => _mealsPerDay--) : null,
             icon: const Icon(Icons.remove_circle_outline_rounded),
           ),
           SizedBox(
@@ -816,34 +826,11 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           ),
           IconButton(
             tooltip: l10n.add,
-            onPressed: _mealsPerDay < 6
-                ? () => setState(() => _mealsPerDay++)
-                : null,
+            onPressed:
+                _mealsPerDay < 6 ? () => setState(() => _mealsPerDay++) : null,
             icon: const Icon(Icons.add_circle_outline_rounded),
           ),
         ],
-      ),
-      const SizedBox(height: 14),
-      Text(l10n.restrictionsLabel, style: text.titleSmall),
-      const SizedBox(height: 8),
-      Wrap(
-        spacing: 8,
-        runSpacing: 8,
-        children: restrictions.map((item) {
-          return FilterChip(
-            label: Text(item, style: text.bodyMedium),
-            selected: _restrictions.contains(item),
-            onSelected: (selected) {
-              setState(() {
-                if (selected) {
-                  _restrictions.add(item);
-                } else {
-                  _restrictions.remove(item);
-                }
-              });
-            },
-          );
-        }).toList(),
       ),
       const SizedBox(height: 18),
       Text(l10n.allergiesLabel, style: text.titleSmall),
@@ -920,45 +907,67 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   List<Widget> _healthStep(BuildContext context) {
     final l10n = context.l10n;
     final text = Theme.of(context).textTheme;
+    final conditionIds = healthConditionIds.where((id) => id != 'obesity');
+    final options = <PackedChipOption>[
+      PackedChipOption(
+        id: 'no_conditions',
+        label: l10n.noHealthConditionsLabel,
+        selected: _healthConditions.isEmpty,
+        onTap: () {
+          setState(() {
+            _healthConditions.clear();
+            _otherConditionController.clear();
+          });
+        },
+      ),
+      for (final id in conditionIds)
+        PackedChipOption(
+          id: id,
+          label: healthConditionLabel(l10n, id),
+          selected: _healthConditions.contains(id),
+          onTap: () {
+            setState(() {
+              if (_healthConditions.contains(id)) {
+                _healthConditions.remove(id);
+                if (id == 'other') _otherConditionController.clear();
+              } else {
+                _healthConditions.add(id);
+              }
+            });
+          },
+        ),
+    ];
+    final showOtherField = _healthConditions.contains('other');
     return [
       Text(
         l10n.healthConditionsLabel,
         style: text.titleMedium,
       ),
-      const SizedBox(height: 12),
-      Wrap(
-        spacing: 10,
-        runSpacing: 10,
-        children: [
-          FilterChip(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-            label: Text(
-              l10n.noHealthConditionsLabel,
-              style: text.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
-            ),
-            selected: _healthConditions.isEmpty,
-            onSelected: (_) => setState(() => _healthConditions.clear()),
-          ),
-          ...healthConditionIds.map((id) {
-            return FilterChip(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-              label: Text(
-                healthConditionLabel(l10n, id),
-                style: text.bodyMedium?.copyWith(fontWeight: FontWeight.w500),
-              ),
-              selected: _healthConditions.contains(id),
-              onSelected: (selected) {
-                setState(() {
-                  if (selected) {
-                    _healthConditions.add(id);
-                  } else {
-                    _healthConditions.remove(id);
-                  }
-                });
-              },
-            );
-          }),
-        ],
+      const SizedBox(height: 10),
+      PackedChipGroup(
+        options: options,
+        pinnedFirstId: 'no_conditions',
+        pinnedLastId: 'other',
+        labelStyle: text.labelMedium,
+      ),
+      AnimatedSize(
+        duration: const Duration(milliseconds: 220),
+        curve: Curves.easeOutCubic,
+        alignment: Alignment.topCenter,
+        child: showOtherField
+            ? Padding(
+                padding: const EdgeInsets.only(top: 10),
+                child: TextField(
+                  controller: _otherConditionController,
+                  textCapitalization: TextCapitalization.sentences,
+                  decoration: InputDecoration(
+                    labelText: l10n.healthConditionOther,
+                    hintText: l10n.healthConditionOtherHint,
+                    prefixIcon: const Icon(Icons.edit_note_rounded),
+                  ),
+                ),
+              )
+            : const SizedBox.shrink(),
       ),
     ];
   }
@@ -986,19 +995,20 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         ? (_manualWater ?? estimate.waterMl)
         : (ai?.waterMl ?? estimate.waterMl);
 
-    final currentWeight =
-        double.tryParse(_weightController.text.trim().replaceAll(',', '.')) ??
-            70;
+    final currentWeight = _currentWeightKg;
     final pace = NutritionCalculator.estimatedWeeklyPaceKg(
       currentWeightKg: currentWeight,
       targetWeightKg: _targetWeight,
       targetKcal: targetKcal,
       tdeeKcal: estimate.tdeeKcal,
     );
-    final heightCm =
-        double.tryParse(_heightController.text.trim().replaceAll(',', '.')) ??
-            165;
+    final heightCm = _heightCm;
     final ageValue = int.tryParse(_ageController.text.trim()) ?? 30;
+    final sanitizedConclusion = ai == null
+        ? null
+        : OnboardingConclusionSanitizer.stripRegionalRestrictionLines(
+            ai.conclusionText,
+          );
     final recommendedNumber = ai?.recommendedTableId ??
         classifyDietTable(
           healthConditions: _healthConditions.toList(),
@@ -1055,12 +1065,18 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                     ),
                     const SizedBox(width: 10),
                     Expanded(
-                      child: Text(l10n.aiAnalyzingLabel, style: text.bodyMedium),
+                      child:
+                          Text(l10n.aiAnalyzingLabel, style: text.bodyMedium),
                     ),
                   ],
                 )
               else if (ai != null) ...[
-                NutriMarkdownText(data: ai.conclusionText),
+                NutriMarkdownText(
+                  data:
+                      sanitizedConclusion == null || sanitizedConclusion.isEmpty
+                          ? l10n.resultNote
+                          : sanitizedConclusion,
+                ),
                 if (ai.needsDietitianReview && ai.reviewReasons.isNotEmpty) ...[
                   const SizedBox(height: 10),
                   Container(
@@ -1157,19 +1173,21 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           crossAxisCount: 2,
           mainAxisSpacing: 10,
           crossAxisSpacing: 10,
-          mainAxisExtent: 92,
+          mainAxisExtent: 118,
         ),
         children: [
           MetricTile(
             label: l10n.bmrLabel,
             value: formatInt(estimate.bmrKcal),
             unit: 'kcal',
+            subtitle: l10n.bmrSubtitle,
             icon: Icons.local_fire_department_outlined,
           ),
           MetricTile(
             label: l10n.tdeeLabel,
             value: formatInt(estimate.tdeeKcal),
             unit: 'kcal',
+            subtitle: l10n.tdeeSubtitle,
             icon: Icons.bolt_outlined,
           ),
           MetricTile(
@@ -1209,6 +1227,50 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             ),
           ),
         ],
+      ),
+      const SizedBox(height: 12),
+      Card(
+        margin: EdgeInsets.zero,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(4, 4, 12, 8),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              CheckboxListTile(
+                value: _safetyConsent,
+                onChanged: _saving
+                    ? null
+                    : (value) {
+                        setState(() {
+                          _safetyConsent = value ?? false;
+                          if (_safetyConsent) _safetyConsentMissing = false;
+                        });
+                      },
+                contentPadding: EdgeInsets.zero,
+                controlAffinity: ListTileControlAffinity.leading,
+                title: Text(l10n.safetyConsentLabel, style: text.titleSmall),
+                subtitle: Padding(
+                  padding: const EdgeInsets.only(top: 2),
+                  child: Text(
+                    l10n.safetyDisclaimer,
+                    style: text.bodySmall,
+                  ),
+                ),
+              ),
+              if (_safetyConsentMissing)
+                Padding(
+                  padding: const EdgeInsets.only(left: 12),
+                  child: Text(
+                    l10n.safetyConsentRequired,
+                    style: text.bodySmall?.copyWith(
+                      color: Theme.of(context).colorScheme.error,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
       ),
       const SizedBox(height: 8),
       Text(

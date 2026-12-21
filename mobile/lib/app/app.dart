@@ -12,12 +12,18 @@ import '../l10n/generated/app_localizations.dart';
 import 'app_dependencies.dart';
 import 'app_scope.dart';
 import 'b2c_shell.dart';
+import 'intro_launch_screen.dart';
 import 'session_controller.dart';
 
 class NutriAiApp extends StatefulWidget {
-  const NutriAiApp({super.key, required this.dependencies});
+  const NutriAiApp({
+    super.key,
+    required this.dependencies,
+    this.showIntro = false,
+  });
 
   final AppDependencies dependencies;
+  final bool showIntro;
 
   @override
   State<NutriAiApp> createState() => _NutriAiAppState();
@@ -58,7 +64,11 @@ class _NutriAiAppState extends State<NutriAiApp> {
           locale: _session.locale,
           supportedLocales: AppLocalizations.supportedLocales,
           localizationsDelegates: AppLocalizations.localizationsDelegates,
-          home: const AuthGate(),
+          home: widget.showIntro
+              ? IntroLaunchScreen(
+                  nextScreenBuilder: (_) => const AuthGate(),
+                )
+              : const AuthGate(),
         ),
       ),
     );
@@ -73,6 +83,7 @@ class AuthGate extends StatelessWidget {
     final session = AppScope.of(context).session;
     return switch (session.status) {
       SessionStatus.initializing => const Scaffold(
+          backgroundColor: Color(0xFF000000),
           body: Center(child: CircularProgressIndicator()),
         ),
       SessionStatus.unauthenticated => const WelcomeScreen(),

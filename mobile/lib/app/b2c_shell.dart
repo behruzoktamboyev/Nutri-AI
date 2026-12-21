@@ -29,16 +29,19 @@ class _B2cShellState extends State<B2cShell> {
   }
 
   Widget _body() {
-    return switch (_index) {
-      0 => HomeScreen(
+    return IndexedStack(
+      index: _index,
+      children: [
+        HomeScreen(
           onOpenPlan: () => _select(2),
           onOpenProfile: () => _select(3),
           onOpenDiary: () => _select(1),
         ),
-      1 => DiaryScreen(onOpenProfile: () => _select(3)),
-      2 => const PlanScreen(),
-      _ => const ProfileScreen(),
-    };
+        DiaryScreen(onOpenProfile: () => _select(3)),
+        const PlanScreen(),
+        const ProfileScreen(),
+      ],
+    );
   }
 
   @override

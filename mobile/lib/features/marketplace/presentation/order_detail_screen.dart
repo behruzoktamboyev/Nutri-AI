@@ -40,7 +40,8 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     super.initState();
     _order = widget.initialOrder;
     if (_order != null) _loading = false;
-    WidgetsBinding.instance.addPostFrameCallback((_) => _refresh(showLoading: _order == null));
+    WidgetsBinding.instance
+        .addPostFrameCallback((_) => _refresh(showLoading: _order == null));
     _timer = Timer.periodic(
       const Duration(seconds: 15),
       (_) {
@@ -273,7 +274,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           MealThumbnail(
-                            label: item.nameUz,
+                            label: context.foodName(item.nameUz),
                             width: 44,
                             height: 44,
                             radius: 10,
@@ -287,7 +288,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                                   children: [
                                     Expanded(
                                       child: Text(
-                                        '${item.nameUz} × ${item.quantity}',
+                                        '${context.foodName(item.nameUz)} × ${item.quantity}',
                                         style: text.bodyLarge,
                                       ),
                                     ),
@@ -299,11 +300,9 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                                 ),
                                 const SizedBox(height: 2),
                                 Text(
-                                  '${formatGrams(item.weightG)} · '
-                                  '${formatKcal(item.kcal)} · '
-                                  'O ${formatGrams(item.proteinG)} · '
-                                  'Y ${formatGrams(item.fatG)} · '
-                                  'U ${formatGrams(item.carbsG)}',
+                                  '${context.nutrition.grams(item.weightG)} · '
+                                  '${context.nutrition.kcal(item.kcal)} · '
+                                  '${context.nutrition.macrosLine(protein: item.proteinG, fat: item.fatG, carbs: item.carbsG)}',
                                   style: text.bodySmall,
                                 ),
                               ],
@@ -517,10 +516,12 @@ class _StatusBanner extends StatelessWidget {
     final l10n = context.l10n;
     final text = Theme.of(context).textTheme;
     final cancelled = status == OrderStatus.cancelled;
-    final title = cancelled ? l10n.orderCancelledTitle : l10n.orderRejectedTitle;
+    final title =
+        cancelled ? l10n.orderCancelledTitle : l10n.orderRejectedTitle;
     final color = cancelled ? context.nutri.muted : context.colors.error;
-    final background =
-        cancelled ? context.colors.surfaceContainerHighest : context.colors.errorContainer;
+    final background = cancelled
+        ? context.colors.surfaceContainerHighest
+        : context.colors.errorContainer;
     return Card(
       color: background,
       child: Padding(
@@ -591,9 +592,8 @@ class _OrderTimeline extends StatelessWidget {
               final step = _steps[index];
               final done = index <= currentIndex;
               final isCurrent = index == currentIndex;
-              final color = done
-                  ? context.colors.primary
-                  : context.colors.outline;
+              final color =
+                  done ? context.colors.primary : context.colors.outline;
               final background = done
                   ? context.colors.primaryContainer
                   : context.colors.surfaceContainerHighest;
@@ -693,7 +693,10 @@ class _OrderReviewCardState extends State<_OrderReviewCard> {
       _error = null;
     });
     try {
-      await AppScope.read(context).dependencies.marketplaceRepository.submitReview(
+      await AppScope.read(context)
+          .dependencies
+          .marketplaceRepository
+          .submitReview(
             orderId: widget.orderId,
             rating: _rating,
             portionAccurate: _portionAccurate,
@@ -841,7 +844,10 @@ class _SupportNoteSheetState extends State<_SupportNoteSheet> {
       _error = null;
     });
     try {
-      await AppScope.read(context).dependencies.marketplaceRepository.sendSupportNote(
+      await AppScope.read(context)
+          .dependencies
+          .marketplaceRepository
+          .sendSupportNote(
             orderId: widget.orderId,
             message: _controller.text,
           );

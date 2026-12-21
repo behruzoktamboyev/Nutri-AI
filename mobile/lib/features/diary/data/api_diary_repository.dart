@@ -204,6 +204,8 @@ class ApiDiaryRepository implements DiaryRepository {
     return FoodLogEntry(
       id: json['id'].toString(),
       nameUz: json['title_uz'] as String? ?? 'Taom',
+      nameRu: json['title_ru'] as String?,
+      nameEn: json['title_en'] as String?,
       mealSlot: MealSlot.fromWire(json['meal_slot'] as String?),
       weightG: (json['weight_g'] as num?)?.toDouble() ?? 100,
       kcal: (json['kcal'] as num?)?.toDouble() ?? 0,

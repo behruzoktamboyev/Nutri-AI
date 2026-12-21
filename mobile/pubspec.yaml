@@ -13,6 +13,8 @@ dependencies:
     sdk: flutter
   http: ^1.2.2
   shared_preferences: ^2.3.2
+  url_launcher: ^6.3.3
+  video_player: ^2.14.1
 
 dev_dependencies:
   flutter_test:
@@ -27,3 +29,5 @@ flutter:
     - assets/ai_legal_policy.md
     - assets/images/dishes/
     - assets/images/ingredients/
+    - assets/ingredients/
+    - assets/video/intro_launch.mp4

@@ -158,7 +158,7 @@ class _OrderCard extends StatelessWidget {
     final l10n = context.l10n;
     final text = Theme.of(context).textTheme;
     final summary = order.items
-        .map((item) => '${item.nameUz} × ${item.quantity}')
+        .map((item) => '${context.foodName(item.nameUz)} × ${item.quantity}')
         .join(', ');
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),

@@ -43,6 +43,8 @@ class KundalikTableInfo {
 class KundalikItem {
   const KundalikItem({
     required this.foodNameUz,
+    this.nameRu,
+    this.nameEn,
     required this.reasonTag,
     required this.reasonUz,
     required this.severity,
@@ -63,6 +65,8 @@ class KundalikItem {
     return KundalikItem(
       sourceRuleId: (json['source_rule_id'] as num?)?.toInt(),
       foodNameUz: json['food_name_uz'] as String? ?? '',
+      nameRu: json['name_ru'] as String?,
+      nameEn: json['name_en'] as String?,
       dishId: (json['dish_id'] as num?)?.toInt(),
       imageUrl: json['image_url'] as String?,
       portionG: (json['portion_g'] as num?)?.toDouble(),
@@ -81,6 +85,8 @@ class KundalikItem {
 
   final int? sourceRuleId;
   final String foodNameUz;
+  final String? nameRu;
+  final String? nameEn;
   final int? dishId;
   final double? portionG;
   final String portionUnit;

@@ -394,7 +394,12 @@ class _DishCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               MealThumbnail(
-                label: dish.nameUz,
+                label: context.foodName(
+                  dish.nameUz,
+                  slug: dish.slug,
+                  nameRu: dish.nameRu,
+                  nameEn: dish.nameEn,
+                ),
                 slug: dish.slug,
                 imageUrl: dish.imageUrl,
                 width: 68,
@@ -411,7 +416,12 @@ class _DishCard extends StatelessWidget {
                       children: [
                         Expanded(
                           child: Text(
-                            dish.nameUz,
+                            context.foodName(
+                              dish.nameUz,
+                              slug: dish.slug,
+                              nameRu: dish.nameRu,
+                              nameEn: dish.nameEn,
+                            ),
                             style: text.titleSmall,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
@@ -430,16 +440,16 @@ class _DishCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      '${formatGrams(dish.defaultPortionG)} · '
-                      '${l10n.kcalPerPortion(formatInt(dish.defaultPortionKcal))} · '
+                      '${context.nutrition.grams(dish.defaultPortionG)} · '
+                      '${context.nutrition.kcal(dish.defaultPortionKcal)} · '
                       '${formatUzs(dish.estimatedCostUzs)}',
                       style: text.bodySmall,
                     ),
                     const SizedBox(height: 6),
                     Text(
-                      'O ${formatDecimalTrimmed(dish.proteinGPer100g)}g · '
-                      'Y ${formatDecimalTrimmed(dish.fatGPer100g)}g · '
-                      'U ${formatDecimalTrimmed(dish.carbsGPer100g)}g '
+                      '${l10n.protein} ${formatDecimalTrimmed(dish.proteinGPer100g)}g · '
+                      '${l10n.fat} ${formatDecimalTrimmed(dish.fatGPer100g)}g · '
+                      '${l10n.carbs} ${formatDecimalTrimmed(dish.carbsGPer100g)}g '
                       '(${l10n.nutritionPer100g})',
                       style: text.bodySmall,
                     ),

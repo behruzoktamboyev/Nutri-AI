@@ -56,12 +56,18 @@ abstract class AppPreferencesStorage {
   String readLocaleCode();
   Future<void> writeLocaleCode(String code);
   List<Map<String, dynamic>> readChatHistory(int userId);
-  Future<void> writeChatHistory(int userId, List<Map<String, dynamic>> messages);
+  Future<void> writeChatHistory(
+      int userId, List<Map<String, dynamic>> messages);
   Future<void> clearChatHistory(int userId);
   List<Map<String, dynamic>> readChatThreads(int userId);
   Future<void> writeChatThreads(int userId, List<Map<String, dynamic>> threads);
   String? readActiveChatThreadId(int userId);
   Future<void> writeActiveChatThreadId(int userId, String? threadId);
+  bool readOnboardingCompleted(int userId);
+  Future<void> writeOnboardingCompleted(int userId, bool completed);
+  String? readCacheJson(String key);
+  Future<void> writeCacheJson(String key, String json);
+  Future<void> removeCacheJson(String key);
 }
 
 class SharedPrefsAppPreferencesStorage implements AppPreferencesStorage {
@@ -73,6 +79,8 @@ class SharedPrefsAppPreferencesStorage implements AppPreferencesStorage {
   static String _threadsKey(int userId) => 'nutri_ai_chat_threads_$userId';
   static String _activeThreadKey(int userId) =>
       'nutri_ai_active_chat_thread_$userId';
+  static String _onboardingCompletedKey(int userId) =>
+      'nutri_ai_onboarding_completed_$userId';
 
   final SharedPreferences _prefs;
 
@@ -113,8 +121,9 @@ class SharedPrefsAppPreferencesStorage implements AppPreferencesStorage {
     int userId,
     List<Map<String, dynamic>> messages,
   ) async {
-    final trimmed =
-        messages.length > 60 ? messages.sublist(messages.length - 60) : messages;
+    final trimmed = messages.length > 60
+        ? messages.sublist(messages.length - 60)
+        : messages;
     await _prefs.setString(_chatKey(userId), jsonEncode(trimmed));
   }
 
@@ -160,6 +169,32 @@ class SharedPrefsAppPreferencesStorage implements AppPreferencesStorage {
       await _prefs.setString(_activeThreadKey(userId), threadId);
     }
   }
+
+  @override
+  bool readOnboardingCompleted(int userId) =>
+      _prefs.getBool(_onboardingCompletedKey(userId)) ?? false;
+
+  @override
+  Future<void> writeOnboardingCompleted(int userId, bool completed) async {
+    if (completed) {
+      await _prefs.setBool(_onboardingCompletedKey(userId), true);
+    } else {
+      await _prefs.remove(_onboardingCompletedKey(userId));
+    }
+  }
+
+  @override
+  String? readCacheJson(String key) => _prefs.getString(key);
+
+  @override
+  Future<void> writeCacheJson(String key, String json) async {
+    await _prefs.setString(key, json);
+  }
+
+  @override
+  Future<void> removeCacheJson(String key) async {
+    await _prefs.remove(key);
+  }
 }
 
 class InMemoryAppPreferencesStorage implements AppPreferencesStorage {
@@ -168,6 +203,8 @@ class InMemoryAppPreferencesStorage implements AppPreferencesStorage {
   final Map<int, List<Map<String, dynamic>>> _chatHistory = {};
   final Map<int, List<Map<String, dynamic>>> _chatThreads = {};
   final Map<int, String?> _activeThreads = {};
+  final Set<int> _completedOnboardingUsers = {};
+  final Map<String, String> _cache = {};
 
   @override
   String readThemeMode() => _themeMode;
@@ -220,5 +257,31 @@ class InMemoryAppPreferencesStorage implements AppPreferencesStorage {
   @override
   Future<void> writeActiveChatThreadId(int userId, String? threadId) async {
     _activeThreads[userId] = threadId;
+  }
+
+  @override
+  bool readOnboardingCompleted(int userId) =>
+      _completedOnboardingUsers.contains(userId);
+
+  @override
+  Future<void> writeOnboardingCompleted(int userId, bool completed) async {
+    if (completed) {
+      _completedOnboardingUsers.add(userId);
+    } else {
+      _completedOnboardingUsers.remove(userId);
+    }
+  }
+
+  @override
+  String? readCacheJson(String key) => _cache[key];
+
+  @override
+  Future<void> writeCacheJson(String key, String json) async {
+    _cache[key] = json;
+  }
+
+  @override
+  Future<void> removeCacheJson(String key) async {
+    _cache.remove(key);
   }
 }

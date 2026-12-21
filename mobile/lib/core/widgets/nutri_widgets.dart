@@ -52,6 +52,8 @@ class MealThumbnail extends StatelessWidget {
     this.height = 64,
     this.radius = 14,
     this.icon = Icons.restaurant_rounded,
+    this.cacheWidth,
+    this.cacheHeight,
   });
 
   final String label;
@@ -61,6 +63,8 @@ class MealThumbnail extends StatelessWidget {
   final double height;
   final double radius;
   final IconData icon;
+  final int? cacheWidth;
+  final int? cacheHeight;
 
   @override
   Widget build(BuildContext context) {
@@ -95,7 +99,10 @@ class MealThumbnail extends StatelessWidget {
         bundledAsset,
         width: width,
         height: height,
+        cacheWidth: cacheWidth,
+        cacheHeight: cacheHeight,
         fit: BoxFit.cover,
+        filterQuality: FilterQuality.low,
         errorBuilder: (_, __, ___) => fallback,
       );
     } else if (url != null && url.isNotEmpty) {
@@ -103,7 +110,10 @@ class MealThumbnail extends StatelessWidget {
         url,
         width: width,
         height: height,
+        cacheWidth: cacheWidth,
+        cacheHeight: cacheHeight,
         fit: BoxFit.cover,
+        filterQuality: FilterQuality.low,
         errorBuilder: (_, __, ___) => fallback,
         loadingBuilder: (context, child, progress) {
           if (progress == null) return child;
@@ -165,6 +175,7 @@ class MetricTile extends StatelessWidget {
     required this.label,
     required this.value,
     this.unit,
+    this.subtitle,
     this.icon,
     this.trailing,
     this.onTap,
@@ -173,6 +184,7 @@ class MetricTile extends StatelessWidget {
   final String label;
   final String value;
   final String? unit;
+  final String? subtitle;
   final IconData? icon;
   final Widget? trailing;
   final VoidCallback? onTap;
@@ -226,6 +238,19 @@ class MetricTile extends StatelessWidget {
               ],
             ],
           ),
+          if (subtitle != null) ...[
+            const SizedBox(height: 4),
+            Text(
+              subtitle!,
+              style: text.bodySmall?.copyWith(
+                fontSize: 11,
+                height: 1.15,
+                color: context.nutri.muted,
+              ),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ],
         ],
       ),
     );

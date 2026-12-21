@@ -12,6 +12,7 @@ class ApiException implements Exception {
     this.statusCode,
     this.details,
     this.isNetwork = false,
+    this.responseBody,
   });
 
   final String code;
@@ -19,12 +20,16 @@ class ApiException implements Exception {
   final int? statusCode;
   final Object? details;
   final bool isNetwork;
+  final String? responseBody;
 
   bool get isUnauthorized => statusCode == 401 || code == 'UNAUTHORIZED';
   bool get isInviteRequired => code == 'INVITE_REQUIRED';
   bool get isPremiumRequired => code == 'PREMIUM_REQUIRED';
   bool get isForbiddenRole => code == 'FORBIDDEN_ROLE' || statusCode == 403;
   bool get isNotFound => statusCode == 404 || code == 'NOT_FOUND';
+  bool get isTimeout => code == 'NETWORK_TIMEOUT';
+  bool get isRateLimited => statusCode == 429;
+  bool get isServerError => (statusCode ?? 0) >= 500;
 
   String displayMessage(AppLocalizations l10n) {
     if (isNetwork) return l10n.networkError;
@@ -54,7 +59,9 @@ class ApiClient {
   final String appClientKey;
   final http.Client _http;
 
-  static const Duration _timeout = Duration(seconds: 45);
+  static const Duration _getTimeout = Duration(seconds: 15);
+  static const Duration _writeTimeout = Duration(seconds: 45);
+  final Map<String, Future<dynamic>> _inFlightGets = {};
 
   Uri _buildUri(String path, [Map<String, dynamic>? query]) {
     final normalizedPath = path.startsWith('/') ? path : '/$path';
@@ -80,12 +87,25 @@ class ApiClient {
     Map<String, dynamic>? query,
     bool authenticated = true,
   }) {
-    return _send(
+    final key =
+        'GET:${authenticated ? 1 : 0}:${_buildUri(path, query).toString()}';
+    final existing = _inFlightGets[key];
+    if (existing != null) return existing;
+    final future = _send(
       'GET',
       path,
       query: query,
       authenticated: authenticated,
+      timeout: _getTimeout,
     );
+    _inFlightGets[key] = future;
+    unawaited(
+      future.then<void>(
+        (_) => _inFlightGets.remove(key),
+        onError: (Object _, StackTrace __) => _inFlightGets.remove(key),
+      ),
+    );
+    return future;
   }
 
   Future<dynamic> post(
@@ -169,7 +189,7 @@ class ApiClient {
 
     http.Response response;
     try {
-      final streamed = await _http.send(request).timeout(_timeout);
+      final streamed = await _http.send(request).timeout(_writeTimeout);
       response = await http.Response.fromStream(streamed);
     } on TimeoutException catch (error) {
       throw ApiException(
@@ -208,8 +228,10 @@ class ApiClient {
     Map<String, dynamic>? query,
     Object? body,
     bool authenticated = true,
+    Duration? timeout,
   }) async {
     final uri = _buildUri(path, query);
+    final effectiveTimeout = timeout ?? _writeTimeout;
     final headers = <String, String>{
       'Accept': 'application/json',
       'Content-Type': 'application/json; charset=utf-8',
@@ -228,23 +250,24 @@ class ApiClient {
       final encodedBody = body == null ? null : jsonEncode(body);
       switch (method) {
         case 'GET':
-          response = await _http.get(uri, headers: headers).timeout(_timeout);
+          response =
+              await _http.get(uri, headers: headers).timeout(effectiveTimeout);
         case 'POST':
           response = await _http
               .post(uri, headers: headers, body: encodedBody)
-              .timeout(_timeout);
+              .timeout(effectiveTimeout);
         case 'PUT':
           response = await _http
               .put(uri, headers: headers, body: encodedBody)
-              .timeout(_timeout);
+              .timeout(effectiveTimeout);
         case 'PATCH':
           response = await _http
               .patch(uri, headers: headers, body: encodedBody)
-              .timeout(_timeout);
+              .timeout(effectiveTimeout);
         case 'DELETE':
           response = await _http
               .delete(uri, headers: headers, body: encodedBody)
-              .timeout(_timeout);
+              .timeout(effectiveTimeout);
         default:
           throw ArgumentError('Unsupported method $method');
       }
@@ -292,6 +315,8 @@ class ApiClient {
   }
 
   ApiException _mapError(int status, dynamic decoded, String rawBody) {
+    final truncatedBody =
+        rawBody.length > 240 ? rawBody.substring(0, 240) : rawBody;
     if (decoded is Map<String, dynamic>) {
       final errorCode = decoded['error_code'];
       if (errorCode is String) {
@@ -300,27 +325,25 @@ class ApiClient {
           message: (decoded['message'] ?? '').toString(),
           statusCode: status,
           details: decoded['details'],
+          responseBody: truncatedBody,
         );
       }
 
       final detail = decoded['detail'];
       if (detail is List) {
-        final messages = detail
-            .whereType<Map>()
-            .map((item) {
-              final loc = item['loc'];
-              final msg = item['msg'];
-              final field = loc is List && loc.isNotEmpty
-                  ? loc.last.toString()
-                  : '';
-              return field.isEmpty ? '$msg' : '$field: $msg';
-            })
-            .join('; ');
+        final messages = detail.whereType<Map>().map((item) {
+          final loc = item['loc'];
+          final msg = item['msg'];
+          final field =
+              loc is List && loc.isNotEmpty ? loc.last.toString() : '';
+          return field.isEmpty ? '$msg' : '$field: $msg';
+        }).join('; ');
         return ApiException(
           code: 'VALIDATION_ERROR',
           message: messages,
           statusCode: status,
           details: detail,
+          responseBody: truncatedBody,
         );
       }
       if (detail is String) {
@@ -329,6 +352,7 @@ class ApiClient {
           message: detail,
           statusCode: status,
           details: decoded,
+          responseBody: truncatedBody,
         );
       }
     }
@@ -347,6 +371,7 @@ class ApiClient {
       code: code,
       message: fallbackMessage,
       statusCode: status,
+      responseBody: truncatedBody,
     );
   }
 }

@@ -3,6 +3,8 @@ class DishSummary {
     required this.id,
     required this.slug,
     required this.nameUz,
+    this.nameRu,
+    this.nameEn,
     required this.synonyms,
     required this.category,
     required this.mealSlots,
@@ -27,6 +29,8 @@ class DishSummary {
       id: (json['id'] as num).toInt(),
       slug: json['slug'] as String,
       nameUz: json['name_uz'] as String,
+      nameRu: json['name_ru'] as String? ?? json['title_ru'] as String?,
+      nameEn: json['name_en'] as String? ?? json['title_en'] as String?,
       synonyms: (json['synonyms'] as List? ?? [])
           .map((e) => e.toString())
           .toList(),
@@ -54,6 +58,8 @@ class DishSummary {
   final int id;
   final String slug;
   final String nameUz;
+  final String? nameRu;
+  final String? nameEn;
   final List<String> synonyms;
   final String category;
   final List<String> mealSlots;
@@ -197,6 +203,8 @@ class DishDetail {
     required this.id,
     required this.slug,
     required this.nameUz,
+    this.nameRu,
+    this.nameEn,
     required this.synonyms,
     required this.category,
     required this.mealSlots,
@@ -226,6 +234,8 @@ class DishDetail {
       id: (json['id'] as num).toInt(),
       slug: json['slug'] as String,
       nameUz: json['name_uz'] as String,
+      nameRu: json['name_ru'] as String? ?? json['title_ru'] as String?,
+      nameEn: json['name_en'] as String? ?? json['title_en'] as String?,
       synonyms: (json['synonyms'] as List? ?? [])
           .map((e) => e.toString())
           .toList(),
@@ -266,6 +276,8 @@ class DishDetail {
   final int id;
   final String slug;
   final String nameUz;
+  final String? nameRu;
+  final String? nameEn;
   final List<String> synonyms;
   final String category;
   final List<String> mealSlots;
@@ -294,6 +306,8 @@ class DishDetail {
       id: id,
       slug: slug,
       nameUz: nameUz,
+      nameRu: nameRu,
+      nameEn: nameEn,
       synonyms: synonyms,
       category: category,
       mealSlots: mealSlots,
@@ -319,6 +333,9 @@ class IngredientSummary {
   const IngredientSummary({
     required this.id,
     required this.nameUz,
+    this.nameRu,
+    this.nameEn,
+    this.imageUrl,
     required this.kcalPer100g,
     required this.proteinPer100g,
     required this.fatPer100g,
@@ -334,6 +351,9 @@ class IngredientSummary {
     return IngredientSummary(
       id: (json['id'] as num).toInt(),
       nameUz: json['name_uz'] as String,
+      nameRu: json['name_ru'] as String?,
+      nameEn: json['name_en'] as String?,
+      imageUrl: json['image_url'] as String?,
       kcalPer100g: (json['kcal_per_100g'] as num).toDouble(),
       proteinPer100g: (json['protein_per_100g'] as num).toDouble(),
       fatPer100g: (json['fat_per_100g'] as num).toDouble(),
@@ -349,6 +369,9 @@ class IngredientSummary {
 
   final int id;
   final String nameUz;
+  final String? nameRu;
+  final String? nameEn;
+  final String? imageUrl;
   final double kcalPer100g;
   final double proteinPer100g;
   final double fatPer100g;

@@ -147,6 +147,12 @@ class AppLocalizationsRu extends AppLocalizations {
   String get fullNameLabel => 'Полное имя';
 
   @override
+  String get firstNameLabel => 'Имя';
+
+  @override
+  String get lastNameLabel => 'Фамилия';
+
+  @override
   String get emailLabel => 'Email';
 
   @override
@@ -157,6 +163,54 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get consentLabel => 'Я согласен с Условиями использования';
+
+  @override
+  String get termsConsentPrefix => 'Я согласен с ';
+
+  @override
+  String get termsLinkLabel => 'Условиями использования';
+
+  @override
+  String get termsConsentSuffix => '';
+
+  @override
+  String get termsPrivacyTitle => 'Условия использования и конфиденциальность';
+
+  @override
+  String get termsPrivacyIntro =>
+      'Пожалуйста, ознакомьтесь с условиями использования и правилами конфиденциальности перед использованием Nutri AI.';
+
+  @override
+  String get termsPrivacyUseTitle => 'Условия использования';
+
+  @override
+  String get termsPrivacyUseBody =>
+      'Nutri AI предоставляется для поддержки здорового питания и ежедневного учёта калорий. Ответственность за точность введённых данных несёт пользователь.\n\nРекомендации в приложении носят общий информационный характер. При наличии заболеваний, беременности или хронических состояний проконсультируйтесь с врачом или диетологом перед изменением рациона.';
+
+  @override
+  String get termsPrivacyPrivacyTitle => 'Политика конфиденциальности';
+
+  @override
+  String get termsPrivacyPrivacyBody =>
+      'Мы обрабатываем данные вашего профиля, записи о питании и настройки приложения для предоставления сервиса, персонализации расчётов и устранения технических проблем.\n\nВаши данные не продаются третьим лицам. Необходимая для работы сервиса информация передаётся по защищённому соединению и управляется через настройки приложения.';
+
+  @override
+  String get termsPrivacyHealthTitle => 'Данные о здоровье';
+
+  @override
+  String get termsPrivacyHealthBody =>
+      'Информация о заболеваниях, аллергиях и лекарствах используется для подбора подходящего лечебного стола. Поддержание этих данных в актуальном состоянии является ответственностью пользователя.\n\nРекомендации AI не заменяют медицинскую диагностику или план лечения.';
+
+  @override
+  String get termsPrivacyAiTitle => 'Рекомендации AI';
+
+  @override
+  String get termsPrivacyAiBody =>
+      'Ответы AI-помощника предназначены для общей информации и не являются индивидуальной медицинской консультацией. При вопросах об аллергиях или здоровье обратитесь к специалисту.';
+
+  @override
+  String get termsPrivacyFooter =>
+      'Последнее обновление: декабрь 2026. Страница будет обновлена после утверждения окончательного юридического текста.';
 
   @override
   String get alreadyHave => 'Уже есть аккаунт?';
@@ -323,6 +377,12 @@ class AppLocalizationsRu extends AppLocalizations {
   String get tdeeLabel => 'TDEE';
 
   @override
+  String get bmrSubtitle => 'Калории в состоянии покоя';
+
+  @override
+  String get tdeeSubtitle => 'Общий расход калорий за день';
+
+  @override
   String get dailyKcal => 'Калории в день';
 
   @override
@@ -331,6 +391,17 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get resultNote =>
       'Ориентировочный расчёт; можно изменить в любое время.';
+
+  @override
+  String get safetyConsentLabel => 'Я согласен с условиями безопасности';
+
+  @override
+  String get safetyDisclaimer =>
+      'Выводы AI и рекомендации по питанию носят общий информационный характер и не заменяют медицинскую диагностику или консультацию врача.';
+
+  @override
+  String get safetyConsentRequired =>
+      'Примите условия безопасности, чтобы продолжить';
 
   @override
   String get editManually => 'Изменить вручную';
@@ -759,7 +830,7 @@ class AppLocalizationsRu extends AppLocalizations {
   String get candidateSelect => 'Выбрать блюдо';
 
   @override
-  String get planTitle => 'План';
+  String get planTitle => 'План питания';
 
   @override
   String get weekPlan => '7 дней';
@@ -796,7 +867,7 @@ class AppLocalizationsRu extends AppLocalizations {
   String get orderButton => 'Заказать';
 
   @override
-  String get shoppingList => 'Список покупок';
+  String get shoppingList => 'Ингредиенты';
 
   @override
   String get planGeneratorTitle => 'Тип плана';
@@ -812,7 +883,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get planLocked =>
-      '7-дневный план, безлимитные замены и список покупок доступны с Premium.';
+      '7-дневный план, безлимитные замены и ингредиенты доступны с Premium.';
 
   @override
   String dayTotal(String actual, String target) {
@@ -823,17 +894,7 @@ class AppLocalizationsRu extends AppLocalizations {
   String get withinTolerance => 'В пределах ±5%';
 
   @override
-  String get groceriesTitle => 'Список покупок';
-
-  @override
-  String groceriesProgress(int checked, int total) {
-    return 'Куплено $checked/$total';
-  }
-
-  @override
-  String familyMultiplier(int n) {
-    return 'Семья ×$n';
-  }
+  String get groceriesTitle => 'Ингредиенты';
 
   @override
   String get planUpdated => 'План обновлён';
@@ -1007,7 +1068,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get premiumBenefits =>
-      'AI-план на 7 дней, безлимитные замены, умный список покупок и семейный режим.';
+      'AI-план на 7 дней, безлимитные замены, умный подбор ингредиентов и семейный режим.';
 
   @override
   String get premiumBillingNote =>
@@ -1108,7 +1169,7 @@ class AppLocalizationsRu extends AppLocalizations {
   String get loginWithPassword => 'Войти по паролю';
 
   @override
-  String get phoneExample => '+998 90 123 45 67';
+  String get phoneExample => '+998 90-123-45-67';
 
   @override
   String get consentRequired => 'Примите Условия использования';
@@ -1186,7 +1247,7 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
-  String get invalidAge => 'Возраст должен быть от 14 до 100';
+  String get invalidAge => 'Возраст должен быть 14 лет или старше';
 
   @override
   String get invalidHeight => 'Рост должен быть от 100 до 250 см';
@@ -1196,7 +1257,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get householdHint =>
-      'Рецепты и список покупок масштабируются под размер семьи.';
+      'Рецепты и ингредиенты масштабируются под размер семьи.';
 
   @override
   String get calculatedTargets => 'Рассчитано автоматически';
@@ -1358,7 +1419,24 @@ class AppLocalizationsRu extends AppLocalizations {
   String get orderExternal => 'Перейти к заказам';
 
   @override
-  String get groceryEmpty => 'Список покупок пуст';
+  String get groceryEmpty => 'Ингредиентов нет';
+
+  @override
+  String get mixThem => 'Смешать';
+
+  @override
+  String get mixThemTitle => 'Идеи блюд от AI';
+
+  @override
+  String get mixThemLoading => 'Подбираем идеи блюд...';
+
+  @override
+  String mixThemPrompt(String ingredients) {
+    return 'Предложи 3 идеи полезных блюд из этих ингредиентов: $ingredients. Обязательно учитывай мои заболевания, аллергии и нелюбимые продукты.';
+  }
+
+  @override
+  String get mixThemConditionsLabel => 'Заболевания';
 
   @override
   String get groceryRemaining => 'Осталось';
@@ -1483,7 +1561,8 @@ class AppLocalizationsRu extends AppLocalizations {
   String get rateOrder => 'Оценить заказ';
 
   @override
-  String get portionAccuracy => 'Точность порции и БЖУ соответствует описанию';
+  String get portionAccuracy =>
+      'Точность порции и белков, жиров и углеводов соответствует описанию';
 
   @override
   String get reviewComment => 'Отзыв (необязательно)';
@@ -2248,7 +2327,7 @@ class AppLocalizationsRu extends AppLocalizations {
   String get recipeIngredients => 'Ингредиенты';
 
   @override
-  String get recipePreview => 'Сводка БЖУ';
+  String get recipePreview => 'Пищевая ценность';
 
   @override
   String get noIngredientsYet => 'Ингредиенты ещё не добавлены';
@@ -2562,12 +2641,6 @@ class AppLocalizationsRu extends AppLocalizations {
   String get healthConditionsHint => 'Можно выбрать несколько или пропустить.';
 
   @override
-  String get medicationsLabel => 'Лекарства';
-
-  @override
-  String get medicationsHint => 'Необязательно: название и дозировка';
-
-  @override
   String get healthNotesLabel => 'Дополнительно';
 
   @override
@@ -2705,6 +2778,9 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get healthConditionOther => 'Другое состояние';
+
+  @override
+  String get healthConditionOtherHint => 'Опишите состояние';
 
   @override
   String get dietTable1Title => 'Язвенная болезнь и гиперацидный гастрит';
@@ -3091,6 +3167,95 @@ class AppLocalizationsRu extends AppLocalizations {
   String get aiMemorySubtitle => 'Факты и предпочтения, которые помнит AI';
 
   @override
+  String get aiMemoryIntro =>
+      'AI-помощник сохраняет на этом устройстве предпочтения, аллергии, привычки и факты о здоровье, упомянутые в чате, и учитывает их в следующих ответах.';
+
+  @override
+  String get aiMemoryProfileSummaryTitle => 'Данные профиля';
+
+  @override
+  String aiMemorySavedTitle(int count) {
+    return 'Сохранённые заметки ($count)';
+  }
+
+  @override
+  String get aiMemoryEmptyTitle => 'Личных заметок пока нет';
+
+  @override
+  String get aiMemoryEmptyMessage =>
+      'Добавьте привычки, предпочтения или напоминания. Важные детали из чата сохраняются автоматически.';
+
+  @override
+  String get aiMemoryAdd => 'Добавить заметку';
+
+  @override
+  String get aiMemoryEditTitle => 'Редактировать память';
+
+  @override
+  String get aiMemoryDeleteTitle => 'Удалить память';
+
+  @override
+  String get aiMemoryHint => 'Например: после 20:00 не ем сладкое и хлеб';
+
+  @override
+  String get aiMemoryCategory => 'Категория';
+
+  @override
+  String get aiMemorySavedToast => 'Заметка сохранена';
+
+  @override
+  String get aiMemoryUpdatedToast => 'Заметка обновлена';
+
+  @override
+  String get aiMemoryDeletedToast => 'Заметка удалена';
+
+  @override
+  String aiMemoryUpdatedOn(String date) {
+    return 'Обновлено: $date';
+  }
+
+  @override
+  String get aiMemoryCategoryDislike => 'Не нравится';
+
+  @override
+  String get aiMemoryCategoryLike => 'Нравится';
+
+  @override
+  String get aiMemoryCategoryAllergy => 'Аллергия';
+
+  @override
+  String get aiMemoryCategoryDietHabit => 'Пищевая привычка';
+
+  @override
+  String get aiMemoryCategoryHealthFact => 'Факт о здоровье';
+
+  @override
+  String get aiMemoryCategoryGeneral => 'Общее';
+
+  @override
+  String get chatErrorOffline =>
+      'Нет подключения к интернету. Проверьте соединение и попробуйте снова.';
+
+  @override
+  String get chatErrorTimeout =>
+      'Запрос занял слишком много времени. Попробуйте снова при медленном соединении.';
+
+  @override
+  String get chatErrorRateLimit =>
+      'Слишком много запросов. Попробуйте снова чуть позже.';
+
+  @override
+  String get chatErrorServer => 'Ошибка сервера. Попробуйте снова позже.';
+
+  @override
+  String get chatErrorEmptyResponse =>
+      'AI вернул пустой или заблокированный ответ. Попробуйте снова.';
+
+  @override
+  String get chatErrorParse =>
+      'Не удалось прочитать ответ AI. Попробуйте снова.';
+
+  @override
   String get themeLabel => 'Тема';
 
   @override
@@ -3177,4 +3342,169 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get chatSafetyPrecaution =>
       'Предосторожность: учитывайте индивидуальную переносимость и аллергии; при заболеваниях проконсультируйтесь с врачом.';
+
+  @override
+  String get unitKcal => 'ккал';
+
+  @override
+  String get unitGram => 'г';
+
+  @override
+  String get unitMilliliter => 'мл';
+
+  @override
+  String get unitKilogram => 'кг';
+
+  @override
+  String get unitLiter => 'л';
+
+  @override
+  String get ingredientCatMeatFish => 'Мясо и рыба';
+
+  @override
+  String get ingredientCatEggsDairy => 'Яйца и молочные продукты';
+
+  @override
+  String get ingredientCatGrains => 'Крупы и крахмал';
+
+  @override
+  String get ingredientCatLegumes => 'Бобовые';
+
+  @override
+  String get ingredientCatVegetables => 'Овощи';
+
+  @override
+  String get ingredientCatGreens => 'Зелень и специи';
+
+  @override
+  String get ingredientCatFruits => 'Фрукты';
+
+  @override
+  String get ingredientCatOilsFats => 'Масла и жиры';
+
+  @override
+  String get ingredientCatNuts => 'Орехи';
+
+  @override
+  String get ingredientCatBeverages => 'Напитки';
+
+  @override
+  String get ingredientCatSpicesSweets => 'Сладости и специи';
+
+  @override
+  String get ingredientCatOther => 'Другое';
+
+  @override
+  String get ingredientsSearchHint => 'Поиск ингредиента (uz, ru, en)';
+
+  @override
+  String get ingredientsSearchEmptyTitle => 'Ингредиент не найден';
+
+  @override
+  String get ingredientsSearchEmptyBody =>
+      'Попробуйте другое название или очистите поиск.';
+
+  @override
+  String get ingredientsResetSearch => 'Очистить поиск';
+
+  @override
+  String get ingredientsClearSelection => 'Очистить';
+
+  @override
+  String ingredientsSelectedCount(String count) {
+    return 'Выбрано: $count';
+  }
+
+  @override
+  String get ingredientsUnmatchedTitle => 'Нет в каталоге';
+
+  @override
+  String get ingredientsUnmatchedHint =>
+      'Этих названий нет в каталоге, выберите их вручную.';
+
+  @override
+  String ingredientsMixCta(String count) {
+    return 'Смешать ($count)';
+  }
+
+  @override
+  String get ingredientsMixEmptySelection =>
+      'Сначала выберите хотя бы один ингредиент.';
+
+  @override
+  String get aiActionConfirm => 'Добавить в дневник';
+
+  @override
+  String get aiActionEdit => 'Редактировать';
+
+  @override
+  String get aiActionDismiss => 'Отклонить';
+
+  @override
+  String get aiActionLogged => 'Добавлено в дневник';
+
+  @override
+  String get aiActionUndo => 'Отменить';
+
+  @override
+  String get aiActionWaterLogged => 'Записано';
+
+  @override
+  String get aiActionEditTitle => 'Редактировать запись';
+
+  @override
+  String get aiActionMealSlot => 'Приём пищи';
+
+  @override
+  String get aiActionAmountGrams => 'Количество (г)';
+
+  @override
+  String get aiActionAmountMl => 'Вода (мл)';
+
+  @override
+  String get aiActionSave => 'Сохранить';
+
+  @override
+  String get aiActionReady => 'Подтвердить добавление в дневник?';
+
+  @override
+  String get aiActionLogFailed =>
+      'Не удалось добавить в дневник. Попробуйте снова.';
+
+  @override
+  String get aiActionUndone => 'Запись удалена';
+
+  @override
+  String get aiActionDismissed => 'Отклонено';
+
+  @override
+  String get aiActionLogging => 'Сохранение...';
+
+  @override
+  String get aiActionWaterTitle => 'Записать воду';
+
+  @override
+  String get aiActionMealTitle => 'Добавить блюдо в дневник';
+
+  @override
+  String get aiActionNoItems => 'Недостаточно данных для записи.';
+
+  @override
+  String get aiIngredientBridgeTitle => 'Ингредиенты';
+
+  @override
+  String aiIngredientBridgeUnmatched(String terms) {
+    return 'Нет в каталоге: $terms';
+  }
+
+  @override
+  String aiIngredientBridgeOpen(String count) {
+    return 'Открыть в ингредиентах ($count)';
+  }
+
+  @override
+  String get aiIngredientBridgeNoMatch => 'Подходящие ингредиенты не найдены.';
+
+  @override
+  String get ingredientsPlanPreselected => 'Ингредиенты из плана выбраны';
 }

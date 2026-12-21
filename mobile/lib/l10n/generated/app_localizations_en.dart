@@ -147,6 +147,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get fullNameLabel => 'Full name';
 
   @override
+  String get firstNameLabel => 'First name';
+
+  @override
+  String get lastNameLabel => 'Last name';
+
+  @override
   String get emailLabel => 'Email';
 
   @override
@@ -157,6 +163,54 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get consentLabel => 'I agree to the Terms of Use';
+
+  @override
+  String get termsConsentPrefix => 'I agree to the ';
+
+  @override
+  String get termsLinkLabel => 'Terms of Use';
+
+  @override
+  String get termsConsentSuffix => '';
+
+  @override
+  String get termsPrivacyTitle => 'Terms of Use & Privacy';
+
+  @override
+  String get termsPrivacyIntro =>
+      'Please review these terms and privacy practices before using Nutri AI.';
+
+  @override
+  String get termsPrivacyUseTitle => 'Terms of Use';
+
+  @override
+  String get termsPrivacyUseBody =>
+      'Nutri AI is provided to support healthy eating and daily calorie tracking. You are responsible for the accuracy of the information you enter.\n\nRecommendations in the app are general information. If you have a medical condition, are pregnant, or have a chronic illness, consult a doctor or dietitian before changing your diet.';
+
+  @override
+  String get termsPrivacyPrivacyTitle => 'Privacy Policy';
+
+  @override
+  String get termsPrivacyPrivacyBody =>
+      'We process your profile details, food logs, and app settings to provide the service, personalize calculations, and troubleshoot technical issues.\n\nYour information is not sold to third parties. Data needed for the service is transmitted over a secure connection and can be managed through the app\'s settings.';
+
+  @override
+  String get termsPrivacyHealthTitle => 'Health information';
+
+  @override
+  String get termsPrivacyHealthBody =>
+      'Information about health conditions, allergies, and medications is used to select an appropriate diet table for you. Keeping this information accurate and current is your responsibility.\n\nAI recommendations do not replace a medical diagnosis or treatment plan.';
+
+  @override
+  String get termsPrivacyAiTitle => 'AI recommendations';
+
+  @override
+  String get termsPrivacyAiBody =>
+      'Responses from the AI assistant are for general information and are not individual medical advice. If you have concerns about allergies or your health, contact a qualified professional.';
+
+  @override
+  String get termsPrivacyFooter =>
+      'Last updated: December 2026. This page will be updated when the final legal text is approved.';
 
   @override
   String get alreadyHave => 'Already have an account?';
@@ -323,6 +377,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tdeeLabel => 'TDEE';
 
   @override
+  String get bmrSubtitle => 'Calories burned at rest';
+
+  @override
+  String get tdeeSubtitle => 'Total calories burned per day';
+
+  @override
   String get dailyKcal => 'Daily calories';
 
   @override
@@ -330,6 +390,17 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get resultNote => 'Estimated calculation; you can adjust anytime.';
+
+  @override
+  String get safetyConsentLabel => 'I agree to the safety terms';
+
+  @override
+  String get safetyDisclaimer =>
+      'AI conclusions and diet recommendations are general information and do not replace medical diagnosis or a doctor\'s advice.';
+
+  @override
+  String get safetyConsentRequired =>
+      'Please accept the safety terms to continue';
 
   @override
   String get editManually => 'Edit manually';
@@ -362,7 +433,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get fat => 'Fat';
 
   @override
-  String get carbs => 'Carbs';
+  String get carbs => 'Carbohydrates';
 
   @override
   String get addMeal => 'Add meal';
@@ -586,7 +657,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get entryFat => 'Fat (g)';
 
   @override
-  String get entryCarbs => 'Carbs (g)';
+  String get entryCarbs => 'Carbohydrates (g)';
 
   @override
   String get portionWeight => 'Portion (g)';
@@ -757,7 +828,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get candidateSelect => 'Select dish';
 
   @override
-  String get planTitle => 'Plan';
+  String get planTitle => 'Meal plan';
 
   @override
   String get weekPlan => '7 days';
@@ -794,7 +865,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get orderButton => 'Order now';
 
   @override
-  String get shoppingList => 'Shopping list';
+  String get shoppingList => 'Ingredients';
 
   @override
   String get planGeneratorTitle => 'Plan type';
@@ -810,7 +881,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get planLocked =>
-      '7-day plans, unlimited swaps, and grocery lists are included with Premium.';
+      '7-day plans, unlimited swaps, and ingredients are included with Premium.';
 
   @override
   String dayTotal(String actual, String target) {
@@ -821,17 +892,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get withinTolerance => 'Within ±5%';
 
   @override
-  String get groceriesTitle => 'Grocery list';
-
-  @override
-  String groceriesProgress(int checked, int total) {
-    return '$checked/$total checked';
-  }
-
-  @override
-  String familyMultiplier(int n) {
-    return 'Family mode ×$n';
-  }
+  String get groceriesTitle => 'Ingredients';
 
   @override
   String get planUpdated => 'Plan updated';
@@ -1005,7 +1066,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get premiumBenefits =>
-      '7-day AI meal plans, unlimited swaps, smart grocery list, and family scaling.';
+      '7-day AI meal plans, unlimited swaps, smart ingredient lists, and family scaling.';
 
   @override
   String get premiumBillingNote => 'Renews monthly. Cancel anytime.';
@@ -1032,7 +1093,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get manualFat => 'Fat (g)';
 
   @override
-  String get manualCarbs => 'Carbs (g)';
+  String get manualCarbs => 'Carbohydrates (g)';
 
   @override
   String get manualWater => 'Water (ml)';
@@ -1104,7 +1165,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get loginWithPassword => 'Sign in with password';
 
   @override
-  String get phoneExample => '+998 90 123 45 67';
+  String get phoneExample => '+998 90-123-45-67';
 
   @override
   String get consentRequired => 'Please accept the Terms of Use';
@@ -1182,7 +1243,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get invalidAge => 'Age must be between 14 and 100';
+  String get invalidAge => 'Age must be 14 or older';
 
   @override
   String get invalidHeight => 'Height must be between 100 and 250 cm';
@@ -1191,7 +1252,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get invalidWeight => 'Weight must be between 30 and 300 kg';
 
   @override
-  String get householdHint => 'Recipes and grocery lists scale to this size.';
+  String get householdHint => 'Recipes and ingredients scale to this size.';
 
   @override
   String get calculatedTargets => 'Auto-calculated';
@@ -1353,7 +1414,24 @@ class AppLocalizationsEn extends AppLocalizations {
   String get orderExternal => 'Go to orders';
 
   @override
-  String get groceryEmpty => 'Grocery list is empty';
+  String get groceryEmpty => 'No ingredients';
+
+  @override
+  String get mixThem => 'Mix them';
+
+  @override
+  String get mixThemTitle => 'AI meal ideas';
+
+  @override
+  String get mixThemLoading => 'Preparing meal ideas...';
+
+  @override
+  String mixThemPrompt(String ingredients) {
+    return 'Suggest 3 healthy meal ideas that can be made with these ingredients: $ingredients. Strictly consider my health conditions, allergies, and disliked foods.';
+  }
+
+  @override
+  String get mixThemConditionsLabel => 'Health conditions';
 
   @override
   String get groceryRemaining => 'Remaining';
@@ -2023,7 +2101,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get fatPer100 => 'Fat per 100 g';
 
   @override
-  String get carbsPer100 => 'Carbs per 100 g';
+  String get carbsPer100 => 'Carbohydrates per 100 g';
 
   @override
   String get portionUnitLabel => 'Portion unit';
@@ -2557,12 +2635,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get healthConditionsHint => 'Select all that apply, or pick none.';
 
   @override
-  String get medicationsLabel => 'Medications';
-
-  @override
-  String get medicationsHint => 'Optional: name and dosage';
-
-  @override
   String get healthNotesLabel => 'Additional notes';
 
   @override
@@ -2699,6 +2771,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get healthConditionOther => 'Other condition';
+
+  @override
+  String get healthConditionOtherHint => 'Describe the condition';
 
   @override
   String get dietTable1Title => 'Peptic Ulcer & Acid Gastritis';
@@ -3085,6 +3160,97 @@ class AppLocalizationsEn extends AppLocalizations {
   String get aiMemorySubtitle => 'Facts and preferences the AI remembers';
 
   @override
+  String get aiMemoryIntro =>
+      'The AI assistant stores preferences, allergies, habits, and health facts you mention during chat on this device and considers them in future answers.';
+
+  @override
+  String get aiMemoryProfileSummaryTitle => 'Profile data';
+
+  @override
+  String aiMemorySavedTitle(int count) {
+    return 'Saved notes ($count)';
+  }
+
+  @override
+  String get aiMemoryEmptyTitle => 'No personal notes yet';
+
+  @override
+  String get aiMemoryEmptyMessage =>
+      'Add habits, preferences, or reminders. Important details mentioned in chat are saved automatically.';
+
+  @override
+  String get aiMemoryAdd => 'Add note';
+
+  @override
+  String get aiMemoryEditTitle => 'Edit memory';
+
+  @override
+  String get aiMemoryDeleteTitle => 'Delete memory';
+
+  @override
+  String get aiMemoryHint =>
+      'Example: I do not eat sweets or bread after 20:00';
+
+  @override
+  String get aiMemoryCategory => 'Category';
+
+  @override
+  String get aiMemorySavedToast => 'Memory saved';
+
+  @override
+  String get aiMemoryUpdatedToast => 'Memory updated';
+
+  @override
+  String get aiMemoryDeletedToast => 'Memory deleted';
+
+  @override
+  String aiMemoryUpdatedOn(String date) {
+    return 'Updated: $date';
+  }
+
+  @override
+  String get aiMemoryCategoryDislike => 'Dislike';
+
+  @override
+  String get aiMemoryCategoryLike => 'Like';
+
+  @override
+  String get aiMemoryCategoryAllergy => 'Allergy';
+
+  @override
+  String get aiMemoryCategoryDietHabit => 'Diet habit';
+
+  @override
+  String get aiMemoryCategoryHealthFact => 'Health fact';
+
+  @override
+  String get aiMemoryCategoryGeneral => 'General';
+
+  @override
+  String get chatErrorOffline =>
+      'No internet connection. Check your connection and try again.';
+
+  @override
+  String get chatErrorTimeout =>
+      'The request took too long. Try again on a slow connection.';
+
+  @override
+  String get chatErrorRateLimit =>
+      'Too many requests. Please try again shortly.';
+
+  @override
+  String get chatErrorServer =>
+      'The server returned an error. Please try again later.';
+
+  @override
+  String get chatErrorEmptyResponse =>
+      'AI returned an empty or blocked response. Please try again.';
+
+  @override
+  String get chatErrorParse =>
+      'Could not read the AI response. Please try again.';
+
+  @override
   String get themeLabel => 'Theme';
 
   @override
@@ -3171,4 +3337,168 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get chatSafetyPrecaution =>
       'Precaution: monitor personal tolerance and allergies; consult your doctor or dietitian for medical conditions.';
+
+  @override
+  String get unitKcal => 'kcal';
+
+  @override
+  String get unitGram => 'g';
+
+  @override
+  String get unitMilliliter => 'ml';
+
+  @override
+  String get unitKilogram => 'kg';
+
+  @override
+  String get unitLiter => 'l';
+
+  @override
+  String get ingredientCatMeatFish => 'Meat & fish';
+
+  @override
+  String get ingredientCatEggsDairy => 'Eggs & dairy';
+
+  @override
+  String get ingredientCatGrains => 'Grains & starch';
+
+  @override
+  String get ingredientCatLegumes => 'Legumes';
+
+  @override
+  String get ingredientCatVegetables => 'Vegetables';
+
+  @override
+  String get ingredientCatGreens => 'Greens & spices';
+
+  @override
+  String get ingredientCatFruits => 'Fruits';
+
+  @override
+  String get ingredientCatOilsFats => 'Oils & fats';
+
+  @override
+  String get ingredientCatNuts => 'Nuts';
+
+  @override
+  String get ingredientCatBeverages => 'Beverages';
+
+  @override
+  String get ingredientCatSpicesSweets => 'Sweets & spices';
+
+  @override
+  String get ingredientCatOther => 'Other';
+
+  @override
+  String get ingredientsSearchHint => 'Search ingredient (uz, ru, en)';
+
+  @override
+  String get ingredientsSearchEmptyTitle => 'No ingredient found';
+
+  @override
+  String get ingredientsSearchEmptyBody =>
+      'Try another name or clear the search.';
+
+  @override
+  String get ingredientsResetSearch => 'Clear search';
+
+  @override
+  String get ingredientsClearSelection => 'Clear';
+
+  @override
+  String ingredientsSelectedCount(String count) {
+    return 'Selected: $count';
+  }
+
+  @override
+  String get ingredientsUnmatchedTitle => 'Not in catalog';
+
+  @override
+  String get ingredientsUnmatchedHint =>
+      'These names are not in the catalog; choose them manually.';
+
+  @override
+  String ingredientsMixCta(String count) {
+    return 'Mix them ($count)';
+  }
+
+  @override
+  String get ingredientsMixEmptySelection =>
+      'Select at least one ingredient first.';
+
+  @override
+  String get aiActionConfirm => 'Add to Diary';
+
+  @override
+  String get aiActionEdit => 'Edit';
+
+  @override
+  String get aiActionDismiss => 'Dismiss';
+
+  @override
+  String get aiActionLogged => 'Added to Diary';
+
+  @override
+  String get aiActionUndo => 'Undo';
+
+  @override
+  String get aiActionWaterLogged => 'Logged';
+
+  @override
+  String get aiActionEditTitle => 'Edit entry';
+
+  @override
+  String get aiActionMealSlot => 'Meal slot';
+
+  @override
+  String get aiActionAmountGrams => 'Amount (g)';
+
+  @override
+  String get aiActionAmountMl => 'Water (ml)';
+
+  @override
+  String get aiActionSave => 'Save';
+
+  @override
+  String get aiActionReady => 'Confirm adding to your diary?';
+
+  @override
+  String get aiActionLogFailed => 'Could not add to Diary. Please try again.';
+
+  @override
+  String get aiActionUndone => 'Entry removed';
+
+  @override
+  String get aiActionDismissed => 'Dismissed';
+
+  @override
+  String get aiActionLogging => 'Saving...';
+
+  @override
+  String get aiActionWaterTitle => 'Log water';
+
+  @override
+  String get aiActionMealTitle => 'Add meal to Diary';
+
+  @override
+  String get aiActionNoItems => 'Not enough data to log this.';
+
+  @override
+  String get aiIngredientBridgeTitle => 'Ingredients';
+
+  @override
+  String aiIngredientBridgeUnmatched(String terms) {
+    return 'Not in catalog: $terms';
+  }
+
+  @override
+  String aiIngredientBridgeOpen(String count) {
+    return 'Open in Ingredients ($count)';
+  }
+
+  @override
+  String get aiIngredientBridgeNoMatch => 'No matching ingredients found.';
+
+  @override
+  String get ingredientsPlanPreselected => 'Plan ingredients preselected';
 }

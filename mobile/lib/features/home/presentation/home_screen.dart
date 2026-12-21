@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 
 import '../../../app/app_scope.dart';
 import '../../../core/l10n/l10n_ext.dart';
+import '../../../core/storage/app_data_cache.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/error_text.dart';
 import '../../../core/utils/formatters.dart';
@@ -39,8 +40,10 @@ class _HomeScreenState extends State<HomeScreen> {
   int _daysAgo = 0;
   DailyDiary? _diary;
   MealPlan? _plan;
-  bool _loading = true;
-  String? _error;
+  bool _loadingDiary = true;
+  bool _loadingPlan = true;
+  String? _diaryError;
+  String? _planError;
   bool _busy = false;
   int? _pendingItemId;
   int _replayKey = 0;
@@ -48,10 +51,32 @@ class _HomeScreenState extends State<HomeScreen> {
   DateTime get _selectedDate =>
       dateOnly(DateTime.now().subtract(Duration(days: _daysAgo)));
 
+  AppDataCache get _cache => AppScope.read(context).dependencies.cache;
+
+  int? get _userId => AppScope.read(context).session.user?.id;
+
+  DailyDiary? _readCachedDiary() {
+    final userId = _userId;
+    return userId == null ? null : _cache.readDiary(userId, _selectedDate);
+  }
+
+  MealPlan? _readCachedPlan() {
+    final userId = _userId;
+    return userId == null ? null : _cache.readPlan(userId);
+  }
+
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _load());
+    final cachedDiary = _readCachedDiary();
+    final cachedPlan = _readCachedPlan();
+    _diary = cachedDiary;
+    _plan = cachedPlan;
+    _loadingDiary = cachedDiary == null;
+    _loadingPlan = cachedPlan == null;
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => _load(showLoading: false),
+    );
   }
 
   void _replayCounters() {
@@ -60,42 +85,88 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _load({bool showLoading = true}) async {
+    await Future.wait([
+      _loadDiary(showLoading: showLoading),
+      _loadPlan(showLoading: showLoading),
+    ]);
+  }
+
+  Future<void> _loadDiary({bool showLoading = false}) async {
     if (!mounted) return;
-    if (showLoading) {
+    if (showLoading && _diary == null) {
       setState(() {
-        _loading = true;
-        _error = null;
+        _loadingDiary = true;
+        _diaryError = null;
       });
     }
     try {
       final deps = AppScope.read(context).dependencies;
-      final selected = _selectedDate;
-      final results = await Future.wait<Object?>([
-        deps.diaryRepository.getDiary(selected),
-        deps.planRepository.getActivePlan(),
-      ]);
+      final diary = await deps.diaryRepository.getDiary(_selectedDate);
       if (!mounted) return;
       setState(() {
-        _diary = results[0] as DailyDiary;
-        _plan = results[1] as MealPlan?;
-        _loading = false;
-        _error = null;
+        _diary = diary;
+        _loadingDiary = false;
+        _diaryError = null;
         _replayKey++;
       });
+      final userId = _userId;
+      if (userId != null) {
+        await _cache.writeDiary(userId, diary);
+      }
     } catch (error) {
       if (!mounted) return;
+      if (_diary == null) {
+        setState(() {
+          _diaryError = apiErrorMessage(context, error);
+          _loadingDiary = false;
+        });
+      }
+    }
+  }
+
+  Future<void> _loadPlan({bool showLoading = false}) async {
+    if (!mounted) return;
+    if (showLoading && _plan == null) {
       setState(() {
-        _error = apiErrorMessage(context, error);
-        _loading = false;
+        _loadingPlan = true;
+        _planError = null;
       });
+    }
+    try {
+      final deps = AppScope.read(context).dependencies;
+      final plan = await deps.planRepository.getActivePlan();
+      if (!mounted) return;
+      setState(() {
+        _plan = plan;
+        _loadingPlan = false;
+        _planError = null;
+      });
+      final userId = _userId;
+      if (userId != null && plan != null) {
+        await _cache.writePlan(userId, plan);
+      }
+    } catch (error) {
+      if (!mounted) return;
+      if (_plan == null) {
+        setState(() {
+          _planError = apiErrorMessage(context, error);
+          _loadingPlan = false;
+        });
+      }
     }
   }
 
   void _shiftDay(int deltaDaysAgo) {
     final next = (_daysAgo + deltaDaysAgo).clamp(0, 365);
     if (next == _daysAgo) return;
-    setState(() => _daysAgo = next);
-    _load(showLoading: false);
+    setState(() {
+      _daysAgo = next;
+      final cached = _readCachedDiary();
+      _diary = cached;
+      _loadingDiary = cached == null;
+      _diaryError = null;
+    });
+    _loadDiary();
   }
 
   Future<void> _pickDate() async {
@@ -110,8 +181,14 @@ class _HomeScreenState extends State<HomeScreen> {
     if (picked == null || !mounted) return;
     final offset = today.difference(dateOnly(picked)).inDays.clamp(0, 365);
     if (offset == _daysAgo) return;
-    setState(() => _daysAgo = offset);
-    await _load(showLoading: false);
+    setState(() {
+      _daysAgo = offset;
+      final cached = _readCachedDiary();
+      _diary = cached;
+      _loadingDiary = cached == null;
+      _diaryError = null;
+    });
+    await _loadDiary();
   }
 
   Future<void> _quickAdd() async {
@@ -194,165 +271,164 @@ class _HomeScreenState extends State<HomeScreen> {
           : Theme.of(context).scaffoldBackgroundColor,
       body: SafeArea(
         bottom: false,
-        child: _loading
-            ? const CardSkeletonList(count: 4)
-            : _error != null
-                ? AppErrorView(
-                    message: _error!,
-                    onRetry: () => _load(),
-                  )
-                : NutriPullToRefresh(
-                    onRefresh: () => _load(showLoading: false),
-                    builder: (context, refreshState) => ListView(
-                      physics: const AlwaysScrollableScrollPhysics(
-                        parent: BouncingScrollPhysics(),
+        child: NutriPullToRefresh(
+          onRefresh: () => _load(showLoading: false),
+          builder: (context, refreshState) => ListView(
+            physics: const AlwaysScrollableScrollPhysics(
+              parent: BouncingScrollPhysics(),
+            ),
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 36),
+            children: [
+              _Header(
+                now: selectedDate,
+                isToday: _daysAgo == 0,
+                displayName: session.user?.displayName ?? '',
+                onOpenProfile: widget.onOpenProfile,
+              ),
+              const SizedBox(height: 12),
+              if (_diaryError != null && _diary == null) ...[
+                InlineErrorBanner(message: _diaryError!),
+                const SizedBox(height: 8),
+              ] else if (_loadingDiary && _diary == null) ...[
+                const Padding(
+                  padding: EdgeInsets.only(bottom: 8),
+                  child: LinearProgressIndicator(minHeight: 2),
+                ),
+              ],
+              Container(
+                decoration: BoxDecoration(
+                  color: context.colors.surface,
+                  borderRadius: BorderRadius.circular(24),
+                  border: Border.all(
+                    color: context.colors.outline.withValues(alpha: 0.55),
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: context.colors.shadow.withValues(alpha: 0.06),
+                      blurRadius: 16,
+                      offset: const Offset(0, 6),
+                    ),
+                  ],
+                ),
+                clipBehavior: Clip.antiAlias,
+                child: Column(
+                  children: [
+                    _HeroCard(
+                      consumedKcal: consumedKcal.toDouble(),
+                      remainingKcal: remainingKcal.toDouble(),
+                      targetKcal: targetKcal.toDouble(),
+                      dietTableLabel: recommendedTable.code,
+                      refreshState: refreshState,
+                      replayKey: _replayKey,
+                      onTapRing: _replayCounters,
+                      onViewStatistics: widget.onOpenDiary,
+                    ),
+                    Divider(
+                      height: 1,
+                      color: context.colors.outline.withValues(alpha: 0.45),
+                    ),
+                    SizedBox(
+                      height: 74,
+                      child: _MacroBreakdownCard(
+                        consumedProtein: _diary?.consumedProtein ?? 0,
+                        targetProtein:
+                            (profile?.effectiveProteinG ?? 120).toDouble(),
+                        consumedFat: _diary?.consumedFat ?? 0,
+                        targetFat: (profile?.effectiveFatG ?? 70).toDouble(),
+                        consumedCarbs: _diary?.consumedCarbs ?? 0,
+                        targetCarbs:
+                            (profile?.effectiveCarbsG ?? 250).toDouble(),
+                        refreshState: refreshState,
+                        replayKey: _replayKey,
                       ),
-                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 36),
-                      children: [
-                        _Header(
-                          now: selectedDate,
-                          isToday: _daysAgo == 0,
-                          displayName: session.user?.displayName ?? '',
-                          onOpenProfile: widget.onOpenProfile,
-                        ),
-                        const SizedBox(height: 12),
-                        Container(
-                          decoration: BoxDecoration(
-                            color: context.colors.surface,
-                            borderRadius: BorderRadius.circular(24),
-                            border: Border.all(
-                              color: context.colors.outline
-                                  .withValues(alpha: 0.55),
-                            ),
-                            boxShadow: [
-                              BoxShadow(
-                                color: context.colors.shadow
-                                    .withValues(alpha: 0.06),
-                                blurRadius: 16,
-                                offset: const Offset(0, 6),
-                              ),
-                            ],
-                          ),
-                          clipBehavior: Clip.antiAlias,
-                          child: Column(
-                            children: [
-                              _HeroCard(
-                                consumedKcal: consumedKcal.toDouble(),
-                                remainingKcal: remainingKcal.toDouble(),
-                                targetKcal: targetKcal.toDouble(),
-                                dietTableLabel: recommendedTable.code,
-                                refreshState: refreshState,
-                                replayKey: _replayKey,
-                                onTapRing: _replayCounters,
-                                onViewStatistics: widget.onOpenDiary,
-                              ),
-                              Divider(
-                                height: 1,
-                                color: context.colors.outline
-                                    .withValues(alpha: 0.45),
-                              ),
-                              SizedBox(
-                                height: 74,
-                                child: _MacroBreakdownCard(
-                                  consumedProtein:
-                                      _diary?.consumedProtein ?? 0,
-                                  targetProtein:
-                                      (profile?.effectiveProteinG ?? 120)
-                                          .toDouble(),
-                                  consumedFat: _diary?.consumedFat ?? 0,
-                                  targetFat: (profile?.effectiveFatG ?? 70)
-                                      .toDouble(),
-                                  consumedCarbs: _diary?.consumedCarbs ?? 0,
-                                  targetCarbs:
-                                      (profile?.effectiveCarbsG ?? 250)
-                                          .toDouble(),
-                                  refreshState: refreshState,
-                                  replayKey: _replayKey,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(height: 14),
-                        _DateNavigator(
-                          date: selectedDate,
-                          isToday: _daysAgo == 0,
-                          onPrevious: () => _shiftDay(1),
-                          onNext: _daysAgo == 0 ? null : () => _shiftDay(-1),
-                          onTapDate: _pickDate,
-                        ),
-                        const SizedBox(height: 14),
-                        Row(
-                          children: [
-                            Expanded(
-                              flex: 210,
-                              child: _AddMealButton(onTap: _quickAdd),
-                            ),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              flex: 132,
-                              child: _BozorButton(onTap: _openDelivery),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 20),
-                        Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                l10n.todaysPlan,
-                                style: TextStyle(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w700,
-                                  color: context.colors.onSurface,
-                                  height: 1.2,
-                                ),
-                              ),
-                            ),
-                            InkWell(
-                              onTap: widget.onOpenPlan,
-                              borderRadius: BorderRadius.circular(8),
-                              child: Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 4,
-                                  vertical: 2,
-                                ),
-                                child: Text(
-                                  l10n.viewAll,
-                                  style: TextStyle(
-                                    fontSize: 11.5,
-                                    fontWeight: FontWeight.w600,
-                                    color: context.colors.secondary,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 8),
-                        _PlanCard(
-                          items: dayItems,
-                          pendingItemId: _pendingItemId,
-                          onEat: _logPlanItem,
-                          onOpenPlan: widget.onOpenPlan,
-                        ),
-                        const SizedBox(height: 14),
-                        _QuickStatsRow(
-                          waterMl: progress?.todayWaterMl ??
-                              progress?.targetWaterMl ??
-                              0,
-                          waterTargetMl: progress?.targetWaterMl ??
-                              profile?.effectiveWaterMl ??
-                              2000,
-                          weightKg: progress?.currentWeightKg ??
-                              profile?.currentWeightKg ??
-                              0,
-                          streakDays: progress?.streakDays ?? 0,
-                          replayKey: _replayKey,
-                        ),
-                      ],
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 14),
+              _DateNavigator(
+                date: selectedDate,
+                isToday: _daysAgo == 0,
+                onPrevious: () => _shiftDay(1),
+                onNext: _daysAgo == 0 ? null : () => _shiftDay(-1),
+                onTapDate: _pickDate,
+              ),
+              const SizedBox(height: 14),
+              Row(
+                children: [
+                  Expanded(
+                    flex: 210,
+                    child: _AddMealButton(onTap: _quickAdd),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    flex: 132,
+                    child: _BozorButton(onTap: _openDelivery),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 20),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      l10n.todaysPlan,
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                        color: context.colors.onSurface,
+                        height: 1.2,
+                      ),
                     ),
                   ),
+                  InkWell(
+                    onTap: widget.onOpenPlan,
+                    borderRadius: BorderRadius.circular(8),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 4,
+                        vertical: 2,
+                      ),
+                      child: Text(
+                        l10n.viewAll,
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w600,
+                          color: context.colors.secondary,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              if (_planError != null && _plan == null) ...[
+                InlineErrorBanner(message: _planError!),
+                const SizedBox(height: 8),
+              ],
+              if (_loadingPlan && _plan == null)
+                const CardSkeletonList(count: 1)
+              else
+                _PlanCard(
+                  items: dayItems,
+                  pendingItemId: _pendingItemId,
+                  onEat: _logPlanItem,
+                  onOpenPlan: widget.onOpenPlan,
+                ),
+              const SizedBox(height: 14),
+              _QuickStatsRow(
+                waterMl: progress?.todayWaterMl ?? progress?.targetWaterMl ?? 0,
+                waterTargetMl: progress?.targetWaterMl ??
+                    profile?.effectiveWaterMl ??
+                    2000,
+                weightKg:
+                    progress?.currentWeightKg ?? profile?.currentWeightKg ?? 0,
+                streakDays: progress?.streakDays ?? 0,
+                replayKey: _replayKey,
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -458,7 +534,7 @@ class _HeroCard extends StatelessWidget {
     final l10n = context.l10n;
     final progress = targetKcal <= 0
         ? 0.0
-        : (remainingKcal / targetKcal).clamp(0.0, 1.0).toDouble();
+        : (consumedKcal / targetKcal).clamp(0.0, 1.0).toDouble();
     return Container(
       height: 206,
       decoration: const BoxDecoration(
@@ -752,28 +828,41 @@ class _CalorieRingPainter extends CustomPainter {
         ..color = Colors.white.withValues(alpha: 0.14),
     );
 
-    final baseAlpha = refreshState.refreshing
-        ? 0.34
-        : refreshState.pullProgress > 0
-            ? (1.0 - 0.55 * refreshState.pullProgress)
-            : 1.0;
+    final progressValue = progress.clamp(0.0, 1.0);
+    final pull = refreshState.pullProgress.clamp(0.0, 1.0);
+    final double startAngle;
+    final double sweepProgress;
+    if (refreshState.refreshing) {
+      startAngle = -math.pi / 2 + (refreshState.spinValue * 2 * math.pi);
+      sweepProgress = progressValue;
+    } else if (pull > 0) {
+      startAngle = -math.pi / 2;
+      sweepProgress = progressValue + ((1.0 - progressValue) * pull);
+    } else {
+      startAngle = -math.pi / 2;
+      sweepProgress = progressValue;
+    }
 
-    final clamped = progress.clamp(0.0, 1.0);
-    if (clamped > 0) {
-      final sweep = 2 * math.pi * clamped;
+    final arcAlpha = refreshState.refreshing
+        ? 0.78 + (0.22 * refreshState.pulseValue)
+        : pull > 0
+            ? 1.0 - (0.15 * pull)
+            : 1.0;
+    final sweep = 2 * math.pi * sweepProgress.clamp(0.0, 1.0);
+    if (sweep > 0) {
       final gradient = SweepGradient(
         startAngle: 0,
         endAngle: sweep.clamp(0.2, 2 * math.pi),
         colors: [
-          const Color(0xFF42A87C).withValues(alpha: baseAlpha),
-          AppPalette.accent.withValues(alpha: baseAlpha),
-          const Color(0xFFA8F0CB).withValues(alpha: baseAlpha),
+          const Color(0xFF42A87C).withValues(alpha: arcAlpha),
+          AppPalette.accent.withValues(alpha: arcAlpha),
+          const Color(0xFFA8F0CB).withValues(alpha: arcAlpha),
         ],
-        transform: const GradientRotation(-math.pi / 2),
+        transform: GradientRotation(startAngle),
       );
       canvas.drawArc(
         rect,
-        -math.pi / 2,
+        startAngle,
         sweep,
         false,
         Paint()
@@ -784,8 +873,8 @@ class _CalorieRingPainter extends CustomPainter {
       );
 
       // End cap indicator dot when idle
-      if (!refreshState.refreshing && refreshState.pullProgress == 0) {
-        final endAngle = -math.pi / 2 + sweep;
+      if (!refreshState.refreshing && pull == 0) {
+        final endAngle = startAngle + sweep;
         final dotCenter = Offset(
           center.dx + radius * math.cos(endAngle),
           center.dy + radius * math.sin(endAngle),
@@ -798,93 +887,7 @@ class _CalorieRingPainter extends CustomPainter {
       }
     }
 
-    // Pull-charge arc on overscroll pull
-    if (!refreshState.refreshing && refreshState.pullProgress > 0.02) {
-      final pullSweep = 2 * math.pi * refreshState.pullProgress;
-      final pullGradient = SweepGradient(
-        startAngle: 0,
-        endAngle: pullSweep.clamp(0.25, 2 * math.pi),
-        colors: [
-          const Color(0xFF42A87C).withValues(alpha: 0.25),
-          const Color(0xFFA8F0CB),
-          AppPalette.accent,
-          Colors.white,
-        ],
-        transform: const GradientRotation(-math.pi / 2),
-      );
-      canvas.drawArc(
-        rect,
-        -math.pi / 2,
-        pullSweep,
-        false,
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = stroke + 1.2
-          ..strokeCap = StrokeCap.round
-          ..shader = pullGradient.createShader(rect),
-      );
-      final tipAngle = -math.pi / 2 + pullSweep;
-      canvas.drawCircle(
-        Offset(
-          center.dx + radius * math.cos(tipAngle),
-          center.dy + radius * math.sin(tipAngle),
-        ),
-        stroke * 0.38,
-        Paint()..color = Colors.white,
-      );
-    }
-
-    // 60fps sweeping luminous orbital comet arc while refreshing
-    if (refreshState.refreshing) {
-      final startAngle = -math.pi / 2 + (refreshState.spinValue * 2 * math.pi);
-      const cometSweep = 2 * math.pi * 0.44;
-      final cometShader = SweepGradient(
-        startAngle: 0,
-        endAngle: cometSweep,
-        colors: [
-          Colors.transparent,
-          const Color(0xFF42A87C).withValues(alpha: 0.7),
-          AppPalette.accent,
-          Colors.white,
-        ],
-        stops: const [0.0, 0.35, 0.78, 1.0],
-        transform: GradientRotation(startAngle),
-      ).createShader(rect);
-
-      // Soft outer glow around the active orbital arc
-      canvas.drawArc(
-        rect,
-        startAngle,
-        cometSweep,
-        false,
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = stroke + 5
-          ..strokeCap = StrokeCap.round
-          ..color = const Color(0xFFA8F0CB).withValues(alpha: 0.16),
-      );
-      canvas.drawArc(
-        rect,
-        startAngle,
-        cometSweep,
-        false,
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = stroke + 1.2
-          ..strokeCap = StrokeCap.round
-          ..shader = cometShader,
-      );
-
-      final headAngle = startAngle + cometSweep;
-      canvas.drawCircle(
-        Offset(
-          center.dx + radius * math.cos(headAngle),
-          center.dy + radius * math.sin(headAngle),
-        ),
-        stroke * 0.40,
-        Paint()..color = Colors.white,
-      );
-    } else if (refreshState.justCompleted) {
+    if (refreshState.justCompleted) {
       canvas.drawCircle(
         center,
         radius,
@@ -1170,7 +1173,8 @@ class _AddMealButton extends StatelessWidget {
           child: Row(
             children: [
               const SizedBox(width: 16),
-              Icon(Icons.add_rounded, size: 20, color: context.colors.onPrimary),
+              Icon(Icons.add_rounded,
+                  size: 20, color: context.colors.onPrimary),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
@@ -1328,7 +1332,11 @@ class _PlanRow extends StatelessWidget {
       child: Row(
         children: [
           MealThumbnail(
-            label: item.nameUz,
+            label: context.foodName(
+              item.nameUz,
+              nameRu: item.nameRu,
+              nameEn: item.nameEn,
+            ),
             width: 42,
             height: 42,
             radius: 10,
@@ -1350,7 +1358,11 @@ class _PlanRow extends StatelessWidget {
                 ),
                 const SizedBox(height: 3),
                 Text(
-                  item.nameUz,
+                  context.foodName(
+                    item.nameUz,
+                    nameRu: item.nameRu,
+                    nameEn: item.nameEn,
+                  ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
@@ -1432,7 +1444,7 @@ class _QuickStatsRow extends StatelessWidget {
           child: _QuickStatCard(
             icon: Icons.water_drop_outlined,
             label: l10n.water,
-            value: formatMl(waterMl),
+            value: context.nutrition.milliliters(waterMl),
             background: context.nutri.infoContainer,
             foreground: context.nutri.info,
             replayKey: replayKey,

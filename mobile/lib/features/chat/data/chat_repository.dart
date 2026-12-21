@@ -1,4 +1,6 @@
+import '../../../core/mock/mock_store.dart';
 import '../../../core/network/api_exception.dart';
+import '../domain/ai_chat_error.dart';
 import '../models/chat_models.dart';
 
 abstract class ChatRepository {
@@ -6,11 +8,8 @@ abstract class ChatRepository {
   Future<ChatReply> sendMessage({
     required String message,
     required List<ChatTurn> history,
+    required String languageCode,
   });
-  Future<AiMemoryPayload> getMemory();
-  Future<AiMemoryItem> addMemory(String content);
-  Future<AiMemoryItem> updateMemory(int id, String content);
-  Future<void> deleteMemory(int id);
 }
 
 class ApiChatRepository implements ChatRepository {
@@ -28,63 +27,52 @@ class ApiChatRepository implements ChatRepository {
   Future<ChatReply> sendMessage({
     required String message,
     required List<ChatTurn> history,
+    required String languageCode,
   }) async {
-    final json = await _client.post(
-      '/api/v1/chat/message',
-      body: {
-        'message': message,
-        'history': history.map((turn) => turn.toJson()).toList(),
-      },
-    );
-    return ChatReply.fromJson(json as Map<String, dynamic>);
-  }
-
-  @override
-  Future<AiMemoryPayload> getMemory() async {
-    final json = await _client.get('/api/v1/chat/memory');
-    return AiMemoryPayload.fromJson(json as Map<String, dynamic>);
-  }
-
-  @override
-  Future<AiMemoryItem> addMemory(String content) async {
-    final json = await _client.post(
-      '/api/v1/chat/memory',
-      body: {'content': content.trim()},
-    );
-    return AiMemoryItem.fromJson(json as Map<String, dynamic>);
-  }
-
-  @override
-  Future<AiMemoryItem> updateMemory(int id, String content) async {
-    final json = await _client.patch(
-      '/api/v1/chat/memory/$id',
-      body: {'content': content.trim()},
-    );
-    return AiMemoryItem.fromJson(json as Map<String, dynamic>);
-  }
-
-  @override
-  Future<void> deleteMemory(int id) async {
-    await _client.delete('/api/v1/chat/memory/$id');
+    const endpoint = '/api/v1/chat/message';
+    try {
+      final json = await _client.post(
+        endpoint,
+        body: {
+          'message': message,
+          'history': history.map((turn) => turn.toJson()).toList(),
+          'language': languageCode,
+        },
+      );
+      if (json is! Map<String, dynamic>) {
+        throw const FormatException('Chat response is not a JSON object');
+      }
+      final reply = ChatReply.fromJson(json);
+      if (reply.reply.trim().isEmpty) {
+        throw const AiChatException(
+          kind: AiChatFailureKind.emptyResponse,
+          message: 'Empty AI response',
+        );
+      }
+      return reply;
+    } on Object catch (error) {
+      final mapped = mapToAiChatException(error);
+      logAiChatFailure(
+        endpoint: endpoint,
+        error: error,
+        statusCode: mapped.statusCode,
+        timeout: mapped.kind == AiChatFailureKind.timeout,
+        responseBody: error is ApiException
+            ? (error.responseBody ?? error.message)
+            : (error is AiChatException &&
+                    error.kind == AiChatFailureKind.emptyResponse
+                ? ''
+                : error.toString()),
+      );
+      throw mapped;
+    }
   }
 }
 
 class MockChatRepository implements ChatRepository {
-  int _nextMemoryId = 3;
-  final List<AiMemoryItem> _memories = [
-    AiMemoryItem(
-      id: 1,
-      content: 'Kechqurun 20:00 dan keyin uglevodni kam iste\'mol qilaman.',
-      createdAt: DateTime.now().subtract(const Duration(days: 3)),
-      updatedAt: DateTime.now().subtract(const Duration(days: 3)),
-    ),
-    AiMemoryItem(
-      id: 2,
-      content: 'Ertalab qaynatilgan tuxum va suli bo\'tqasini yaxshi ko\'raman.',
-      createdAt: DateTime.now().subtract(const Duration(days: 1)),
-      updatedAt: DateTime.now().subtract(const Duration(days: 1)),
-    ),
-  ];
+  MockChatRepository([this._store]);
+
+  final MockStore? _store;
 
   @override
   Future<ChatStatus> getStatus() async {
@@ -95,13 +83,59 @@ class MockChatRepository implements ChatRepository {
   Future<ChatReply> sendMessage({
     required String message,
     required List<ChatTurn> history,
+    required String languageCode,
   }) async {
     await Future<void>.delayed(const Duration(milliseconds: 450));
     final lower = message.toLowerCase();
+    final code = _normalizeLanguage(languageCode);
+    final isMixRequest = lower.contains('masalliqlardan') ||
+        lower.contains('ingredients:') ||
+        lower.contains('ингредиентов:');
     String reply;
-    if (lower.contains('kaloriya') || lower.contains('kkal')) {
-      reply =
-          "Kunlik kaloriya me'yoringiz profilingizdagi maqsadga bog'liq. "
+    if (isMixRequest) {
+      reply = _mixReply(message, code);
+    } else if (code == 'ru') {
+      if (lower.contains('калор') || lower.contains('ккал')) {
+        reply = 'Ваша дневная норма калорий зависит от цели в профиле. '
+            'В каждом приёме пищи оставляйте достаточно белка и овощей, а сладкие напитки сократите.';
+      } else if (lower.contains('вес') || lower.contains('похуд')) {
+        reply =
+            'Для снижения веса уменьшите дневную калорийность на 300–500 ккал, '
+            'сохраняйте достаточный белок и отмеряйте порции.';
+      } else if (lower.contains('ужин') ||
+          lower.contains('еда') ||
+          lower.contains('еду')) {
+        reply =
+            'На ужин хорошо подойдут курица или рыба на пару, овощной салат и немного гречки '
+            'или овощного пюре.';
+      } else {
+        reply =
+            'Я Nutri AI — помощник по питанию. Задайте вопрос о диете, калориях, белке или выборе блюд, '
+            'и я учту ваш профиль и сохранённые заметки.';
+      }
+    } else if (code == 'en') {
+      if (lower.contains('calorie') || lower.contains('kcal')) {
+        reply =
+            'Your daily calorie target depends on the goal in your profile. '
+            'Include enough protein and vegetables in each meal and reduce sugary drinks.';
+      } else if (lower.contains('weight') || lower.contains('lose')) {
+        reply = 'To lose weight, reduce daily calories by 300–500 kcal, '
+            'keep protein adequate, and measure your portions.';
+      } else if (lower.contains('dinner') ||
+          lower.contains('meal') ||
+          lower.contains('eat')) {
+        reply =
+            'A good dinner option is steamed chicken or fish, a vegetable salad, and a small portion of buckwheat '
+            'or vegetable puree.';
+      } else {
+        reply =
+            'I am Nutri AI, your nutrition assistant. Ask about diet, calories, protein, or meal choices, '
+            'and I will tailor the answer to your profile and saved notes.';
+      }
+    } else if (lower.contains('kaloriya') ||
+        lower.contains('kkal') ||
+        lower.contains('kalori')) {
+      reply = "Kunlik kaloriya me'yoringiz profilingizdagi maqsadga bog'liq. "
           "Har ovqatda oqsil va sabzavotni yetarli qilib, shirin ichimliklarni kamaytiring.";
     } else if (lower.contains('vazn') || lower.contains('ozish')) {
       reply =
@@ -119,58 +153,80 @@ class MockChatRepository implements ChatRepository {
     return ChatReply(reply: reply, provider: 'mock');
   }
 
-  @override
-  Future<AiMemoryPayload> getMemory() async {
-    await Future<void>.delayed(const Duration(milliseconds: 120));
-    return AiMemoryPayload(
-      summaryLines: const [
-        "Maqsad: profil ma'lumotlariga asosan",
-        "Allergiya va cheklovlar: AI javoblarida doim inobatga olinadi",
-        "Parhez stoli: Kundalik bo'limidagi faol stolga mos",
+  String _normalizeLanguage(String code) {
+    return switch (code.toLowerCase()) {
+      'ru' => 'ru',
+      'en' => 'en',
+      _ => 'uz',
+    };
+  }
+
+  String _mixReply(String message, String code) {
+    final isRussian = code == 'ru';
+    final isEnglish = code == 'en';
+    final match = RegExp(
+      r'(?:taklif qiling|ingredients|ингредиентов):\s*([^.\n]+)',
+      caseSensitive: false,
+    ).firstMatch(message);
+    final ingredients = (match?.group(1) ?? '')
+        .split(',')
+        .map((item) => item.trim())
+        .where((item) => item.isNotEmpty)
+        .toList(growable: false);
+    final store = _store;
+    final profile = store == null ? null : store.profiles[store.activeUserId];
+    final avoid = <String>[
+      if (profile != null) ...[
+        ...profile.allergies,
+        ...profile.dislikedFoods,
       ],
-      memories: List.unmodifiable(_memories),
-    );
-  }
-
-  @override
-  Future<AiMemoryItem> addMemory(String content) async {
-    await Future<void>.delayed(const Duration(milliseconds: 120));
-    final now = DateTime.now();
-    final item = AiMemoryItem(
-      id: _nextMemoryId++,
-      content: content.trim(),
-      createdAt: now,
-      updatedAt: now,
-    );
-    _memories.insert(0, item);
-    return item;
-  }
-
-  @override
-  Future<AiMemoryItem> updateMemory(int id, String content) async {
-    await Future<void>.delayed(const Duration(milliseconds: 120));
-    final index = _memories.indexWhere((m) => m.id == id);
-    if (index == -1) {
-      throw const ApiException(
-        code: 'NOT_FOUND',
-        message: 'Xotira qaydi topilmadi.',
-        statusCode: 404,
-      );
+    ];
+    final excluded = ingredients
+        .where(
+          (ingredient) => avoid.any((item) {
+            final candidate = item.toLowerCase().trim();
+            final current = ingredient.toLowerCase();
+            return candidate.isNotEmpty &&
+                (current.contains(candidate) || candidate.contains(current));
+          }),
+        )
+        .toList(growable: false);
+    final safe = ingredients
+        .where((ingredient) => !excluded.contains(ingredient))
+        .toList(growable: false);
+    final names = safe.isEmpty ? ingredients : safe;
+    final list = names.isEmpty ? '...' : names.join(', ');
+    final hasConditions =
+        profile != null && profile.healthConditions.isNotEmpty;
+    final excludedNote = excluded.isEmpty
+        ? ''
+        : isRussian
+            ? '\n\n**Проверка профиля:** исключено из-за аллергии или нелюбимых продуктов: ${excluded.join(', ')}.'
+            : isEnglish
+                ? '\n\n**Profile check:** excluded due to allergies or disliked foods: ${excluded.join(', ')}.'
+                : "\n\n**Profil tekshiruvi:** allergiya yoki yoqtirmaslik sababli chiqarib tashlandi: ${excluded.join(', ')}.";
+    final conditionNote = hasConditions
+        ? isRussian
+            ? ' Заболевания и ограничения профиля учтены.'
+            : isEnglish
+                ? ' Health conditions from your profile were considered.'
+                : " Profilingizdagi sog'liq holatlari hisobga olindi."
+        : '';
+    if (isRussian) {
+      return '**Идеи блюд из выбранных ингредиентов**\n\n'
+          '1. Приготовьте на пару или в духовке: $list — добавьте свежие овощи.\n'
+          '2. Сварите лёгкий суп или бульон с $list.\n'
+          '3. Сделайте тёплый салат или гарнир из $list.$conditionNote$excludedNote';
     }
-    final old = _memories[index];
-    final updated = AiMemoryItem(
-      id: old.id,
-      content: content.trim(),
-      createdAt: old.createdAt,
-      updatedAt: DateTime.now(),
-    );
-    _memories[index] = updated;
-    return updated;
-  }
-
-  @override
-  Future<void> deleteMemory(int id) async {
-    await Future<void>.delayed(const Duration(milliseconds: 120));
-    _memories.removeWhere((m) => m.id == id);
+    if (isEnglish) {
+      return '**Meal ideas from your ingredients**\n\n'
+          '1. Steam or roast $list and serve with fresh vegetables.\n'
+          '2. Make a light soup or broth with $list.\n'
+          '3. Toss $list into a warm salad or side dish.$conditionNote$excludedNote';
+    }
+    return "**Tanlangan masalliqlardan taom g'oyalari**\n\n"
+        '1. $list dan bug\'da yoki qaynatib asosiy taom tayyorlang.\n'
+        '2. $list bilan yengil sho\'rva tayyorlang.\n'
+        '3. $list dan iliq salat yoki garnir tayyorlang.$conditionNote$excludedNote';
   }
 }

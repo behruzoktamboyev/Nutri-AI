@@ -42,11 +42,38 @@ class _DiaryScreenState extends State<DiaryScreen> {
   DateTime get _date =>
       dateOnly(DateTime.now().subtract(Duration(days: _daysAgo)));
 
+  DailyDiary? _readCachedDiary() {
+    final session = AppScope.read(context).session;
+    final userId = session.user?.id;
+    if (userId == null) return null;
+    return AppScope.read(context).dependencies.cache.readDiary(
+          userId,
+          _date,
+        );
+  }
+
+  void _setSelectedDaysAgo(int next) {
+    setState(() {
+      _daysAgo = next;
+      final cached = _readCachedDiary();
+      _diary = cached;
+      _loading = cached == null;
+      _error = null;
+      _kundalik = null;
+      _kundalikError = null;
+    });
+  }
+
   @override
   void initState() {
     super.initState();
     _daysAgo = AppScope.read(context).session.selectedDay ?? 0;
-    WidgetsBinding.instance.addPostFrameCallback((_) => _load());
+    final cached = _readCachedDiary();
+    _diary = cached;
+    _loading = cached == null;
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => _load(showLoading: false),
+    );
   }
 
   void _replayCounters() {
@@ -54,59 +81,100 @@ class _DiaryScreenState extends State<DiaryScreen> {
     setState(() => _replayKey++);
   }
 
-  Future<void> _load() async {
+  Future<void> _load({bool showLoading = true}) async {
+    await Future.wait([
+      _loadDiary(showLoading: showLoading),
+      _loadGuidance(),
+      _loadOrders(),
+    ]);
+  }
+
+  Future<void> _loadDiary({bool showLoading = false}) async {
     if (!mounted) return;
-    setState(() {
-      _loading = true;
-      _error = null;
-    });
+    if (showLoading && _diary == null) {
+      setState(() {
+        _loading = true;
+        _error = null;
+      });
+    }
     try {
       final deps = AppScope.read(context).dependencies;
-      final diary = await deps.diaryRepository.getDiary(_date);
-      KundalikData? guidance;
-      String? guidanceError;
-      var incomplete = false;
-      try {
-        guidance = await deps.kundalikRepository.getKundalik(_date);
-      } on ApiException catch (error) {
-        if (error.code == 'ONBOARDING_INCOMPLETE') {
-          incomplete = true;
-          guidanceError = error.message;
-        } else {
-          guidanceError = apiErrorMessage(context, error);
-        }
-      } catch (error) {
-        guidanceError = apiErrorMessage(context, error);
-      }
-      List<FoodOrder> sameDayOrders = const [];
-      try {
-        final orders = await deps.marketplaceRepository.getOrders();
-        final targetDay = isoDate(_date);
-        sameDayOrders = orders
-            .where((o) =>
-                isoDate(o.createdAt) == targetDay &&
-                o.status != OrderStatus.cancelled &&
-                o.status != OrderStatus.rejected)
-            .toList();
-      } catch (_) {
-        // Order lookup is supplemental for slot-locking.
-      }
+      final date = _date;
+      final diary = await deps.diaryRepository.getDiary(date);
       if (!mounted) return;
       setState(() {
         _diary = diary;
-        _kundalik = guidance;
-        _ordersForDate = sameDayOrders;
-        _kundalikError = guidanceError;
-        _onboardingIncomplete = incomplete;
         _loading = false;
+        _error = null;
         _replayKey++;
       });
+      final userId = AppScope.read(context).session.user?.id;
+      if (userId != null) {
+        await deps.cache.writeDiary(userId, diary);
+      }
+    } catch (error) {
+      if (!mounted) return;
+      if (_diary == null) {
+        setState(() {
+          _error = apiErrorMessage(context, error);
+          _loading = false;
+        });
+      }
+    }
+  }
+
+  Future<void> _loadGuidance() async {
+    if (!mounted) return;
+    final l10n = context.l10n;
+    final session = AppScope.read(context).session;
+    try {
+      final deps = AppScope.read(context).dependencies;
+      final guidance = await deps.kundalikRepository.getKundalik(_date);
+      if (!mounted) return;
+      setState(() {
+        _kundalik = guidance;
+        _kundalikError = null;
+        _onboardingIncomplete = false;
+      });
+    } on ApiException catch (error) {
+      if (!mounted) return;
+      if (error.code == 'ONBOARDING_INCOMPLETE') {
+        final completedLocally = session.hasCompletedOnboardingLocally;
+        setState(() {
+          _onboardingIncomplete = !completedLocally;
+          _kundalikError = completedLocally ? l10n.errorGeneric : error.message;
+        });
+      } else {
+        setState(() {
+          _kundalikError = apiErrorMessageWithL10n(l10n, error);
+        });
+      }
     } catch (error) {
       if (!mounted) return;
       setState(() {
-        _error = apiErrorMessage(context, error);
-        _loading = false;
+        _kundalikError = apiErrorMessageWithL10n(l10n, error);
       });
+    }
+  }
+
+  Future<void> _loadOrders() async {
+    if (!mounted) return;
+    try {
+      final deps = AppScope.read(context).dependencies;
+      final orders = await deps.marketplaceRepository.getOrders();
+      if (!mounted) return;
+      final targetDay = isoDate(_date);
+      final sameDayOrders = orders
+          .where(
+            (o) =>
+                isoDate(o.createdAt) == targetDay &&
+                o.status != OrderStatus.cancelled &&
+                o.status != OrderStatus.rejected,
+          )
+          .toList();
+      setState(() => _ordersForDate = sameDayOrders);
+    } catch (_) {
+      // Order lookup is supplemental for slot-locking.
     }
   }
 
@@ -141,8 +209,8 @@ class _DiaryScreenState extends State<DiaryScreen> {
       MaterialPageRoute<int>(builder: (_) => const DiaryHistoryScreen()),
     );
     if (result != null && mounted) {
-      setState(() => _daysAgo = result);
-      await _load();
+      _setSelectedDaysAgo(result);
+      await _load(showLoading: false);
     }
   }
 
@@ -245,7 +313,8 @@ class _DiaryScreenState extends State<DiaryScreen> {
                             keyboardType: const TextInputType.numberWithOptions(
                               decimal: true,
                             ),
-                            decoration: InputDecoration(labelText: l10n.entryFat),
+                            decoration:
+                                InputDecoration(labelText: l10n.entryFat),
                           ),
                         ),
                         const SizedBox(width: 8),
@@ -271,7 +340,8 @@ class _DiaryScreenState extends State<DiaryScreen> {
                 ),
                 FilledButton(
                   onPressed: () {
-                    final weight = double.tryParse(weightController.text.trim());
+                    final weight =
+                        double.tryParse(weightController.text.trim());
                     final kcal = double.tryParse(kcalController.text.trim());
                     if (nameController.text.trim().isEmpty ||
                         weight == null ||
@@ -336,7 +406,13 @@ class _DiaryScreenState extends State<DiaryScreen> {
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: Text(l10n.deleteEntry),
-        content: Text(entry.nameUz),
+        content: Text(
+          context.foodName(
+            entry.nameUz,
+            nameRu: entry.nameRu,
+            nameEn: entry.nameEn,
+          ),
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
@@ -383,101 +459,106 @@ class _DiaryScreenState extends State<DiaryScreen> {
     return Scaffold(
       body: SafeArea(
         bottom: false,
-        child: _loading
-            ? const CardSkeletonList(count: 4)
-            : _error != null
-                ? AppErrorView(message: _error!, onRetry: _load)
-                : NutriPullToRefresh(
-                    onRefresh: _load,
-                    builder: (context, refreshState) => ListView(
-                      physics: const AlwaysScrollableScrollPhysics(
-                        parent: BouncingScrollPhysics(),
-                      ),
-                      padding: const EdgeInsets.fromLTRB(12, 8, 12, 20),
+        child: NutriPullToRefresh(
+          onRefresh: () => _load(showLoading: false),
+          builder: (context, refreshState) => ListView(
+            physics: const AlwaysScrollableScrollPhysics(
+              parent: BouncingScrollPhysics(),
+            ),
+            padding: const EdgeInsets.fromLTRB(12, 8, 12, 20),
+            children: [
+              _DiaryTopHeader(
+                date: _date,
+                isToday: _daysAgo == 0,
+                initial: initial,
+                calendarTooltip: l10n.historyTitle,
+                onOpenCalendar: _openHistory,
+                onOpenProfile: widget.onOpenProfile,
+              ),
+              if (_error != null && _diary == null) ...[
+                const SizedBox(height: 8),
+                InlineErrorBanner(message: _error!),
+              ] else if (_loading && _diary == null) ...[
+                const SizedBox(height: 8),
+                const LinearProgressIndicator(minHeight: 2),
+              ],
+              const SizedBox(height: 10),
+              _buildGoalCard(
+                context,
+                diary,
+                targetKcal,
+                refreshState,
+              ),
+              const SizedBox(height: 8),
+              _buildMacrosCard(
+                context,
+                diary,
+                targetProtein,
+                targetFat,
+                targetCarbs,
+                refreshState,
+              ),
+              const SizedBox(height: 12),
+              if (_kundalik != null) ...[
+                KundalikGuidancePanel(
+                  data: _kundalik!,
+                  diary: diary,
+                  activeOrders: _ordersForDate,
+                  replayKey: _replayKey,
+                  onLogSuggested: _logSuggested,
+                  onEditEntry: _editEntry,
+                  onDeleteEntry: _deleteEntry,
+                  onAddToSlot: _quickAdd,
+                ),
+              ] else if (_onboardingIncomplete) ...[
+                Card(
+                  color: context.nutri.warningContainer,
+                  child: Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        _DiaryTopHeader(
-                          date: _date,
-                          isToday: _daysAgo == 0,
-                          initial: initial,
-                          calendarTooltip: l10n.historyTitle,
-                          onOpenCalendar: _openHistory,
-                          onOpenProfile: widget.onOpenProfile,
+                        Text(
+                          l10n.kundalikIncomplete,
+                          style: text.titleSmall,
                         ),
-                        const SizedBox(height: 10),
-                        _buildGoalCard(
-                          context,
-                          diary,
-                          targetKcal,
-                          refreshState,
+                        const SizedBox(height: 4),
+                        Text(
+                          _kundalikError ?? l10n.inviteRequired,
+                          style: text.bodySmall,
                         ),
-                        const SizedBox(height: 8),
-                        _buildMacrosCard(
-                          context,
-                          diary,
-                          targetProtein,
-                          targetFat,
-                          targetCarbs,
-                          refreshState,
-                        ),
-                        const SizedBox(height: 12),
-                      if (_kundalik != null) ...[
-                        KundalikGuidancePanel(
-                          data: _kundalik!,
-                          diary: diary,
-                          activeOrders: _ordersForDate,
-                          replayKey: _replayKey,
-                          onLogSuggested: _logSuggested,
-                          onEditEntry: _editEntry,
-                          onDeleteEntry: _deleteEntry,
-                          onAddToSlot: _quickAdd,
-                        ),
-                      ] else if (_onboardingIncomplete) ...[
-                        Card(
-                          color: context.nutri.warningContainer,
-                          child: Padding(
-                            padding: const EdgeInsets.all(12),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  l10n.kundalikIncomplete,
-                                  style: text.titleSmall,
-                                ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  _kundalikError ?? l10n.inviteRequired,
-                                  style: text.bodySmall,
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 12),
-                      ] else if (_kundalikError != null) ...[
-                        Card(
-                          child: Padding(
-                            padding: const EdgeInsets.all(12),
-                            child: Row(
-                              children: [
-                                Expanded(
-                                  child: Text(
-                                    _kundalikError!,
-                                    style: text.bodySmall,
-                                  ),
-                                ),
-                                TextButton(
-                                  onPressed: _load,
-                                  child: Text(l10n.retry),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 12),
                       ],
-                    ],
+                    ),
                   ),
                 ),
+                const SizedBox(height: 12),
+              ] else if (_kundalikError != null) ...[
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            _kundalikError!,
+                            style: text.bodySmall,
+                          ),
+                        ),
+                        TextButton(
+                          onPressed: () => _loadGuidance(),
+                          child: Text(l10n.retry),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+              ] else if (_kundalik == null) ...[
+                const CardSkeletonList(count: 1),
+              ],
+            ],
+          ),
+        ),
       ),
       bottomNavigationBar: SafeArea(
         child: Padding(
@@ -514,9 +595,7 @@ class _DiaryScreenState extends State<DiaryScreen> {
               progress: kcalProgress,
               size: 108,
               strokeWidth: 9,
-              color: remaining >= 0
-                  ? context.colors.primary
-                  : context.nutri.warning,
+              color: context.colors.primary,
               centerTop: formatInt(consumed),
               centerBottom: '/ ${formatInt(targetKcal)} kcal',
               label: remaining >= 0
@@ -736,7 +815,6 @@ class _MacroRingStat extends StatelessWidget {
                       trackColor: context.colors.surfaceContainerHighest,
                       color: color,
                       refreshState: refreshState,
-                      cometLength: 0.34,
                     ),
                   ),
                 ),
@@ -766,7 +844,8 @@ class _MacroRingStat extends StatelessWidget {
             label,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: text.labelSmall?.copyWith(fontSize: 10, fontWeight: FontWeight.w600),
+            style: text.labelSmall
+                ?.copyWith(fontSize: 10, fontWeight: FontWeight.w600),
           ),
           PullMetricMotion(
             state: refreshState,
@@ -795,7 +874,6 @@ class _DiaryRingPainter extends CustomPainter {
     required this.trackColor,
     required this.color,
     required this.refreshState,
-    this.cometLength = 0.42,
   });
 
   final double progress;
@@ -803,7 +881,6 @@ class _DiaryRingPainter extends CustomPainter {
   final Color trackColor;
   final Color color;
   final PullRefreshState refreshState;
-  final double cometLength;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -821,90 +898,42 @@ class _DiaryRingPainter extends CustomPainter {
         ..color = trackColor,
     );
 
-    final baseAlpha = refreshState.refreshing
-        ? 0.28
-        : refreshState.pullProgress > 0
-            ? (1.0 - 0.55 * refreshState.pullProgress)
-            : 1.0;
+    final progressValue = progress.clamp(0.0, 1.0);
+    final pull = refreshState.pullProgress.clamp(0.0, 1.0);
+    final double startAngle;
+    final double sweepProgress;
+    if (refreshState.refreshing) {
+      startAngle = -math.pi / 2 + (refreshState.spinValue * 2 * math.pi);
+      sweepProgress = progressValue;
+    } else if (pull > 0) {
+      startAngle = -math.pi / 2;
+      sweepProgress = progressValue + ((1.0 - progressValue) * pull);
+    } else {
+      startAngle = -math.pi / 2;
+      sweepProgress = progressValue;
+    }
 
-    final clamped = progress.clamp(0.0, 1.0);
-    if (clamped > 0) {
+    final arcAlpha = refreshState.refreshing
+        ? 0.72 + (0.28 * refreshState.pulseValue)
+        : pull > 0
+            ? 1.0 - (0.18 * pull)
+            : 1.0;
+    final sweep = 2 * math.pi * sweepProgress.clamp(0.0, 1.0);
+    if (sweep > 0) {
       canvas.drawArc(
         rect,
-        -math.pi / 2,
-        2 * math.pi * clamped,
+        startAngle,
+        sweep,
         false,
         Paint()
           ..style = PaintingStyle.stroke
           ..strokeWidth = strokeWidth
           ..strokeCap = StrokeCap.round
-          ..color = color.withValues(alpha: baseAlpha),
+          ..color = color.withValues(alpha: arcAlpha),
       );
     }
 
-    if (!refreshState.refreshing && refreshState.pullProgress > 0.02) {
-      final pullSweep = 2 * math.pi * refreshState.pullProgress;
-      final pullShader = SweepGradient(
-        startAngle: 0,
-        endAngle: pullSweep.clamp(0.25, 2 * math.pi),
-        colors: [
-          color.withValues(alpha: 0.22),
-          color,
-          AppPalette.accent,
-        ],
-        transform: const GradientRotation(-math.pi / 2),
-      ).createShader(rect);
-      canvas.drawArc(
-        rect,
-        -math.pi / 2,
-        pullSweep,
-        false,
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = strokeWidth + 0.8
-          ..strokeCap = StrokeCap.round
-          ..shader = pullShader,
-      );
-    }
-
-    if (refreshState.refreshing) {
-      final startAngle = -math.pi / 2 + (refreshState.spinValue * 2 * math.pi);
-      final cometSweep = 2 * math.pi * cometLength;
-      final cometShader = SweepGradient(
-        startAngle: 0,
-        endAngle: cometSweep,
-        colors: [
-          color.withValues(alpha: 0.0),
-          color.withValues(alpha: 0.65),
-          color,
-          AppPalette.accent,
-        ],
-        stops: const [0.0, 0.38, 0.78, 1.0],
-        transform: GradientRotation(startAngle),
-      ).createShader(rect);
-      canvas.drawArc(
-        rect,
-        startAngle,
-        cometSweep,
-        false,
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = strokeWidth + 3.5
-          ..strokeCap = StrokeCap.round
-          ..color = color.withValues(alpha: 0.14),
-      );
-      canvas.drawArc(
-        rect,
-        startAngle,
-        cometSweep,
-        false,
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = strokeWidth + 0.8
-          ..strokeCap = StrokeCap.round
-          ..shader = cometShader,
-      );
-    } else if (refreshState.justCompleted) {
+    if (refreshState.justCompleted) {
       canvas.drawCircle(
         center,
         radius,
@@ -964,7 +993,7 @@ class _DiaryTopHeader extends StatelessWidget {
               ),
               const SizedBox(height: 3),
               Text(
-                '${formatDayDate(date, lang)}, ${formatWeekday(date.weekday, lang)}',
+                formatWeekdayCapitalized(date.weekday, lang),
                 style: TextStyle(
                   fontSize: 11.5,
                   color: context.nutri.muted,
@@ -978,21 +1007,37 @@ class _DiaryTopHeader extends StatelessWidget {
           message: calendarTooltip,
           child: InkWell(
             onTap: onOpenCalendar,
-            customBorder: const CircleBorder(),
+            customBorder: const StadiumBorder(),
             child: Container(
-              width: 36,
               height: 36,
+              constraints: const BoxConstraints(minWidth: 80),
+              padding: const EdgeInsets.symmetric(horizontal: 9),
               decoration: BoxDecoration(
-                shape: BoxShape.circle,
+                borderRadius: BorderRadius.circular(18),
                 color: context.colors.surface,
                 border: Border.all(
                   color: context.colors.outline.withValues(alpha: 0.55),
                 ),
               ),
-              child: Icon(
-                Icons.calendar_month_outlined,
-                size: 19,
-                color: context.colors.primary,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.calendar_month_outlined,
+                    size: 18,
+                    color: context.colors.primary,
+                  ),
+                  const SizedBox(width: 5),
+                  Text(
+                    formatDayMonthShort(date, lang),
+                    maxLines: 1,
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: context.colors.onSurface,
+                    ),
+                  ),
+                ],
               ),
             ),
           ),

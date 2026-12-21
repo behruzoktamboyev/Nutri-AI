@@ -29,6 +29,8 @@ class FoodLogEntry {
   const FoodLogEntry({
     required this.id,
     required this.nameUz,
+    this.nameRu,
+    this.nameEn,
     required this.mealSlot,
     required this.weightG,
     required this.kcal,
@@ -43,6 +45,8 @@ class FoodLogEntry {
 
   final String id;
   final String nameUz;
+  final String? nameRu;
+  final String? nameEn;
   final MealSlot mealSlot;
   final double weightG;
   final double kcal;
@@ -54,8 +58,52 @@ class FoodLogEntry {
   final int? dishId;
   final String? sourceNote;
 
+  factory FoodLogEntry.fromJson(Map<String, dynamic> json) {
+    final sourceWire = json['source'] as String? ?? 'manual';
+    final source = switch (sourceWire) {
+      'plan' => FoodSource.plan,
+      'order' => FoodSource.order,
+      'photo' => FoodSource.photo,
+      _ => FoodSource.manual,
+    };
+    return FoodLogEntry(
+      id: json['id'] as String? ?? '',
+      nameUz: json['name_uz'] as String? ?? json['title_uz'] as String? ?? 'Taom',
+      nameRu: json['name_ru'] as String? ?? json['title_ru'] as String?,
+      nameEn: json['name_en'] as String? ?? json['title_en'] as String?,
+      mealSlot: MealSlot.fromWire(json['meal_slot'] as String?),
+      weightG: (json['weight_g'] as num?)?.toDouble() ?? 0,
+      kcal: (json['kcal'] as num?)?.toDouble() ?? 0,
+      proteinG: (json['protein_g'] as num?)?.toDouble() ?? 0,
+      fatG: (json['fat_g'] as num?)?.toDouble() ?? 0,
+      carbsG: (json['carbs_g'] as num?)?.toDouble() ?? 0,
+      source: source,
+      consumedAt: DateTime.tryParse(json['consumed_at'] as String? ?? '') ??
+          DateTime.now(),
+      dishId: (json['dish_id'] as num?)?.toInt(),
+      sourceNote: json['source_note'] as String?,
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'name_uz': nameUz,
+        'meal_slot': mealSlot.wire,
+        'weight_g': weightG,
+        'kcal': kcal,
+        'protein_g': proteinG,
+        'fat_g': fatG,
+        'carbs_g': carbsG,
+        'source': source.wire,
+        'consumed_at': consumedAt.toIso8601String(),
+        'dish_id': dishId,
+        'source_note': sourceNote,
+      };
+
   FoodLogEntry copyWith({
     String? nameUz,
+    String? nameRu,
+    String? nameEn,
     MealSlot? mealSlot,
     double? weightG,
     double? kcal,
@@ -68,6 +116,8 @@ class FoodLogEntry {
     return FoodLogEntry(
       id: id,
       nameUz: nameUz ?? this.nameUz,
+      nameRu: nameRu ?? this.nameRu,
+      nameEn: nameEn ?? this.nameEn,
       mealSlot: mealSlot ?? this.mealSlot,
       weightG: weightG ?? this.weightG,
       kcal: kcal ?? this.kcal,
@@ -90,6 +140,21 @@ class DailyDiary {
 
   final DateTime date;
   final List<FoodLogEntry> entries;
+
+  factory DailyDiary.fromJson(Map<String, dynamic> json) {
+    return DailyDiary(
+      date: DateTime.tryParse(json['date'] as String? ?? '') ?? DateTime.now(),
+      entries: (json['entries'] as List? ?? const [])
+          .whereType<Map>()
+          .map((item) => FoodLogEntry.fromJson(Map<String, dynamic>.from(item)))
+          .toList(),
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+        'date': date.toIso8601String(),
+        'entries': entries.map((entry) => entry.toJson()).toList(),
+      };
 
   List<FoodLogEntry> entriesFor(MealSlot slot) {
     final list = entries.where((entry) => entry.mealSlot == slot).toList();

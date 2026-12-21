@@ -80,8 +80,7 @@ class _DishDetailScreenState extends State<DishDetailScreen> {
   double get _proteinPer100g =>
       _variant?.proteinGPer100g ?? _dish!.proteinGPer100g;
   double get _fatPer100g => _variant?.fatGPer100g ?? _dish!.fatGPer100g;
-  double get _carbsPer100g =>
-      _variant?.carbsGPer100g ?? _dish!.carbsGPer100g;
+  double get _carbsPer100g => _variant?.carbsGPer100g ?? _dish!.carbsGPer100g;
 
   Future<void> _addToDiary() async {
     final dish = _dish;
@@ -162,13 +161,20 @@ class _DishDetailScreenState extends State<DishDetailScreen> {
     final dish = _dish;
     return Scaffold(
       appBar: AppBar(
-        title: Text(dish?.nameUz ?? l10n.dishesTitle),
+        title: Text(
+          dish == null
+              ? l10n.dishesTitle
+              : context.foodName(
+                  dish.nameUz,
+                  slug: dish.slug,
+                  nameRu: dish.nameRu,
+                  nameEn: dish.nameEn,
+                ),
+        ),
         actions: [
           if (dish != null)
             IconButton(
-              tooltip: _favorite
-                  ? l10n.removeFavorite
-                  : l10n.favoriteAdded,
+              tooltip: _favorite ? l10n.removeFavorite : l10n.favoriteAdded,
               onPressed: () {
                 setState(() => _favorite = !_favorite);
                 showAppSnackBar(
@@ -244,7 +250,12 @@ class _DishDetailScreenState extends State<DishDetailScreen> {
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
       children: [
         MealThumbnail(
-          label: dish.nameUz,
+          label: context.foodName(
+            dish.nameUz,
+            slug: dish.slug,
+            nameRu: dish.nameRu,
+            nameEn: dish.nameEn,
+          ),
           slug: dish.slug,
           imageUrl: dish.imageUrl,
           width: double.infinity,
@@ -256,7 +267,17 @@ class _DishDetailScreenState extends State<DishDetailScreen> {
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Expanded(child: Text(dish.nameUz, style: text.headlineSmall)),
+            Expanded(
+              child: Text(
+                context.foodName(
+                  dish.nameUz,
+                  slug: dish.slug,
+                  nameRu: dish.nameRu,
+                  nameEn: dish.nameEn,
+                ),
+                style: text.headlineSmall,
+              ),
+            ),
             if (dish.verifiedByDietitian)
               AppPill(
                 label: l10n.verified,
@@ -329,7 +350,7 @@ class _DishDetailScreenState extends State<DishDetailScreen> {
           ),
           if (variant != null) ...[
             const SizedBox(height: 6),
-            Text(variant.nameUz, style: text.bodySmall),
+            Text(context.foodName(variant.nameUz), style: text.bodySmall),
           ],
         ],
         const SizedBox(height: 16),
@@ -348,7 +369,7 @@ class _DishDetailScreenState extends State<DishDetailScreen> {
                       ),
                     ),
                     Text(
-                      formatGrams(_grams),
+                      context.nutrition.grams(_grams),
                       style: text.titleSmall?.copyWith(
                         color: context.colors.primary,
                       ),
@@ -360,7 +381,7 @@ class _DishDetailScreenState extends State<DishDetailScreen> {
                   min: 30,
                   max: maxGrams,
                   divisions: ((maxGrams - 30) / 10).round(),
-                  label: formatGrams(_grams),
+                  label: context.nutrition.grams(_grams),
                   onChanged: (value) =>
                       setState(() => _grams = (value / 10).round() * 10.0),
                 ),
@@ -403,11 +424,15 @@ class _DishDetailScreenState extends State<DishDetailScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(l10n.nutritionPerPortion, style: text.labelMedium),
-                        Text(formatKcal(kcal), style: text.headlineSmall),
+                        Text(context.nutrition.kcal(kcal), style: text.headlineSmall),
                       ],
                     ),
                     Text(
-                      'O ${formatGrams(protein)} · Y ${formatGrams(fat)} · U ${formatGrams(carbs)}',
+                      context.nutrition.macrosLine(
+                        protein: protein,
+                        fat: fat,
+                        carbs: carbs,
+                      ),
                       style: text.bodySmall,
                     ),
                   ],
@@ -426,21 +451,27 @@ class _DishDetailScreenState extends State<DishDetailScreen> {
               children: [
                 _MacroRow(
                   label: l10n.dailyKcal,
-                  value: formatKcal(_kcalPer100g),
+                  value: context.nutrition.kcal(_kcalPer100g),
                 ),
                 const Divider(),
                 _MacroRow(
                   label: l10n.protein,
-                  value: formatGrams(_proteinPer100g),
+                  value: context.nutrition.grams(_proteinPer100g),
                 ),
                 const Divider(),
-                _MacroRow(label: l10n.fat, value: formatGrams(_fatPer100g)),
+                _MacroRow(
+                  label: l10n.fat,
+                  value: context.nutrition.grams(_fatPer100g),
+                ),
                 const Divider(),
-                _MacroRow(label: l10n.carbs, value: formatGrams(_carbsPer100g)),
+                _MacroRow(
+                  label: l10n.carbs,
+                  value: context.nutrition.grams(_carbsPer100g),
+                ),
                 const Divider(),
                 _MacroRow(
                   label: l10n.fiber,
-                  value: formatGrams(
+                  value: context.nutrition.grams(
                     variant?.fiberGPer100g ?? dish.fiberGPer100g,
                   ),
                 ),
@@ -458,15 +489,18 @@ class _DishDetailScreenState extends State<DishDetailScreen> {
                   (ingredient) => ListTile(
                     dense: true,
                     leading: MealThumbnail(
-                      label: ingredient.ingredientNameUz,
+                      label: context.foodName(ingredient.ingredientNameUz),
                       width: 36,
                       height: 36,
                       radius: 9,
                       icon: Icons.eco_outlined,
                     ),
-                    title: Text(ingredient.ingredientNameUz, style: text.bodyMedium),
+                    title: Text(
+                      context.foodName(ingredient.ingredientNameUz),
+                      style: text.bodyMedium,
+                    ),
                     trailing: Text(
-                      formatGrams(ingredient.weightG),
+                      context.nutrition.grams(ingredient.weightG),
                       style: text.bodySmall,
                     ),
                   ),

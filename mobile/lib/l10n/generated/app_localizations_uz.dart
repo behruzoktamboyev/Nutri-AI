@@ -147,6 +147,12 @@ class AppLocalizationsUz extends AppLocalizations {
   String get fullNameLabel => 'To\'liq ism';
 
   @override
+  String get firstNameLabel => 'Ism';
+
+  @override
+  String get lastNameLabel => 'Familiya';
+
+  @override
   String get emailLabel => 'Email';
 
   @override
@@ -157,6 +163,54 @@ class AppLocalizationsUz extends AppLocalizations {
 
   @override
   String get consentLabel => 'Foydalanish shartlariga roziman';
+
+  @override
+  String get termsConsentPrefix => 'Men ';
+
+  @override
+  String get termsLinkLabel => 'Foydalanish shartlari';
+
+  @override
+  String get termsConsentSuffix => 'ga roziman';
+
+  @override
+  String get termsPrivacyTitle => 'Foydalanish shartlari va maxfiylik';
+
+  @override
+  String get termsPrivacyIntro =>
+      'Nutri AI xizmatlaridan foydalanishdan oldin quyidagi shartlar va maxfiylik qoidalari bilan tanishib chiqing.';
+
+  @override
+  String get termsPrivacyUseTitle => 'Foydalanish shartlari';
+
+  @override
+  String get termsPrivacyUseBody =>
+      'Nutri AI sog\'lom ovqatlanish va kunlik kaloriya hisob-kitoblarini qo\'llab-quvvatlash uchun taqdim etiladi. Xizmatdan foydalanganda kiritilgan ma\'lumotlarning to\'g\'riligi uchun foydalanuvchi javobgar bo\'ladi.\n\nIlovadagi tavsiyalar umumiy axborot xarakteriga ega. Tibbiy holat, homiladorlik yoki surunkali kasallik mavjud bo\'lsa, parhezni o\'zgartirishdan oldin shifokor yoki dietolog bilan maslahatlashing.';
+
+  @override
+  String get termsPrivacyPrivacyTitle => 'Maxfiylik siyosati';
+
+  @override
+  String get termsPrivacyPrivacyBody =>
+      'Biz sizning profil ma\'lumotlaringiz, ovqatlanish yozuvlari va ilova sozlamalarini xizmatni taqdim etish, hisob-kitoblarni shaxsiylashtirish va texnik xatolarni bartaraf etish maqsadida qayta ishlaymiz.\n\nMa\'lumotlaringiz uchinchi shaxslarga sotilmaydi. Xizmat doirasida zarur bo\'lgan ma\'lumotlar xavfsiz ulanish orqali uzatiladi va ilova ichidagi maxfiylik sozlamalari orqali boshqariladi.';
+
+  @override
+  String get termsPrivacyHealthTitle => 'Sog\'liq ma\'lumotlari';
+
+  @override
+  String get termsPrivacyHealthBody =>
+      'Sog\'liq holatlari, allergiyalar va dori-darmonlar haqidagi ma\'lumotlar sizga mos parhez stolini tanlash uchun ishlatiladi. Ushbu ma\'lumotlarni to\'g\'ri va dolzarb saqlash foydalanuvchi zimmasida.\n\nAI tavsiyalari shifokor tashxisi yoki davolash rejasini almashtirmaydi.';
+
+  @override
+  String get termsPrivacyAiTitle => 'AI tavsiyalari';
+
+  @override
+  String get termsPrivacyAiBody =>
+      'AI yordamchi taqdim etgan javoblar umumiy ma\'lumot uchun mo\'ljallangan bo\'lib, individual tibbiy maslahat hisoblanmaydi. Allergiya yoki salomatlikka oid shubha tug\'ilsa, mutaxassisga murojaat qiling.';
+
+  @override
+  String get termsPrivacyFooter =>
+      'Oxirgi yangilanish: 2026-yil dekabr. Yakuniy huquqiy matn tasdiqlangach, ushbu sahifa yangilanadi.';
 
   @override
   String get alreadyHave => 'Hisobingiz bormi?';
@@ -323,6 +377,12 @@ class AppLocalizationsUz extends AppLocalizations {
   String get tdeeLabel => 'TDEE';
 
   @override
+  String get bmrSubtitle => 'Dam olish holatida sarflanadigan kaloriya';
+
+  @override
+  String get tdeeSubtitle => 'Kunlik jami sarflanadigan kaloriya';
+
+  @override
   String get dailyKcal => 'Kunlik kaloriya';
 
   @override
@@ -330,6 +390,17 @@ class AppLocalizationsUz extends AppLocalizations {
 
   @override
   String get resultNote => 'Taxminiy hisob; keyin tahrirlash mumkin.';
+
+  @override
+  String get safetyConsentLabel => 'Xavfsizlik shartlariga roziman';
+
+  @override
+  String get safetyDisclaimer =>
+      'AI xulosasi va parhez tavsiyalari umumiy ma\'lumot uchun bo\'lib, tibbiy tashxis yoki shifokor maslahati o\'rnini bosmaydi.';
+
+  @override
+  String get safetyConsentRequired =>
+      'Davom etish uchun xavfsizlik shartlariga rozilik bering';
 
   @override
   String get editManually => 'Qo\'lda tahrirlash';
@@ -760,7 +831,7 @@ class AppLocalizationsUz extends AppLocalizations {
   String get candidateSelect => 'Taomni tanlang';
 
   @override
-  String get planTitle => 'Reja';
+  String get planTitle => 'Taomnoma';
 
   @override
   String get weekPlan => '7 kun';
@@ -797,7 +868,7 @@ class AppLocalizationsUz extends AppLocalizations {
   String get orderButton => 'Buyurtma qilish';
 
   @override
-  String get shoppingList => 'Xarid ro\'yxati';
+  String get shoppingList => 'Masalliqlar';
 
   @override
   String get planGeneratorTitle => 'Reja turi';
@@ -813,7 +884,7 @@ class AppLocalizationsUz extends AppLocalizations {
 
   @override
   String get planLocked =>
-      '7 kunlik reja, cheksiz almashtirish va xarid ro\'yxati Premium obunada mavjud.';
+      '7 kunlik reja, cheksiz almashtirish va masalliqlar Premium obunada mavjud.';
 
   @override
   String dayTotal(String actual, String target) {
@@ -824,17 +895,7 @@ class AppLocalizationsUz extends AppLocalizations {
   String get withinTolerance => '±5% ichida';
 
   @override
-  String get groceriesTitle => 'Xarid ro\'yxati';
-
-  @override
-  String groceriesProgress(int checked, int total) {
-    return '$checked/$total olindi';
-  }
-
-  @override
-  String familyMultiplier(int n) {
-    return 'Oila uchun ×$n';
-  }
+  String get groceriesTitle => 'Masalliqlar';
 
   @override
   String get planUpdated => 'Reja yangilandi';
@@ -1008,7 +1069,7 @@ class AppLocalizationsUz extends AppLocalizations {
 
   @override
   String get premiumBenefits =>
-      '7 kunlik AI reja, cheksiz almashtirish, xarid ro\'yxati va oila rejimi.';
+      '7 kunlik AI reja, cheksiz almashtirish, aqlli masalliqlar va oila rejimi.';
 
   @override
   String get premiumBillingNote =>
@@ -1109,7 +1170,7 @@ class AppLocalizationsUz extends AppLocalizations {
   String get loginWithPassword => 'Parol bilan kirish';
 
   @override
-  String get phoneExample => '+998 90 123 45 67';
+  String get phoneExample => '+998 90-123-45-67';
 
   @override
   String get consentRequired => 'Foydalanish shartlariga rozilik bildiring';
@@ -1186,7 +1247,7 @@ class AppLocalizationsUz extends AppLocalizations {
   }
 
   @override
-  String get invalidAge => 'Yosh 14–100 orasida bo\'lsin';
+  String get invalidAge => 'Yosh 14 yoki undan katta bo\'lsin';
 
   @override
   String get invalidHeight => 'Bo\'y 100–250 sm orasida bo\'lsin';
@@ -1195,7 +1256,7 @@ class AppLocalizationsUz extends AppLocalizations {
   String get invalidWeight => 'Vazn 30–300 kg orasida bo\'lsin';
 
   @override
-  String get householdHint => 'Retsept va xarid ro\'yxati shu songa moslanadi.';
+  String get householdHint => 'Retsept va masalliqlar shu songa moslanadi.';
 
   @override
   String get calculatedTargets => 'Avtomatik hisoblangan';
@@ -1358,7 +1419,24 @@ class AppLocalizationsUz extends AppLocalizations {
   String get orderExternal => 'Buyurtmaga o\'tish';
 
   @override
-  String get groceryEmpty => 'Xarid ro\'yxati bo\'sh';
+  String get groceryEmpty => 'Masalliqlar yo\'q';
+
+  @override
+  String get mixThem => 'Aralashtirish';
+
+  @override
+  String get mixThemTitle => 'AI taom g\'oyalari';
+
+  @override
+  String get mixThemLoading => 'Taom g\'oyalari tayyorlanmoqda...';
+
+  @override
+  String mixThemPrompt(String ingredients) {
+    return 'Quyidagi masalliqlardan tayyorlash mumkin bo\'lgan 3 ta sog\'lom taom g\'oyasini taklif qiling: $ingredients. Mening sog\'lig\'im, kasalliklarim, allergiyalarim va yoqtirmaydigan mahsulotlarimni albatta hisobga oling.';
+  }
+
+  @override
+  String get mixThemConditionsLabel => 'Sog\'liq holatlari';
 
   @override
   String get groceryRemaining => 'Qolgan';
@@ -2565,12 +2643,6 @@ class AppLocalizationsUz extends AppLocalizations {
       'Bir nechta tanlash mumkin; kasallik bo\'lmasa bo\'sh qoldiring.';
 
   @override
-  String get medicationsLabel => 'Qabul qilayotgan dori-darmonlar';
-
-  @override
-  String get medicationsHint => 'Ixtiyoriy: nomi va dozasi';
-
-  @override
   String get healthNotesLabel => 'Qo\'shimcha izohlar';
 
   @override
@@ -2709,6 +2781,9 @@ class AppLocalizationsUz extends AppLocalizations {
 
   @override
   String get healthConditionOther => 'Boshqa holat';
+
+  @override
+  String get healthConditionOtherHint => 'Kasallik yoki holat nomini yozing';
 
   @override
   String get dietTable1Title => 'Oshqozon yarasi';
@@ -3095,6 +3170,97 @@ class AppLocalizationsUz extends AppLocalizations {
   String get aiMemorySubtitle => 'AI yodda tutadigan ma\'lumotlar va qaydlar';
 
   @override
+  String get aiMemoryIntro =>
+      'AI maslahatchi suhbat davomida siz aytgan afzalliklar, allergiyalar, odatlar va sog\'liq holatlarini qurilmada saqlaydi va keyingi javoblarda hisobga oladi.';
+
+  @override
+  String get aiMemoryProfileSummaryTitle => 'Profil ma\'lumotlari';
+
+  @override
+  String aiMemorySavedTitle(int count) {
+    return 'Saqlangan qaydlar ($count)';
+  }
+
+  @override
+  String get aiMemoryEmptyTitle => 'Hozircha shaxsiy qaydlar yo\'q';
+
+  @override
+  String get aiMemoryEmptyMessage =>
+      'Odatlaringiz, afzalliklaringiz yoki eslatmalarni qo\'shing. Suhbatda aytilgan muhim ma\'lumotlar ham avtomatik saqlanadi.';
+
+  @override
+  String get aiMemoryAdd => 'Qayd qo\'shish';
+
+  @override
+  String get aiMemoryEditTitle => 'Xotirani tahrirlash';
+
+  @override
+  String get aiMemoryDeleteTitle => 'Xotirani o\'chirish';
+
+  @override
+  String get aiMemoryHint =>
+      'Masalan: Kechqurun 20:00 dan keyin shirinlik va non yemayman';
+
+  @override
+  String get aiMemoryCategory => 'Kategoriya';
+
+  @override
+  String get aiMemorySavedToast => 'Xotira saqlandi';
+
+  @override
+  String get aiMemoryUpdatedToast => 'Xotira yangilandi';
+
+  @override
+  String get aiMemoryDeletedToast => 'Xotira o\'chirildi';
+
+  @override
+  String aiMemoryUpdatedOn(String date) {
+    return 'Yangilangan: $date';
+  }
+
+  @override
+  String get aiMemoryCategoryDislike => 'Yoqtirmaydigan';
+
+  @override
+  String get aiMemoryCategoryLike => 'Yoqtiradigan';
+
+  @override
+  String get aiMemoryCategoryAllergy => 'Allergiya';
+
+  @override
+  String get aiMemoryCategoryDietHabit => 'Parhez odati';
+
+  @override
+  String get aiMemoryCategoryHealthFact => 'Salomatlik holati';
+
+  @override
+  String get aiMemoryCategoryGeneral => 'Umumiy';
+
+  @override
+  String get chatErrorOffline =>
+      'Internet aloqasi yo\'q. Ulanishni tekshirib, qayta urinib ko\'ring.';
+
+  @override
+  String get chatErrorTimeout =>
+      'So\'rov juda uzoq davom etdi. Sekin ulanishda qayta urinib ko\'ring.';
+
+  @override
+  String get chatErrorRateLimit =>
+      'Juda ko\'p so\'rov yuborildi. Birozdan so\'ng qayta urinib ko\'ring.';
+
+  @override
+  String get chatErrorServer =>
+      'Serverda xatolik yuz berdi. Keyinroq qayta urinib ko\'ring.';
+
+  @override
+  String get chatErrorEmptyResponse =>
+      'AI bo\'sh yoki bloklangan javob qaytardi. Qayta urinib ko\'ring.';
+
+  @override
+  String get chatErrorParse =>
+      'AI javobini o\'qib bo\'lmadi. Qayta urinib ko\'ring.';
+
+  @override
   String get themeLabel => 'Mavzu';
 
   @override
@@ -3182,4 +3348,170 @@ class AppLocalizationsUz extends AppLocalizations {
   @override
   String get chatSafetyPrecaution =>
       'Eslatma: allergiya va shaxsiy holatingizni hisobga oling; surunkali kasallikda shifokor bilan maslahatlashing.';
+
+  @override
+  String get unitKcal => 'kkal';
+
+  @override
+  String get unitGram => 'g';
+
+  @override
+  String get unitMilliliter => 'ml';
+
+  @override
+  String get unitKilogram => 'kg';
+
+  @override
+  String get unitLiter => 'l';
+
+  @override
+  String get ingredientCatMeatFish => 'Go\'sht va baliq';
+
+  @override
+  String get ingredientCatEggsDairy => 'Tuxum va sut mahsulotlari';
+
+  @override
+  String get ingredientCatGrains => 'Don va kraxmal';
+
+  @override
+  String get ingredientCatLegumes => 'Dukkaklilar';
+
+  @override
+  String get ingredientCatVegetables => 'Sabzavotlar';
+
+  @override
+  String get ingredientCatGreens => 'Ko\'kat va ziravorlar';
+
+  @override
+  String get ingredientCatFruits => 'Mevalar';
+
+  @override
+  String get ingredientCatOilsFats => 'Yog\'lar';
+
+  @override
+  String get ingredientCatNuts => 'Yong\'oqlar';
+
+  @override
+  String get ingredientCatBeverages => 'Ichimliklar';
+
+  @override
+  String get ingredientCatSpicesSweets => 'Shirinlik va ziravorlar';
+
+  @override
+  String get ingredientCatOther => 'Boshqa';
+
+  @override
+  String get ingredientsSearchHint => 'Masalliq qidirish (uz, ru, en)';
+
+  @override
+  String get ingredientsSearchEmptyTitle => 'Masalliq topilmadi';
+
+  @override
+  String get ingredientsSearchEmptyBody =>
+      'Boshqa nom bilan qidiring yoki qidiruvni tozalang.';
+
+  @override
+  String get ingredientsResetSearch => 'Qidiruvni tozalash';
+
+  @override
+  String get ingredientsClearSelection => 'Tozalash';
+
+  @override
+  String ingredientsSelectedCount(String count) {
+    return 'Tanlangan: $count';
+  }
+
+  @override
+  String get ingredientsUnmatchedTitle => 'Katalogda topilmagan';
+
+  @override
+  String get ingredientsUnmatchedHint =>
+      'Bu nomlar katalogda yo\'q, ularni qo\'lda tanlang.';
+
+  @override
+  String ingredientsMixCta(String count) {
+    return 'Aralashtirish ($count)';
+  }
+
+  @override
+  String get ingredientsMixEmptySelection =>
+      'Avval kamida bitta masalliq tanlang.';
+
+  @override
+  String get aiActionConfirm => 'Kundalikka qo\'shish';
+
+  @override
+  String get aiActionEdit => 'Tahrirlash';
+
+  @override
+  String get aiActionDismiss => 'Bekor qilish';
+
+  @override
+  String get aiActionLogged => 'Kundalikka qo\'shildi';
+
+  @override
+  String get aiActionUndo => 'Bekor qilish';
+
+  @override
+  String get aiActionWaterLogged => 'Qayd etildi';
+
+  @override
+  String get aiActionEditTitle => 'Yozuvni tahrirlash';
+
+  @override
+  String get aiActionMealSlot => 'Ovqat vaqti';
+
+  @override
+  String get aiActionAmountGrams => 'Miqdor (g)';
+
+  @override
+  String get aiActionAmountMl => 'Suv (ml)';
+
+  @override
+  String get aiActionSave => 'Saqlash';
+
+  @override
+  String get aiActionReady => 'Kundalikka qo\'shishni tasdiqlaysizmi?';
+
+  @override
+  String get aiActionLogFailed =>
+      'Kundalikka yozib bo\'lmadi. Qayta urinib ko\'ring.';
+
+  @override
+  String get aiActionUndone => 'Yozuv o\'chirildi';
+
+  @override
+  String get aiActionDismissed => 'Bekor qilindi';
+
+  @override
+  String get aiActionLogging => 'Saqlanmoqda...';
+
+  @override
+  String get aiActionWaterTitle => 'Suv qayd etish';
+
+  @override
+  String get aiActionMealTitle => 'Taomni kundalikka qo\'shish';
+
+  @override
+  String get aiActionNoItems => 'Yozuv uchun ma\'lumot yetarli emas.';
+
+  @override
+  String get aiIngredientBridgeTitle => 'Masalliqlar';
+
+  @override
+  String aiIngredientBridgeUnmatched(String terms) {
+    return 'Katalogda yo\'q: $terms';
+  }
+
+  @override
+  String aiIngredientBridgeOpen(String count) {
+    return 'Masalliqlarda ochish ($count)';
+  }
+
+  @override
+  String get aiIngredientBridgeNoMatch => 'Mos masalliq topilmadi.';
+
+  @override
+  String get ingredientsPlanPreselected =>
+      'Reja bo\'yicha tanlangan masalliqlar';
 }

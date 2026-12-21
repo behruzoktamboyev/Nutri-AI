@@ -607,8 +607,9 @@ class _SuggestedMealCard extends StatelessWidget {
     final text = Theme.of(context).textTheme;
     final stats = <String>[
       if (item.portionG != null && item.portionG! > 0)
-        formatGrams(item.portionG!),
-      if (item.kcal != null && item.kcal! > 0) formatKcal(item.kcal!),
+        context.nutrition.grams(item.portionG!),
+      if (item.kcal != null && item.kcal! > 0)
+        context.nutrition.kcal(item.kcal!),
     ];
     final colors = context.colors;
     return Material(
@@ -635,7 +636,11 @@ class _SuggestedMealCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               MealThumbnail(
-                label: item.foodNameUz,
+                label: context.foodName(
+                  item.foodNameUz,
+                  nameRu: item.nameRu,
+                  nameEn: item.nameEn,
+                ),
                 imageUrl: item.imageUrl,
                 width: 88,
                 height: 88,
@@ -652,7 +657,11 @@ class _SuggestedMealCard extends StatelessWidget {
                       children: [
                         Expanded(
                           child: Text(
-                            item.foodNameUz,
+                            context.foodName(
+                              item.foodNameUz,
+                              nameRu: item.nameRu,
+                              nameEn: item.nameEn,
+                            ),
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                             style: text.titleSmall?.copyWith(height: 1.2),
@@ -694,7 +703,7 @@ class _SuggestedMealCard extends StatelessWidget {
                             ),
                             child: OdometerNumber(
                               value:
-                                  '${l10n.protein} ${formatGrams(item.proteinG!)}',
+                                  '${l10n.protein} ${context.nutrition.grams(item.proteinG!)}',
                               replayKey: replayKey,
                               duration: const Duration(milliseconds: 780),
                               minSpins: 3,
@@ -796,7 +805,11 @@ void _showKundalikFoodDetails(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   MealThumbnail(
-                    label: item.foodNameUz,
+                    label: sheetContext.foodName(
+                      item.foodNameUz,
+                      nameRu: item.nameRu,
+                      nameEn: item.nameEn,
+                    ),
                     imageUrl: item.imageUrl,
                     width: 88,
                     height: 88,
@@ -807,7 +820,14 @@ void _showKundalikFoodDetails(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(item.foodNameUz, style: text.titleMedium),
+                        Text(
+                          sheetContext.foodName(
+                            item.foodNameUz,
+                            nameRu: item.nameRu,
+                            nameEn: item.nameEn,
+                          ),
+                          style: text.titleMedium,
+                        ),
                         const SizedBox(height: 6),
                         Wrap(
                           spacing: 6,
@@ -816,7 +836,7 @@ void _showKundalikFoodDetails(
                             if (item.portionG != null && item.portionG! > 0)
                               AppPill(
                                 label:
-                                    '${formatGrams(item.portionG!)} · ${formatKcal(item.kcal ?? 0)}',
+                                    '${sheetContext.nutrition.grams(item.portionG!)} · ${sheetContext.nutrition.kcal(item.kcal ?? 0)}',
                                 background: colors.primaryContainer,
                                 foreground: colors.primary,
                               ),
@@ -869,7 +889,7 @@ void _showKundalikFoodDetails(
                     Expanded(
                       child: _DetailMacroTile(
                         label: l10n.protein,
-                        value: formatGrams(item.proteinG ?? 0),
+                        value: sheetContext.nutrition.grams(item.proteinG ?? 0),
                         background: colors.primaryContainer,
                         foreground: colors.primary,
                       ),
@@ -878,7 +898,7 @@ void _showKundalikFoodDetails(
                     Expanded(
                       child: _DetailMacroTile(
                         label: l10n.fat,
-                        value: formatGrams(item.fatG ?? 0),
+                        value: sheetContext.nutrition.grams(item.fatG ?? 0),
                         background: sheetContext.nutri.warningContainer,
                         foreground: sheetContext.nutri.fat,
                       ),
@@ -887,7 +907,7 @@ void _showKundalikFoodDetails(
                     Expanded(
                       child: _DetailMacroTile(
                         label: l10n.carbs,
-                        value: formatGrams(item.carbsG ?? 0),
+                        value: sheetContext.nutrition.grams(item.carbsG ?? 0),
                         background: sheetContext.nutri.accentContainer,
                         foreground: colors.secondary,
                       ),

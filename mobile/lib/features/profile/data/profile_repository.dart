@@ -22,6 +22,8 @@ abstract class ProfileRepository {
   Future<OnboardingConclusion> getOnboardingAiConclusion(
     OnboardingConclusionRequest request,
   );
+  Future<void> saveOnboardingStep(String stepKey, Map<String, dynamic> data);
+  Future<void> completeOnboarding();
 }
 
 class ApiProfileRepository implements ProfileRepository {
@@ -138,6 +140,22 @@ class ApiProfileRepository implements ProfileRepository {
       body: request.toJson(),
     );
     return OnboardingConclusion.fromJson(json as Map<String, dynamic>);
+  }
+
+  @override
+  Future<void> saveOnboardingStep(
+    String stepKey,
+    Map<String, dynamic> data,
+  ) async {
+    await _client.put(
+      '/api/v1/onboarding/step/$stepKey',
+      body: {'data': data},
+    );
+  }
+
+  @override
+  Future<void> completeOnboarding() async {
+    await _client.post('/api/v1/onboarding/complete');
   }
 
   String _isoDate(DateTime date) {

@@ -163,7 +163,9 @@ class MockProfileRepository implements ProfileRepository {
       waterMl: estimate.waterMl,
       needsDietitianReview: request.age < 18,
       reviewReasons: request.age < 18
-          ? const ['Voyaga yetmaganlar uchun shifokor nazorati tavsiya etiladi.']
+          ? const [
+              'Voyaga yetmaganlar uchun shifokor nazorati tavsiya etiladi.'
+            ]
           : const [],
       conclusionText:
           '**BMI $bmi** va maqsad vazningiz **${request.targetWeightKg} kg** asosida kunlik me\'yor **${estimate.targetKcal} kcal** qilib belgilandi.\n\n'
@@ -172,11 +174,27 @@ class MockProfileRepository implements ProfileRepository {
       keyFocusPoints: [
         'BMI $bmi ($cat) — ${estimate.targetKcal} kcal/kun',
         'Tavsiya etilgan stol: №$tableId',
-        if (restrictions.isNotEmpty) 'Cheklovlar: $restrictions' else 'Suv me\'yori: ${estimate.waterMl} ml',
+        if (restrictions.isNotEmpty)
+          'Cheklovlar: $restrictions'
+        else
+          'Suv me\'yori: ${estimate.waterMl} ml',
       ],
       provider: 'mock',
       fallbackUsed: false,
     );
+  }
+
+  @override
+  Future<void> saveOnboardingStep(
+    String stepKey,
+    Map<String, dynamic> data,
+  ) async {
+    await Future<void>.delayed(const Duration(milliseconds: 40));
+  }
+
+  @override
+  Future<void> completeOnboarding() async {
+    await Future<void>.delayed(const Duration(milliseconds: 120));
   }
 
   String _key(DateTime date) {

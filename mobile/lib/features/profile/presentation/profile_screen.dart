@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../../../app/app_scope.dart';
+import '../../../app/intro_launch_screen.dart';
 import '../../../core/l10n/l10n_ext.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/error_text.dart';
@@ -14,7 +15,6 @@ import '../../chat/presentation/ai_memory_screen.dart';
 import '../../diet_tables/domain/diet_table_catalog.dart';
 import '../../diet_tables/presentation/diet_tables_screen.dart';
 import '../../dishes/presentation/dish_search_screen.dart';
-import '../../dishes/presentation/my_recipes_screen.dart';
 import '../../marketplace/presentation/orders_screen.dart';
 import '../models/profile_models.dart';
 import 'dietitians_screen.dart';
@@ -89,6 +89,28 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
+  void _openIntroReplay() {
+    Navigator.of(context).push<void>(
+      PageRouteBuilder<void>(
+        opaque: true,
+        transitionDuration: const Duration(milliseconds: 250),
+        reverseTransitionDuration: const Duration(milliseconds: 250),
+        pageBuilder: (context, animation, secondaryAnimation) =>
+            const IntroLaunchScreen(replayOnly: true),
+        transitionsBuilder: (context, animation, secondaryAnimation, child) {
+          final curved = CurvedAnimation(
+            parent: animation,
+            curve: Curves.easeOutCubic,
+          );
+          return ColoredBox(
+            color: const Color(0xFF000000),
+            child: FadeTransition(opacity: curved, child: child),
+          );
+        },
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
@@ -158,12 +180,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     ),
                     const Divider(height: 1),
                     _MenuTile(
-                      icon: Icons.restaurant_menu_outlined,
-                      title: l10n.myRecipesTitle,
-                      onTap: () => _open(const MyRecipesScreen()),
-                    ),
-                    const Divider(height: 1),
-                    _MenuTile(
                       icon: Icons.menu_book_outlined,
                       title: l10n.dishesTitle,
                       onTap: () => _open(const DishSearchScreen()),
@@ -224,7 +240,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     ),
                     ButtonSegment(
                       value: ThemeMode.system,
-                      icon: const Icon(Icons.brightness_auto_outlined, size: 18),
+                      icon:
+                          const Icon(Icons.brightness_auto_outlined, size: 18),
                       label: Text(l10n.themeSystem),
                     ),
                   ],
@@ -288,8 +305,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
             ),
             const SizedBox(height: 16),
             Card(
+              child: _MenuTile(
+                icon: Icons.play_circle_outline_rounded,
+                title: "Intro animatsiyani ko'rish",
+                onTap: _openIntroReplay,
+              ),
+            ),
+            const SizedBox(height: 16),
+            Card(
               child: ListTile(
-                leading: Icon(Icons.logout_rounded, color: context.colors.error),
+                leading:
+                    Icon(Icons.logout_rounded, color: context.colors.error),
                 title: Text(
                   l10n.logout,
                   style: TextStyle(color: context.colors.error),
@@ -412,9 +438,8 @@ class _ExtendedProfileHero extends StatelessWidget {
                             ],
                           )
                         : null,
-                    color: isPremium
-                        ? null
-                        : Colors.white.withValues(alpha: 0.25),
+                    color:
+                        isPremium ? null : Colors.white.withValues(alpha: 0.25),
                   ),
                   child: CircleAvatar(
                     radius: 40,
@@ -457,9 +482,8 @@ class _ExtendedProfileHero extends StatelessWidget {
                 const SizedBox(height: 10),
                 _PremiumStatusBadge(
                   isPremium: isPremium,
-                  label: isPremium
-                      ? 'PRO · ${l10n.premium}'
-                      : l10n.upgradePremium,
+                  label:
+                      isPremium ? 'PRO · ${l10n.premium}' : l10n.upgradePremium,
                   onTap: onTapStatus,
                 ),
                 if (profile != null) ...[
@@ -525,12 +549,6 @@ class _ExtendedProfileHero extends StatelessWidget {
                                   NutritionGoal.maintain => l10n.goalMaintain,
                                   NutritionGoal.gain => l10n.goalGain,
                                 },
-                              ),
-                            ),
-                            Expanded(
-                              child: _HeroBioStat(
-                                label: l10n.aboutHousehold,
-                                value: '${profile!.householdSize}',
                               ),
                             ),
                           ],

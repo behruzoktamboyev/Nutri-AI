@@ -189,7 +189,10 @@ class _CustomRecipeScreenState extends State<CustomRecipeScreen> {
       _error = null;
     });
     try {
-      await AppScope.read(context).dependencies.dishRepository.createCustomRecipe(
+      await AppScope.read(context)
+          .dependencies
+          .dishRepository
+          .createCustomRecipe(
             nameUz: _nameController.text.trim(),
             portionUnit: _portionUnit,
             servingsCount: _servings,
@@ -247,7 +250,8 @@ class _CustomRecipeScreenState extends State<CustomRecipeScreen> {
                     value: _portionUnit,
                     decoration: InputDecoration(labelText: l10n.unitLabel),
                     items: [
-                      DropdownMenuItem(value: 'porsiya', child: Text(l10n.portion)),
+                      DropdownMenuItem(
+                          value: 'porsiya', child: Text(l10n.portion)),
                       DropdownMenuItem(value: 'kosa', child: Text(l10n.bowl)),
                       DropdownMenuItem(value: 'dona', child: Text(l10n.piece)),
                       DropdownMenuItem(value: 'bolak', child: Text(l10n.slice)),
@@ -314,8 +318,16 @@ class _CustomRecipeScreenState extends State<CustomRecipeScreen> {
                     for (var i = 0; i < _lines.length; i++) ...[
                       ListTile(
                         dense: true,
-                        title: Text(_lines[i].ingredient.nameUz),
-                        subtitle: Text(formatGrams(_lines[i].grams)),
+                        title: Text(
+                          context.foodName(
+                            _lines[i].ingredient.nameUz,
+                            nameRu: _lines[i].ingredient.nameRu,
+                            nameEn: _lines[i].ingredient.nameEn,
+                          ),
+                        ),
+                        subtitle: Text(
+                          context.nutrition.grams(_lines[i].grams),
+                        ),
                         trailing: IconButton(
                           tooltip: l10n.remove,
                           onPressed: () {
@@ -370,18 +382,18 @@ class _CustomRecipeScreenState extends State<CustomRecipeScreen> {
                               const SizedBox(height: 6),
                               Text(
                                 '${formatGrams(preview.perServingWeightG)} · '
-                                'O ${formatGrams(preview.perServingProteinG)} · '
-                                'Y ${formatGrams(preview.perServingFatG)} · '
-                                'U ${formatGrams(preview.perServingCarbsG)}',
+                                '${l10n.protein} ${formatGrams(preview.perServingProteinG)} · '
+                                '${l10n.fat} ${formatGrams(preview.perServingFatG)} · '
+                                '${l10n.carbs} ${formatGrams(preview.perServingCarbsG)}',
                                 style: text.bodySmall,
                               ),
                               const SizedBox(height: 8),
                               Text(
                                 '${l10n.nutritionPer100g}: '
                                 '${formatKcal(preview.kcalPer100g)} · '
-                                'O ${formatGrams(preview.proteinGPer100g)} · '
-                                'Y ${formatGrams(preview.fatGPer100g)} · '
-                                'U ${formatGrams(preview.carbsGPer100g)}',
+                                '${l10n.protein} ${formatGrams(preview.proteinGPer100g)} · '
+                                '${l10n.fat} ${formatGrams(preview.fatGPer100g)} · '
+                                '${l10n.carbs} ${formatGrams(preview.carbsGPer100g)}',
                                 style: text.bodySmall,
                               ),
                             ],
@@ -555,13 +567,20 @@ class _IngredientPickerSheetState extends State<_IngredientPickerSheet> {
                               itemBuilder: (context, index) {
                                 final item = _items[index];
                                 return ListTile(
-                                  title: Text(item.nameUz),
+                                  title: Text(
+                                    context.foodName(
+                                      item.nameUz,
+                                      nameRu: item.nameRu,
+                                      nameEn: item.nameEn,
+                                    ),
+                                  ),
                                   subtitle: Text(
                                     '${l10n.nutritionPer100g}: '
-                                    '${formatKcal(item.kcalPer100g)} · '
-                                    'O ${formatGrams(item.proteinPer100g)} · '
-                                    'Y ${formatGrams(item.fatPer100g)} · '
-                                    'U ${formatGrams(item.carbsPer100g)}',
+                                    '${context.nutrition.macrosLine(
+                                      protein: item.proteinPer100g,
+                                      fat: item.fatPer100g,
+                                      carbs: item.carbsPer100g,
+                                    )}',
                                     style: text.bodySmall,
                                   ),
                                   trailing: const Icon(

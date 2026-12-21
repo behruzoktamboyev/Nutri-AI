@@ -8,9 +8,9 @@ import '../../../app/app_scope.dart';
 import '../../../core/l10n/l10n_ext.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/error_text.dart';
+import '../../../core/utils/formatters.dart';
 import '../../../core/widgets/nutri_widgets.dart';
 import '../../../l10n/generated/app_localizations.dart';
-import '../../../shared/widgets/odometer_number.dart';
 import '../models/auth_models.dart';
 import 'login_screen.dart';
 import 'register_screen.dart';
@@ -87,7 +87,6 @@ class _WelcomeScreenState extends State<WelcomeScreen>
   late final Animation<Offset> _ctaSlide;
 
   int _previewIndex = 0;
-  int _previewReplayKey = 1;
   bool _pilotInviteOnly = false;
   bool _demoLoading = true;
   bool _primaryPressed = false;
@@ -129,7 +128,6 @@ class _WelcomeScreenState extends State<WelcomeScreen>
       if (!mounted) return;
       setState(() {
         _previewIndex = (_previewIndex + 1) % _previews.length;
-        _previewReplayKey++;
       });
     });
 
@@ -251,7 +249,8 @@ class _WelcomeScreenState extends State<WelcomeScreen>
                       identifier: acc.identifier,
                       password: acc.password,
                     );
-                if (sheetContext.mounted && Navigator.of(sheetContext).canPop()) {
+                if (sheetContext.mounted &&
+                    Navigator.of(sheetContext).canPop()) {
                   Navigator.of(sheetContext).pop();
                 }
               } catch (error) {
@@ -471,7 +470,8 @@ class _WelcomeScreenState extends State<WelcomeScreen>
                                 decoration: BoxDecoration(
                                   borderRadius: BorderRadius.circular(999),
                                   border: Border.all(
-                                    color: colors.outline.withValues(alpha: 0.7),
+                                    color:
+                                        colors.outline.withValues(alpha: 0.7),
                                   ),
                                 ),
                                 child: Text(
@@ -497,7 +497,6 @@ class _WelcomeScreenState extends State<WelcomeScreen>
                             height: heroHeight,
                             planLabel: l10n.welcomePlanPreviewTitle,
                             preview: preview,
-                            replayKey: _previewReplayKey,
                             snowAnimation: _cardAmbientController,
                             sheenAnimation: _sheenController,
                           ),
@@ -571,8 +570,8 @@ class _WelcomeScreenState extends State<WelcomeScreen>
                                       : AppPalette.primary,
                                   borderRadius: BorderRadius.circular(16),
                                   elevation: 1,
-                                  shadowColor:
-                                      AppPalette.primary.withValues(alpha: 0.28),
+                                  shadowColor: AppPalette.primary
+                                      .withValues(alpha: 0.28),
                                   clipBehavior: Clip.antiAlias,
                                   child: InkWell(
                                     onTap: _openRegister,
@@ -605,7 +604,8 @@ class _WelcomeScreenState extends State<WelcomeScreen>
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(16),
                                   side: BorderSide(
-                                    color: colors.outline.withValues(alpha: 0.7),
+                                    color:
+                                        colors.outline.withValues(alpha: 0.7),
                                   ),
                                 ),
                                 clipBehavior: Clip.antiAlias,
@@ -708,12 +708,11 @@ class _StaggeredSlideFade extends StatelessWidget {
   }
 }
 
-class _WelcomeEmeraldHeroCard extends StatelessWidget {
+class _WelcomeEmeraldHeroCard extends StatefulWidget {
   const _WelcomeEmeraldHeroCard({
     required this.height,
     required this.planLabel,
     required this.preview,
-    required this.replayKey,
     required this.snowAnimation,
     required this.sheenAnimation,
   });
@@ -721,240 +720,365 @@ class _WelcomeEmeraldHeroCard extends StatelessWidget {
   final double height;
   final String planLabel;
   final _HeroPreview preview;
-  final int replayKey;
   final Animation<double> snowAnimation;
   final Animation<double> sheenAnimation;
 
   @override
+  State<_WelcomeEmeraldHeroCard> createState() =>
+      _WelcomeEmeraldHeroCardState();
+}
+
+class _WelcomeEmeraldHeroCardState extends State<_WelcomeEmeraldHeroCard>
+    with TickerProviderStateMixin {
+  static const Duration _progressDuration = Duration(milliseconds: 900);
+  static const Duration _tiltDuration = Duration(milliseconds: 420);
+  static const Curve _progressCurve = Curves.easeOutCubic;
+  static const Curve _tiltCurve = Curves.easeOutCubic;
+
+  late final AnimationController _progressController;
+  late final AnimationController _tiltController;
+
+  double _fromProgress = 0;
+  double _toProgress = 0;
+  int _fromKcal = 0;
+  int _toKcal = 0;
+  Offset _tilt = Offset.zero;
+  Offset _tiltStart = Offset.zero;
+
+  static int _parseKcal(String text) =>
+      int.tryParse(text.replaceAll(RegExp(r'[^0-9]'), '')) ?? 0;
+
+  double get _animatedProgress {
+    final t = _progressCurve.transform(_progressController.value);
+    return _fromProgress + ((_toProgress - _fromProgress) * t);
+  }
+
+  int get _animatedKcal {
+    final t = _progressCurve.transform(_progressController.value);
+    return (_fromKcal + ((_toKcal - _fromKcal) * t)).round();
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _toProgress = widget.preview.ringProgress;
+    _toKcal = _parseKcal(widget.preview.targetKcalText);
+    _progressController = AnimationController(
+      vsync: this,
+      duration: _progressDuration,
+    )..forward();
+    _tiltController = AnimationController(
+      vsync: this,
+      duration: _tiltDuration,
+    )..addListener(_onTiltTick);
+  }
+
+  @override
+  void didUpdateWidget(covariant _WelcomeEmeraldHeroCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.preview != widget.preview) {
+      _fromProgress = _animatedProgress;
+      _fromKcal = _animatedKcal;
+      _toProgress = widget.preview.ringProgress;
+      _toKcal = _parseKcal(widget.preview.targetKcalText);
+      _progressController.forward(from: 0);
+    }
+  }
+
+  void _onTiltTick() {
+    if (!mounted) return;
+    final t = _tiltCurve.transform(_tiltController.value);
+    setState(() {
+      _tilt = Offset.lerp(_tiltStart, Offset.zero, t) ?? Offset.zero;
+    });
+  }
+
+  void _onPanStart(DragStartDetails details) {
+    _tiltController.stop();
+  }
+
+  void _onPanUpdate(DragUpdateDetails details) {
+    _tiltController.stop();
+    setState(() {
+      _tilt = Offset(
+        (_tilt.dx + (details.delta.dx * 0.0025)).clamp(-0.16, 0.16),
+        (_tilt.dy + (details.delta.dy * 0.0025)).clamp(-0.16, 0.16),
+      );
+    });
+  }
+
+  void _resetTilt() {
+    if (_tilt == Offset.zero) return;
+    _tiltStart = _tilt;
+    _tiltController.forward(from: 0);
+  }
+
+  @override
+  void dispose() {
+    _progressController.dispose();
+    _tiltController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return Container(
-      height: height,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(24),
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            Color(0xFF0C3225),
-            Color(0xFF0E4434),
-            Color(0xFF165A45),
-          ],
-          stops: [0.0, 0.48, 1.0],
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFF0E4434).withValues(alpha: 0.24),
-            blurRadius: 22,
-            offset: const Offset(0, 10),
-          ),
-        ],
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          // Clipped ambient winter snowfall strictly inside the dark emerald card
-          IgnorePointer(
-            child: RepaintBoundary(
-              child: CustomPaint(
-                painter: _CardSnowfallPainter(animation: snowAnimation),
-              ),
+    final preview = widget.preview;
+    final tiltMatrix = Matrix4.identity()
+      ..setEntry(3, 2, 0.001)
+      ..rotateX(_tilt.dy)
+      ..rotateY(_tilt.dx);
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onPanStart: _onPanStart,
+      onPanUpdate: _onPanUpdate,
+      onPanEnd: (_) => _resetTilt(),
+      onPanCancel: _resetTilt,
+      child: Transform(
+        alignment: Alignment.center,
+        transform: tiltMatrix,
+        child: Container(
+          height: widget.height,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(24),
+            gradient: const LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [
+                Color(0xFF0C3225),
+                Color(0xFF0E4434),
+                Color(0xFF165A45),
+              ],
+              stops: [0.0, 0.48, 1.0],
             ),
+            boxShadow: [
+              BoxShadow(
+                color: const Color(0xFF0E4434).withValues(alpha: 0.24),
+                blurRadius: 22,
+                offset: const Offset(0, 10),
+              ),
+            ],
           ),
-          // Subtle periodic glass-sheen sweep (~every 5s)
-          IgnorePointer(
-            child: AnimatedBuilder(
-              animation: sheenAnimation,
-              builder: (context, _) {
-                final t = sheenAnimation.value;
-                if (t > 0.26) return const SizedBox.shrink();
-                final sweep = (t / 0.26) * 2.8 - 1.4;
-                return DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment(sweep - 0.55, -0.5),
-                      end: Alignment(sweep + 0.55, 0.5),
-                      colors: [
-                        Colors.white.withValues(alpha: 0.0),
-                        Colors.white.withValues(alpha: 0.08),
-                        Colors.white.withValues(alpha: 0.0),
-                      ],
+          clipBehavior: Clip.antiAlias,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              // Clipped ambient winter snowfall strictly inside the dark emerald card
+              IgnorePointer(
+                child: RepaintBoundary(
+                  child: CustomPaint(
+                    painter: _CardSnowfallPainter(
+                      animation: widget.snowAnimation,
                     ),
                   ),
-                );
-              },
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                // Top label + cross-fading Pevzner table pill
-                Row(
-                  children: [
-                    Text(
-                      planLabel,
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: Colors.white.withValues(alpha: 0.78),
+                ),
+              ),
+              // Subtle periodic glass-sheen sweep (~every 5s)
+              IgnorePointer(
+                child: AnimatedBuilder(
+                  animation: widget.sheenAnimation,
+                  builder: (context, _) {
+                    final t = widget.sheenAnimation.value;
+                    if (t > 0.26) return const SizedBox.shrink();
+                    final sweep = (t / 0.26) * 2.8 - 1.4;
+                    return DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment(sweep - 0.55, -0.5),
+                          end: Alignment(sweep + 0.55, 0.5),
+                          colors: [
+                            Colors.white.withValues(alpha: 0.0),
+                            Colors.white.withValues(alpha: 0.08),
+                            Colors.white.withValues(alpha: 0.0),
+                          ],
+                        ),
                       ),
+                    );
+                  },
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    // Top label + cross-fading Pevzner table pill
+                    Row(
+                      children: [
+                        Text(
+                          widget.planLabel,
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: Colors.white.withValues(alpha: 0.78),
+                          ),
+                        ),
+                        const Spacer(),
+                        AnimatedSwitcher(
+                          duration: const Duration(milliseconds: 350),
+                          child: Container(
+                            key: ValueKey(preview.tableBadge),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 4,
+                            ),
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(999),
+                              color: Colors.white.withValues(alpha: 0.14),
+                              border: Border.all(
+                                color: Colors.white.withValues(alpha: 0.18),
+                              ),
+                            ),
+                            child: Text(
+                              preview.tableBadge,
+                              style: const TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                                color: AppPalette.primaryContainer,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                     const Spacer(),
-                    AnimatedSwitcher(
-                      duration: const Duration(milliseconds: 350),
-                      child: Container(
-                        key: ValueKey(preview.tableBadge),
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 4,
-                        ),
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(999),
-                          color: Colors.white.withValues(alpha: 0.14),
-                          border: Border.all(
-                            color: Colors.white.withValues(alpha: 0.18),
-                          ),
-                        ),
-                        child: Text(
-                          preview.tableBadge,
-                          style: const TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w700,
-                            color: AppPalette.primaryContainer,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const Spacer(),
-                // Middle: Mini circular progress arc + Odometer target kcal
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    SizedBox(
-                      width: 68,
-                      height: 68,
-                      child: TweenAnimationBuilder<double>(
-                        key: ValueKey('welcome-arc-$replayKey'),
-                        tween: Tween<double>(
-                          begin: 0,
-                          end: preview.ringProgress,
-                        ),
-                        duration: const Duration(milliseconds: 950),
-                        curve: const Cubic(0.16, 1.0, 0.3, 1.0),
-                        builder: (context, val, _) => CustomPaint(
-                          painter: _MiniHeroRingPainter(progress: val),
-                          child: Center(
-                            child: Text(
-                              '${(val * 100).round()}%',
-                              style: TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w700,
-                                color: Colors.white.withValues(alpha: 0.92),
-                                fontFeatures: const [
-                                  FontFeature.tabularFigures()
+                    // Middle: animated circular progress arc + target kcal
+                    AnimatedBuilder(
+                      animation: _progressController,
+                      builder: (context, _) {
+                        final animatedProgress = _animatedProgress;
+                        final animatedKcal = _animatedKcal;
+                        final percent =
+                            (animatedProgress.clamp(0.0, 1.0) * 100).round();
+                        return Row(
+                          crossAxisAlignment: CrossAxisAlignment.center,
+                          children: [
+                            SizedBox(
+                              width: 68,
+                              height: 68,
+                              child: CustomPaint(
+                                painter: _MiniHeroRingPainter(
+                                  progress: animatedProgress,
+                                ),
+                                child: Center(
+                                  child: Text(
+                                    '$percent%',
+                                    style: TextStyle(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w700,
+                                      color: Colors.white.withValues(
+                                        alpha: 0.92,
+                                      ),
+                                      fontFeatures: const [
+                                        FontFeature.tabularFigures(),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 14),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.baseline,
+                                    textBaseline: TextBaseline.alphabetic,
+                                    children: [
+                                      Flexible(
+                                        child: Text(
+                                          formatInt(animatedKcal),
+                                          maxLines: 1,
+                                          softWrap: false,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: const TextStyle(
+                                            fontSize: 30,
+                                            fontWeight: FontWeight.w800,
+                                            letterSpacing: -0.7,
+                                            color: Colors.white,
+                                            height: 1.05,
+                                            fontFeatures: [
+                                              FontFeature.tabularFigures(),
+                                            ],
+                                          ),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 5),
+                                      Text(
+                                        'kcal',
+                                        style: TextStyle(
+                                          fontSize: 13,
+                                          fontWeight: FontWeight.w600,
+                                          color: AppPalette.primaryContainer
+                                              .withValues(alpha: 0.85),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 6),
+                                  AnimatedSwitcher(
+                                    duration: const Duration(milliseconds: 450),
+                                    transitionBuilder: (child, anim) =>
+                                        FadeTransition(
+                                      opacity: anim,
+                                      child: SlideTransition(
+                                        position: Tween<Offset>(
+                                          begin: const Offset(0, 0.22),
+                                          end: Offset.zero,
+                                        ).animate(
+                                          CurvedAnimation(
+                                            parent: anim,
+                                            curve: Curves.easeOutCubic,
+                                          ),
+                                        ),
+                                        child: child,
+                                      ),
+                                    ),
+                                    child: Column(
+                                      key: ValueKey(preview.dishName),
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          '${preview.dishName} · ${preview.dishKcal}',
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: const TextStyle(
+                                            fontSize: 13,
+                                            fontWeight: FontWeight.w700,
+                                            color: Colors.white,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 2),
+                                        Text(
+                                          preview.statusNote,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(
+                                            fontSize: 11.5,
+                                            fontWeight: FontWeight.w500,
+                                            color: AppPalette.primaryContainer
+                                                .withValues(alpha: 0.82),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
                                 ],
                               ),
                             ),
-                          ),
-                        ),
-                      ),
+                          ],
+                        );
+                      },
                     ),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            crossAxisAlignment: CrossAxisAlignment.baseline,
-                            textBaseline: TextBaseline.alphabetic,
-                            children: [
-                              Flexible(
-                                child: OdometerNumber(
-                                  value: preview.targetKcalText,
-                                  replayKey: replayKey,
-                                  duration: const Duration(milliseconds: 980),
-                                  minSpins: 3,
-                                  maxSpins: 4,
-                                  style: const TextStyle(
-                                    fontSize: 30,
-                                    fontWeight: FontWeight.w800,
-                                    letterSpacing: -0.7,
-                                    color: Colors.white,
-                                    height: 1.05,
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(width: 5),
-                              Text(
-                                'kcal',
-                                style: TextStyle(
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w600,
-                                  color: AppPalette.primaryContainer
-                                      .withValues(alpha: 0.85),
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 6),
-                          AnimatedSwitcher(
-                            duration: const Duration(milliseconds: 450),
-                            transitionBuilder: (child, anim) => FadeTransition(
-                              opacity: anim,
-                              child: SlideTransition(
-                                position: Tween<Offset>(
-                                  begin: const Offset(0, 0.22),
-                                  end: Offset.zero,
-                                ).animate(CurvedAnimation(
-                                  parent: anim,
-                                  curve: Curves.easeOutCubic,
-                                )),
-                                child: child,
-                              ),
-                            ),
-                            child: Column(
-                              key: ValueKey(preview.dishName),
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  '${preview.dishName} · ${preview.dishKcal}',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w700,
-                                    color: Colors.white,
-                                  ),
-                                ),
-                                const SizedBox(height: 2),
-                                Text(
-                                  preview.statusNote,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    fontSize: 11.5,
-                                    fontWeight: FontWeight.w500,
-                                    color: AppPalette.primaryContainer
-                                        .withValues(alpha: 0.82),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
+                    const Spacer(),
                   ],
                 ),
-                const Spacer(),
-              ],
-            ),
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }

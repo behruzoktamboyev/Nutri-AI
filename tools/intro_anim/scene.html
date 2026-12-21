@@ -1,0 +1,1614 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1080, initial-scale=1">
+<title>Nutri AI — First Launch V2</title>
+<style>
+  @font-face {
+    font-family: 'Plus Jakarta Sans';
+    src: url('fonts/PlusJakartaSans.ttf') format('truetype');
+    font-weight: 200 800;
+    font-style: normal;
+    font-display: block;
+  }
+
+  :root {
+    --bg: #000000;
+    --surface: #0D110F;
+    --surface2: #17201B;
+    --outline: #28362F;
+    --mint: #52B788;
+    --mint-soft: #74C69D;
+    --mint-pale: #A8F0CB;
+    --mint-pale-2: #CFF3DF;
+    --mint-container: #113324;
+    --ink: #F1F7F3;
+    --muted: #93A89D;
+    --fat: #D5BF72;
+    --amber: #F4B740;
+    --on-mint: #041D11;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    width: 1080px;
+    height: 1920px;
+    overflow: hidden;
+    background: #000000;
+  }
+
+  body {
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    color: var(--ink);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: geometricPrecision;
+  }
+
+  #stage {
+    position: relative;
+    width: 1080px;
+    height: 1920px;
+    overflow: hidden;
+    background: #000000;
+    isolation: isolate;
+  }
+
+  /* ---------- Ambient background ---------- */
+  .glow {
+    position: absolute;
+    border-radius: 50%;
+    pointer-events: none;
+    will-change: transform, opacity;
+  }
+  #glowA {
+    width: 1500px; height: 1500px; left: -210px; top: 100px;
+    background: radial-gradient(circle, rgba(82,183,136,0.22) 0%, rgba(82,183,136,0.08) 36%, rgba(82,183,136,0.02) 56%, transparent 70%);
+  }
+  #glowB {
+    width: 1300px; height: 1300px; left: 180px; top: 760px;
+    background: radial-gradient(circle, rgba(213,191,114,0.065) 0%, rgba(213,191,114,0.022) 38%, transparent 68%);
+  }
+  #glowC {
+    width: 1100px; height: 1100px; left: -160px; top: 1180px;
+    background: radial-gradient(circle, rgba(82,183,136,0.14) 0%, rgba(82,183,136,0.04) 40%, transparent 68%);
+  }
+
+  /* ---------- Real Nutri AI logo frame ---------- */
+  .logoFrame {
+    width: 100%; height: 100%;
+    border-radius: 24%;
+    overflow: hidden;
+    background: #0A2A20;
+    border: 1.5px solid rgba(82,183,136,0.30);
+    box-shadow:
+      0 0 70px rgba(82,183,136,0.28),
+      0 24px 62px rgba(0,0,0,0.55),
+      inset 0 1px 0 rgba(255,255,255,0.16);
+    will-change: transform, opacity, filter;
+  }
+  .logoFrame img {
+    width: 100%; height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  #logo1Aura {
+    position: absolute;
+    left: 0; top: 0;
+    width: 760px; height: 760px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(82,183,136,0.22) 0%, rgba(82,183,136,0.08) 40%, transparent 68%);
+    transform-origin: 380px 380px;
+    opacity: 0;
+    will-change: transform, opacity;
+  }
+  .pulse {
+    position: absolute;
+    left: 540px; top: 760px;
+    width: 340px; height: 340px;
+    margin-left: -170px; margin-top: -170px;
+    border-radius: 50%;
+    border: 1.5px solid rgba(82,183,136,0.68);
+    box-shadow: 0 0 28px rgba(82,183,136,0.30), inset 0 0 18px rgba(82,183,136,0.14);
+    opacity: 0;
+    will-change: transform, opacity;
+  }
+  #logo1Wrap {
+    position: absolute;
+    left: 0; top: 0;
+    width: 320px; height: 320px;
+    transform-origin: 160px 160px;
+    opacity: 0;
+    will-change: transform, opacity, filter;
+  }
+
+  #wm1 {
+    position: absolute;
+    left: 0; top: 968px;
+    width: 1080px;
+    text-align: center;
+    font-size: 92px;
+    line-height: 1.08;
+    font-weight: 800;
+    letter-spacing: -0.035em;
+    color: #FFFFFF;
+    opacity: 0;
+    will-change: transform, opacity, filter;
+  }
+
+  #logo2Wrap {
+    position: absolute;
+    left: 502px; top: 162px;
+    width: 76px; height: 76px;
+    transform-origin: 38px 38px;
+    opacity: 0;
+    will-change: transform, opacity;
+  }
+  #logo2Wrap .logoFrame {
+    border-width: 1px;
+    border-color: rgba(82,183,136,0.32);
+    box-shadow: 0 0 28px rgba(82,183,136,0.24), 0 10px 28px rgba(0,0,0,0.45);
+  }
+
+  /* ---------- Headlines ---------- */
+  .headline {
+    position: absolute;
+    left: 60px; width: 960px;
+    text-align: center;
+    font-size: 78px;
+    line-height: 1.08;
+    font-weight: 800;
+    letter-spacing: -0.035em;
+    color: #FFFFFF;
+    opacity: 0;
+    will-change: transform, opacity, filter;
+  }
+  .mintText { color: var(--mint); }
+
+  /* ---------- Act 2 search bar ---------- */
+  #searchBar {
+    position: absolute;
+    left: 72px; top: 502px;
+    width: 936px; height: 84px;
+    border-radius: 28px;
+    display: flex;
+    align-items: center;
+    padding: 0 30px;
+    background: rgba(13, 17, 15, 0.9);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border: 1.5px solid rgba(82,183,136,0.24);
+    box-shadow: 0 18px 46px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.06);
+    opacity: 0;
+    will-change: transform, opacity, filter, border-color, box-shadow;
+  }
+  #searchIcon { width: 34px; height: 34px; flex: 0 0 auto; opacity: 0.72; }
+  #searchTextWrap {
+    margin-left: 18px;
+    display: flex;
+    align-items: center;
+    white-space: nowrap;
+    font-size: 30px;
+    font-weight: 500;
+    letter-spacing: -0.01em;
+  }
+  #searchVal { color: var(--muted); }
+  #searchCaret {
+    display: inline-block;
+    width: 3px; height: 34px;
+    margin-left: 5px;
+    border-radius: 2px;
+    background: var(--mint);
+    opacity: 0;
+  }
+
+  /* ---------- Act 2 dish grid ---------- */
+  #grid {
+    position: absolute;
+    left: 72px; top: 632px;
+    width: 936px; height: 800px;
+    perspective: 1200px;
+  }
+  .dishCard {
+    position: absolute;
+    width: 456px; height: 388px;
+    border-radius: 34px;
+    background: rgba(13, 17, 15, 0.9);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border: 1.5px solid rgba(82,183,136,0.2);
+    box-shadow: 0 22px 56px rgba(0,0,0,0.55), inset 0 1px 0 rgba(255,255,255,0.06);
+    transform-style: preserve-3d;
+    opacity: 0;
+    will-change: transform, opacity, filter, box-shadow, border-color;
+  }
+  .dishPhoto {
+    position: absolute;
+    left: 10px; top: 10px;
+    width: 436px; height: 208px;
+    border-radius: 26px;
+    overflow: hidden;
+    background: #0A0F0C;
+  }
+  .dishPhoto img {
+    width: 100%; height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .dishScrim {
+    position: absolute; inset: 0;
+    background: linear-gradient(180deg, rgba(0,0,0,0.0) 48%, rgba(0,0,0,0.34) 100%);
+    pointer-events: none;
+  }
+  .dishInfo {
+    position: absolute;
+    left: 20px; right: 18px; top: 226px;
+  }
+  .dishName {
+    font-size: 30px;
+    line-height: 1.15;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: #FFFFFF;
+    white-space: nowrap;
+  }
+  .dishMeta {
+    margin-top: 4px;
+    font-size: 23px;
+    line-height: 1.2;
+    font-weight: 500;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+  .tagsRow {
+    margin-top: 10px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .proteinPill, .fatTag {
+    display: inline-flex;
+    align-items: center;
+    height: 38px;
+    padding: 0 14px;
+    border-radius: 999px;
+    font-size: 22px;
+    line-height: 1;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+  }
+  .proteinPill {
+    background: rgba(82,183,136,0.14);
+    border: 1px solid rgba(82,183,136,0.26);
+    color: var(--mint-pale-2);
+  }
+  .fatTag {
+    background: rgba(213,191,114,0.12);
+    border: 1px solid rgba(213,191,114,0.30);
+    color: #E8D89A;
+  }
+  .addBtn {
+    position: absolute;
+    top: 14px; right: 14px;
+    width: 46px; height: 46px;
+    border-radius: 50%;
+    background: rgba(13,17,15,0.78);
+    border: 1.5px solid rgba(82,183,136,0.58);
+    box-shadow: 0 6px 18px rgba(0,0,0,0.42), inset 0 1px 0 rgba(255,255,255,0.08);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 3;
+    will-change: background, box-shadow, border-color;
+  }
+  .addBtn svg {
+    position: absolute;
+    width: 24px; height: 24px;
+    will-change: transform, opacity;
+  }
+  .checkIcon { opacity: 0; }
+
+  #baseTag {
+    position: absolute;
+    left: 0; top: 1512px;
+    width: 1080px;
+    display: flex;
+    justify-content: center;
+    opacity: 0;
+    will-change: transform, opacity, filter;
+  }
+  #baseTagInner {
+    display: inline-flex;
+    align-items: center;
+    gap: 14px;
+    height: 66px;
+    padding: 0 30px;
+    border-radius: 999px;
+    background: rgba(13, 17, 15, 0.88);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border: 1.5px solid rgba(82,183,136,0.3);
+    box-shadow: 0 18px 44px rgba(0,0,0,0.5), 0 0 28px rgba(82,183,136,0.12), inset 0 1px 0 rgba(255,255,255,0.06);
+    font-size: 25px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    color: var(--mint-pale-2);
+    white-space: nowrap;
+  }
+  .tagDot {
+    width: 12px; height: 12px; border-radius: 50%;
+    background: var(--mint);
+    box-shadow: 0 0 14px rgba(82,183,136,0.8);
+  }
+
+  /* ---------- Act 3A AI assistant orb ---------- */
+  #aiOrbWrap {
+    position: absolute;
+    left: 0; top: 0;
+    width: 200px; height: 200px;
+    transform-origin: 100px 100px;
+    opacity: 0;
+    will-change: transform, opacity;
+  }
+  #aiOrbAura {
+    position: absolute;
+    inset: -92px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(82,183,136,0.32) 0%, rgba(82,183,136,0.12) 42%, transparent 70%);
+    will-change: transform, opacity;
+  }
+  .auraRing {
+    position: absolute;
+    left: -50px; top: -50px;
+    width: 300px; height: 300px;
+    border-radius: 50%;
+    border: 1.5px solid rgba(82,183,136,0.5);
+    opacity: 0;
+    will-change: transform, opacity;
+  }
+  .orb {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background: radial-gradient(circle at 32% 27%, #E6FFF1 0%, #A8F0CB 18%, #52B788 52%, #1E6E52 82%, #0B3D2E 100%);
+    box-shadow:
+      0 0 44px rgba(82,183,136,0.48),
+      0 0 120px rgba(82,183,136,0.25),
+      inset 0 2px 8px rgba(255,255,255,0.45),
+      inset 0 -12px 28px rgba(4,29,17,0.42);
+    overflow: hidden;
+  }
+  .orb::after {
+    content: '';
+    position: absolute;
+    left: 16%; top: 8%;
+    width: 56%; height: 36%;
+    border-radius: 50%;
+    background: radial-gradient(ellipse, rgba(255,255,255,0.42), transparent 70%);
+    transform: rotate(-18deg);
+    pointer-events: none;
+  }
+  .orbSparkle {
+    position: absolute;
+    left: 61px; top: 40px;
+    width: 78px; height: 78px;
+    z-index: 2;
+  }
+  .orbAI {
+    position: absolute;
+    left: 0; top: 118px;
+    width: 100%;
+    text-align: center;
+    font-size: 31px;
+    line-height: 1;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    color: var(--on-mint);
+    z-index: 2;
+  }
+
+  /* ---------- Act 3A chat ---------- */
+  #userBubble {
+    position: absolute;
+    right: 72px; top: 820px;
+    height: 84px;
+    padding: 0 32px;
+    display: flex;
+    align-items: center;
+    border-radius: 30px 30px 10px 30px;
+    background: linear-gradient(135deg, #74C69D 0%, #52B788 55%, #3E9F74 100%);
+    color: var(--on-mint);
+    font-size: 30px;
+    font-weight: 700;
+    letter-spacing: -0.015em;
+    white-space: nowrap;
+    box-shadow: 0 14px 38px rgba(82,183,136,0.22), inset 0 1px 0 rgba(255,255,255,0.28);
+    transform-origin: 100% 100%;
+    opacity: 0;
+    will-change: transform, opacity, filter;
+  }
+
+  #typing {
+    position: absolute;
+    left: 72px; top: 926px;
+    width: 118px; height: 64px;
+    border-radius: 26px 26px 26px 10px;
+    background: rgba(13, 17, 15, 0.9);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border: 1.5px solid rgba(82,183,136,0.24);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    box-shadow: 0 16px 42px rgba(0,0,0,0.45);
+    opacity: 0;
+    will-change: transform, opacity;
+  }
+  .dot {
+    width: 11px; height: 11px; border-radius: 50%;
+    background: var(--mint);
+    box-shadow: 0 0 12px rgba(82,183,136,0.55);
+    will-change: transform, opacity;
+  }
+
+  #aiBubble {
+    position: absolute;
+    left: 72px; top: 926px;
+    width: 880px; height: 230px;
+    border-radius: 30px 30px 30px 10px;
+    background: rgba(13, 17, 15, 0.9);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border: 1.5px solid rgba(82,183,136,0.24);
+    box-shadow: 0 20px 50px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.06);
+    transform-origin: 0% 100%;
+    opacity: 0;
+    will-change: transform, opacity, filter;
+  }
+  #aiAvatar {
+    position: absolute;
+    left: 22px; top: 22px;
+    width: 48px; height: 48px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 32% 27%, #E6FFF1 0%, #A8F0CB 20%, #52B788 58%, #165A45 100%);
+    box-shadow: 0 0 20px rgba(82,183,136,0.42);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  #aiAvatar svg { width: 24px; height: 24px; }
+  #aiText {
+    position: absolute;
+    left: 88px; top: 28px;
+    width: 760px;
+    font-size: 28px;
+    line-height: 1.36;
+    font-weight: 600;
+    letter-spacing: -0.015em;
+    color: var(--ink);
+    white-space: nowrap;
+  }
+  #aiChip {
+    position: absolute;
+    left: 88px; top: 140px;
+    height: 68px;
+    padding: 6px 18px 6px 6px;
+    border-radius: 20px;
+    background: rgba(82,183,136,0.11);
+    border: 1px solid rgba(82,183,136,0.26);
+    display: inline-flex;
+    align-items: center;
+    gap: 14px;
+    opacity: 0;
+    will-change: transform, opacity;
+  }
+  #aiChip img {
+    width: 56px; height: 56px;
+    border-radius: 14px;
+    object-fit: cover;
+    display: block;
+  }
+  #aiChipName {
+    font-size: 24px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    color: #F1F7F3;
+    white-space: nowrap;
+  }
+  .miniCheck {
+    width: 30px; height: 30px; border-radius: 50%;
+    background: var(--mint);
+    display: inline-flex; align-items: center; justify-content: center;
+    box-shadow: 0 0 14px rgba(82,183,136,0.45);
+  }
+  .miniCheck svg { width: 18px; height: 18px; }
+
+  .dietPill {
+    position: absolute;
+    top: 1224px;
+    width: 288px; height: 66px;
+    border-radius: 20px;
+    background: rgba(13, 17, 15, 0.88);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border: 1.5px solid rgba(82,183,136,0.24);
+    box-shadow: 0 14px 36px rgba(0,0,0,0.42), inset 0 1px 0 rgba(255,255,255,0.05);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 24px;
+    font-weight: 600;
+    letter-spacing: -0.015em;
+    color: var(--ink);
+    white-space: nowrap;
+    opacity: 0;
+    will-change: transform, opacity, filter;
+  }
+  .dietPill .num { color: var(--mint); margin-right: 8px; font-weight: 700; }
+  .dietPill .sep { color: rgba(82,183,136,0.6); margin: 0 8px; }
+
+  #trustWrap {
+    position: absolute;
+    left: 0; top: 1338px;
+    width: 1080px;
+    display: flex;
+    justify-content: center;
+    opacity: 0;
+    will-change: transform, opacity, filter;
+  }
+  #trustBadge {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    height: 58px;
+    padding: 0 26px;
+    border-radius: 999px;
+    background: rgba(82,183,136,0.12);
+    border: 1.5px solid rgba(82,183,136,0.3);
+    box-shadow: 0 12px 32px rgba(0,0,0,0.35), 0 0 24px rgba(82,183,136,0.1);
+    font-size: 26px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    color: var(--mint-pale-2);
+    white-space: nowrap;
+  }
+  #trustBadge svg { width: 28px; height: 28px; }
+
+  /* ---------- Act 3B dashboard ---------- */
+  #dash {
+    position: absolute;
+    left: 72px; top: 430px;
+    width: 936px; height: 1040px;
+    border-radius: 46px;
+    background: rgba(13, 17, 15, 0.9);
+    backdrop-filter: blur(22px);
+    -webkit-backdrop-filter: blur(22px);
+    border: 1.5px solid rgba(82,183,136,0.22);
+    box-shadow: 0 34px 90px rgba(0,0,0,0.62), 0 0 70px rgba(82,183,136,0.06), inset 0 1px 0 rgba(255,255,255,0.07);
+    opacity: 0;
+    will-change: transform, opacity, filter;
+  }
+  #dashHeader {
+    position: absolute;
+    left: 48px; top: 42px;
+    right: 48px; height: 48px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  #dashTitleWrap {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  #dashTitleWrap svg { width: 32px; height: 32px; }
+  #dashTitle {
+    font-size: 38px;
+    line-height: 1;
+    font-weight: 700;
+    letter-spacing: -0.025em;
+    color: #FFFFFF;
+  }
+  #dashBadge {
+    height: 40px;
+    padding: 0 16px;
+    border-radius: 999px;
+    background: rgba(82,183,136,0.12);
+    border: 1px solid rgba(82,183,136,0.24);
+    display: inline-flex;
+    align-items: center;
+    font-size: 22px;
+    font-weight: 600;
+    color: var(--mint-pale-2);
+    letter-spacing: -0.01em;
+  }
+
+  #bigRingWrap {
+    position: absolute;
+    left: 278px; top: 122px;
+    width: 380px; height: 380px;
+  }
+  #bigRingWrap svg {
+    position: absolute; inset: 0;
+    width: 380px; height: 380px;
+    filter: drop-shadow(0 0 12px rgba(82,183,136,0.35));
+  }
+  #calCenter {
+    position: absolute; inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+  }
+  #calVal {
+    font-size: 84px;
+    line-height: 0.95;
+    font-weight: 800;
+    letter-spacing: -0.045em;
+    color: #FFFFFF;
+    font-variant-numeric: tabular-nums;
+  }
+  #calDenom {
+    margin-top: 8px;
+    font-size: 29px;
+    line-height: 1.1;
+    font-weight: 600;
+    letter-spacing: -0.015em;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+  #calLeft {
+    margin-top: 14px;
+    height: 38px;
+    padding: 0 15px;
+    border-radius: 999px;
+    background: rgba(82,183,136,0.14);
+    border: 1px solid rgba(82,183,136,0.26);
+    display: inline-flex;
+    align-items: center;
+    font-size: 24px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    color: var(--mint-pale-2);
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+
+  #macroRow {
+    position: absolute;
+    left: 44px; top: 590px;
+    width: 848px; height: 380px;
+    display: flex;
+    gap: 20px;
+  }
+  .macroCard {
+    flex: 1 1 0;
+    height: 380px;
+    border-radius: 30px;
+    background: rgba(23, 32, 27, 0.72);
+    border: 1.5px solid rgba(82,183,136,0.14);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.04);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+  .miniRing {
+    position: relative;
+    width: 156px; height: 156px;
+    flex: 0 0 auto;
+  }
+  .miniRing svg {
+    position: absolute; inset: 0;
+    width: 156px; height: 156px;
+  }
+  .miniRing .pct {
+    position: absolute; inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 36px;
+    line-height: 1;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    color: #FFFFFF;
+    font-variant-numeric: tabular-nums;
+  }
+  .macroLabel {
+    margin-top: 18px;
+    font-size: 28px;
+    line-height: 1.1;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: #F1F7F3;
+  }
+  .macroSub {
+    margin-top: 8px;
+    font-size: 22px;
+    line-height: 1.1;
+    font-weight: 500;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* ---------- Act 4 triad ---------- */
+  #act4Block {
+    position: absolute;
+    left: 50%; top: 770px;
+    width: 700px; height: 380px;
+    transform: translateX(-50%);
+  }
+  .triadLine {
+    position: absolute;
+    left: 0;
+    display: flex;
+    align-items: center;
+    gap: 28px;
+    height: 96px;
+    font-size: 78px;
+    line-height: 1.1;
+    font-weight: 800;
+    letter-spacing: -0.035em;
+    color: #FFFFFF;
+    white-space: nowrap;
+    opacity: 0;
+    will-change: transform, opacity, filter;
+  }
+  .triadDot {
+    width: 18px; height: 18px;
+    border-radius: 50%;
+    background: var(--mint);
+    box-shadow: 0 0 18px rgba(82,183,136,0.75);
+    flex: 0 0 auto;
+  }
+  #act4GlowLine {
+    position: absolute;
+    left: 50%; top: 1180px;
+    width: 680px; height: 4px;
+    margin-left: -340px;
+    border-radius: 4px;
+    background: linear-gradient(90deg, transparent, #52B788 22%, #CFF3DF 50%, #52B788 78%, transparent);
+    box-shadow: 0 0 24px rgba(82,183,136,0.72), 0 0 60px rgba(82,183,136,0.32);
+    opacity: 0;
+    transform-origin: 50% 50%;
+    will-change: transform, opacity;
+  }
+
+  /* ---------- Act 5 lockup ---------- */
+  #finalAura {
+    position: absolute;
+    left: -10px; top: 330px;
+    width: 1100px; height: 1100px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(82,183,136,0.17) 0%, rgba(82,183,136,0.07) 36%, rgba(82,183,136,0.02) 56%, transparent 70%);
+    opacity: 0;
+    will-change: transform, opacity;
+  }
+  #lockup {
+    position: absolute;
+    inset: 0;
+    transform-origin: 540px 960px;
+    will-change: transform, opacity, filter;
+  }
+  #finalLogoWrap {
+    position: absolute;
+    left: 0; top: 0;
+    width: 320px; height: 320px;
+    transform-origin: 160px 160px;
+    opacity: 0;
+    will-change: transform, opacity;
+  }
+  #finalWordmark {
+    position: absolute;
+    left: 0; top: 1010px;
+    width: 1080px;
+    text-align: center;
+    font-size: 98px;
+    line-height: 1.08;
+    font-weight: 800;
+    letter-spacing: -0.04em;
+    color: #FFFFFF;
+    opacity: 0;
+    will-change: transform, opacity, filter;
+  }
+  #finalTagline {
+    position: absolute;
+    left: 0; top: 1152px;
+    width: 1080px;
+    text-align: center;
+    font-size: 36px;
+    line-height: 1.3;
+    font-weight: 500;
+    letter-spacing: -0.01em;
+    color: #93A89D;
+    opacity: 0;
+    will-change: transform, opacity, filter;
+  }
+  #finalTagline .dash { color: var(--mint); }
+</style>
+</head>
+<body>
+<div id="stage">
+  <!-- ambient glows -->
+  <div class="glow" id="glowA"></div>
+  <div class="glow" id="glowB"></div>
+  <div class="glow" id="glowC"></div>
+
+  <!-- ===== Act 1 — Real app logo ignition ===== -->
+  <div id="logo1Aura"></div>
+  <div class="pulse" id="pulse1"></div>
+  <div class="pulse" id="pulse2"></div>
+  <div id="logo1Wrap">
+    <div class="logoFrame"><img src="brand/logo_mark.png" alt="Nutri AI"></div>
+  </div>
+  <div id="wm1">Nutri AI</div>
+
+  <!-- ===== Act 2 — Logical search ===== -->
+  <div id="logo2Wrap">
+    <div class="logoFrame"><img src="brand/logo_mark.png" alt="Nutri AI"></div>
+  </div>
+  <div class="headline" id="h2a" style="top:286px">Milliy taomlar.</div>
+  <div class="headline" id="h2b" style="top:380px"><span class="mintText">Aniq</span> hisob.</div>
+
+  <div id="searchBar">
+    <svg id="searchIcon" viewBox="0 0 34 34" fill="none" aria-hidden="true">
+      <circle cx="14.5" cy="14.5" r="9.5" stroke="#93A89D" stroke-width="2.6"/>
+      <path d="M21.8 21.8 L29.5 29.5" stroke="#93A89D" stroke-width="2.8" stroke-linecap="round"/>
+    </svg>
+    <div id="searchTextWrap">
+      <span id="searchVal">osh, palov, sho'rva...</span>
+      <span id="searchCaret"></span>
+    </div>
+  </div>
+
+  <div id="grid">
+    <!-- 0: Sabzavotli parhez sho'rva -->
+    <div class="dishCard" id="card0" style="left:0; top:0">
+      <div class="dishPhoto">
+        <img src="dish_photos/sabzavotli-parhez-shorva.jpg" alt="Sabzavotli parhez sho'rva">
+        <div class="dishScrim"></div>
+        <div class="addBtn" id="add0">
+          <svg class="plusIcon" id="plus0" viewBox="0 0 24 24" fill="none"><path d="M12 5 L12 19 M5 12 L19 12" stroke="#A8F0CB" stroke-width="2.6" stroke-linecap="round"/></svg>
+          <svg class="checkIcon" id="check0" viewBox="0 0 24 24" fill="none"><path d="M5 12.5 L10 17.5 L19 7.5" stroke="#041D11" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+      </div>
+      <div class="dishInfo">
+        <div class="dishName">Sabzavotli parhez sho'rva</div>
+        <div class="dishMeta">360 g • 151 kcal</div>
+        <div class="tagsRow">
+          <div class="proteinPill">Oqsil 4.7 g</div>
+          <div class="fatTag">Yog' 1.1 g</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 1: Tovuq sho'rva (selected hero) -->
+    <div class="dishCard" id="card1" style="left:480px; top:0">
+      <div class="dishPhoto">
+        <img src="dish_photos/tovuq-shorva.jpg" alt="Tovuq sho'rva">
+        <div class="dishScrim"></div>
+        <div class="addBtn" id="add1">
+          <svg class="plusIcon" id="plus1" viewBox="0 0 24 24" fill="none"><path d="M12 5 L12 19 M5 12 L19 12" stroke="#A8F0CB" stroke-width="2.6" stroke-linecap="round"/></svg>
+          <svg class="checkIcon" id="check1" viewBox="0 0 24 24" fill="none"><path d="M5 12.5 L10 17.5 L19 7.5" stroke="#041D11" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+      </div>
+      <div class="dishInfo">
+        <div class="dishName">Tovuq sho'rva</div>
+        <div class="dishMeta">400 g • 264 kcal</div>
+        <div class="tagsRow">
+          <div class="proteinPill">Oqsil 27.2 g</div>
+          <div class="fatTag">Yog' 8.0 g</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2: Suli yormasi bo'tqasi -->
+    <div class="dishCard" id="card2" style="left:0; top:412px">
+      <div class="dishPhoto">
+        <img src="dish_photos/suli-yormasi-botqasi.jpg" alt="Suli yormasi bo'tqasi">
+        <div class="dishScrim"></div>
+        <div class="addBtn" id="add2">
+          <svg class="plusIcon" id="plus2" viewBox="0 0 24 24" fill="none"><path d="M12 5 L12 19 M5 12 L19 12" stroke="#A8F0CB" stroke-width="2.6" stroke-linecap="round"/></svg>
+          <svg class="checkIcon" id="check2" viewBox="0 0 24 24" fill="none"><path d="M5 12.5 L10 17.5 L19 7.5" stroke="#041D11" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+      </div>
+      <div class="dishInfo">
+        <div class="dishName">Suli yormasi bo'tqasi</div>
+        <div class="dishMeta">280 g • 330 kcal</div>
+        <div class="tagsRow">
+          <div class="proteinPill">Oqsil 12.3 g</div>
+          <div class="fatTag">Yog' 7.3 g</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3: Tvorog, asal va o'rik -->
+    <div class="dishCard" id="card3" style="left:480px; top:412px">
+      <div class="dishPhoto">
+        <img src="dish_photos/tvorog-va-asal.jpg" alt="Tvorog, asal va o'rik">
+        <div class="dishScrim"></div>
+        <div class="addBtn" id="add3">
+          <svg class="plusIcon" id="plus3" viewBox="0 0 24 24" fill="none"><path d="M12 5 L12 19 M5 12 L19 12" stroke="#A8F0CB" stroke-width="2.6" stroke-linecap="round"/></svg>
+          <svg class="checkIcon" id="check3" viewBox="0 0 24 24" fill="none"><path d="M5 12.5 L10 17.5 L19 7.5" stroke="#041D11" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+      </div>
+      <div class="dishInfo">
+        <div class="dishName">Tvorog, asal va o'rik</div>
+        <div class="dishMeta">180 g • 230 kcal</div>
+        <div class="tagsRow">
+          <div class="proteinPill">Oqsil 22.7 g</div>
+          <div class="fatTag">Yog' 6.5 g</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="baseTag">
+    <div id="baseTagInner"><span class="tagDot"></span>Yog'siz va yengil taomlar bazasi</div>
+  </div>
+
+  <!-- ===== Act 3A — AI assistant ===== -->
+  <div id="aiOrbWrap">
+    <div id="aiOrbAura"></div>
+    <div class="auraRing" id="ring1"></div>
+    <div class="auraRing" id="ring2"></div>
+    <div class="orb">
+      <svg class="orbSparkle" viewBox="0 0 100 100" aria-hidden="true">
+        <path d="M50 0 C54 32 68 46 100 50 C68 54 54 68 50 100 C46 68 32 54 0 50 C32 46 46 32 50 0 Z" fill="#041D11"/>
+      </svg>
+      <div class="orbAI">AI</div>
+    </div>
+  </div>
+
+  <div class="headline" id="h3a" style="top:320px">Aqlli <span class="mintText">AI.</span></div>
+  <div class="headline" id="h3b" style="top:414px">Sizga moslangan.</div>
+
+  <div id="userBubble">Bugungi tushlikka nima yey?</div>
+
+  <div id="typing">
+    <span class="dot" id="dot0"></span>
+    <span class="dot" id="dot1"></span>
+    <span class="dot" id="dot2"></span>
+  </div>
+
+  <div id="aiBubble">
+    <div id="aiAvatar">
+      <svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 0 C54 32 68 46 100 50 C68 54 54 68 50 100 C46 68 32 54 0 50 C32 46 46 32 50 0 Z" fill="#041D11"/></svg>
+    </div>
+    <div id="aiText">Parhez stolingizga mos: Tovuq sho'rva — 264 kcal.</div>
+    <div id="aiChip">
+      <img src="dish_photos/tovuq-shorva.jpg" alt="Tovuq sho'rva">
+      <span id="aiChipName">Tovuq sho'rva</span>
+      <span class="miniCheck">
+        <svg viewBox="0 0 24 24" fill="none"><path d="M5 12.5 L10 17.5 L19 7.5" stroke="#041D11" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </span>
+    </div>
+  </div>
+
+  <div class="dietPill" id="pill0" style="left:90px"><span class="num">№1</span><span class="sep">•</span>Oshqozon</div>
+  <div class="dietPill" id="pill1" style="left:396px"><span class="num">№5</span><span class="sep">•</span>Jigar</div>
+  <div class="dietPill" id="pill2" style="left:702px"><span class="num">№9</span><span class="sep">•</span>Diabet</div>
+
+  <div id="trustWrap">
+    <div id="trustBadge">
+      <svg viewBox="0 0 28 28" fill="none" aria-hidden="true">
+        <path d="M14 2.5 L23.5 6.2 V13.4 C23.5 18.8 19.6 23.2 14 25.2 C8.4 23.2 4.5 18.8 4.5 13.4 V6.2 Z" stroke="#52B788" stroke-width="2" stroke-linejoin="round"/>
+        <path d="M14 8.3 V17.7 M9.3 13 H18.7" stroke="#A8F0CB" stroke-width="2.3" stroke-linecap="round"/>
+      </svg>
+      Shifokor tasdiqlagan baza
+    </div>
+  </div>
+
+  <!-- ===== Act 3B — Bugun dashboard ===== -->
+  <div id="dash">
+    <div id="dashHeader">
+      <div id="dashTitleWrap">
+        <svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 0 C54 32 68 46 100 50 C68 54 54 68 50 100 C46 68 32 54 0 50 C32 46 46 32 50 0 Z" fill="#52B788"/></svg>
+        <div id="dashTitle">Bugun</div>
+      </div>
+      <div id="dashBadge">Kundalik balans</div>
+    </div>
+
+    <div id="bigRingWrap">
+      <svg viewBox="0 0 380 380" aria-hidden="true">
+        <defs>
+          <linearGradient id="calGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#CFF3DF"/>
+            <stop offset="45%" stop-color="#52B788"/>
+            <stop offset="100%" stop-color="#1E6E52"/>
+          </linearGradient>
+        </defs>
+        <circle cx="190" cy="190" r="160" fill="none" stroke="rgba(82,183,136,0.14)" stroke-width="26"/>
+        <circle id="calArc" cx="190" cy="190" r="160" fill="none" stroke="url(#calGrad)" stroke-width="26" stroke-linecap="round" transform="rotate(-90 190 190)"/>
+      </svg>
+      <div id="calCenter">
+        <div id="calVal">0</div>
+        <div id="calDenom">/ 2 160 kcal</div>
+        <div id="calLeft">Qolgan 1 432</div>
+      </div>
+    </div>
+
+    <div id="macroRow">
+      <div class="macroCard">
+        <div class="miniRing">
+          <svg viewBox="0 0 160 160" aria-hidden="true">
+            <defs>
+              <linearGradient id="mintGrad0" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#CFF3DF"/>
+                <stop offset="55%" stop-color="#52B788"/>
+                <stop offset="100%" stop-color="#1E6E52"/>
+              </linearGradient>
+            </defs>
+            <circle cx="80" cy="80" r="66" fill="none" stroke="rgba(82,183,136,0.14)" stroke-width="14"/>
+            <circle id="arc0" cx="80" cy="80" r="66" fill="none" stroke="url(#mintGrad0)" stroke-width="14" stroke-linecap="round" transform="rotate(-90 80 80)"/>
+          </svg>
+          <div class="pct" id="pct0">0%</div>
+        </div>
+        <div class="macroLabel">Oqsil</div>
+        <div class="macroSub">25/137 g</div>
+      </div>
+      <div class="macroCard">
+        <div class="miniRing">
+          <svg viewBox="0 0 160 160" aria-hidden="true">
+            <defs>
+              <linearGradient id="fatGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#F6DF92"/>
+                <stop offset="55%" stop-color="#E5A93C"/>
+                <stop offset="100%" stop-color="#D5BF72"/>
+              </linearGradient>
+            </defs>
+            <circle cx="80" cy="80" r="66" fill="none" stroke="rgba(213,191,114,0.16)" stroke-width="14"/>
+            <circle id="arc1" cx="80" cy="80" r="66" fill="none" stroke="url(#fatGrad)" stroke-width="14" stroke-linecap="round" transform="rotate(-90 80 80)"/>
+          </svg>
+          <div class="pct" id="pct1">0%</div>
+        </div>
+        <div class="macroLabel">Yog'</div>
+        <div class="macroSub">34/60 g</div>
+      </div>
+      <div class="macroCard">
+        <div class="miniRing">
+          <svg viewBox="0 0 160 160" aria-hidden="true">
+            <defs>
+              <linearGradient id="mintGrad2" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#CFF3DF"/>
+                <stop offset="55%" stop-color="#74C69D"/>
+                <stop offset="100%" stop-color="#52B788"/>
+              </linearGradient>
+            </defs>
+            <circle cx="80" cy="80" r="66" fill="none" stroke="rgba(82,183,136,0.14)" stroke-width="14"/>
+            <circle id="arc2" cx="80" cy="80" r="66" fill="none" stroke="url(#mintGrad2)" stroke-width="14" stroke-linecap="round" transform="rotate(-90 80 80)"/>
+          </svg>
+          <div class="pct" id="pct2">0%</div>
+        </div>
+        <div class="macroLabel">Uglevod</div>
+        <div class="macroSub">78/268 g</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== Act 4 — Feature triad ===== -->
+  <div id="act4Block">
+    <div class="triadLine" id="tline0" style="top:0"><span class="triadDot"></span>Milliy taomlar</div>
+    <div class="triadLine" id="tline1" style="top:130px"><span class="triadDot"></span>Parhez stollari</div>
+    <div class="triadLine" id="tline2" style="top:260px"><span class="triadDot"></span>AI yordamchi</div>
+  </div>
+  <div id="act4GlowLine"></div>
+
+  <!-- ===== Act 5 — Real logo lockup ===== -->
+  <div id="finalAura"></div>
+  <div id="lockup">
+    <div id="finalLogoWrap">
+      <div class="logoFrame"><img src="brand/logo_mark.png" alt="Nutri AI"></div>
+    </div>
+    <div id="finalWordmark">Nutri AI</div>
+    <div id="finalTagline">Sog'lom hayot <span class="dash">—</span> aqli tanlov bilan.</div>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var FPS = 30;
+  var TOTAL_FRAMES = 450;
+  window.__FPS__ = FPS;
+  window.__TOTAL_FRAMES__ = TOTAL_FRAMES;
+
+  var $ = function (id) { return document.getElementById(id); };
+
+  function clamp01(v) { return v < 0 ? 0 : (v > 1 ? 1 : v); }
+  function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
+  function lerp(a, b, p) { return a + (b - a) * p; }
+  function seg(t, a, b) { return clamp01((t - a) / (b - a)); }
+
+  function cubicBezier(x1, y1, x2, y2) {
+    function sample(a1, a2, t) {
+      var u = 1 - t;
+      return 3 * u * u * t * a1 + 3 * u * t * t * a2 + t * t * t;
+    }
+    return function (x) {
+      x = clamp01(x);
+      if (x === 0) return 0;
+      if (x === 1) return 1;
+      var lo = 0, hi = 1, mid = x;
+      for (var i = 0; i < 26; i++) {
+        mid = (lo + hi) / 2;
+        if (sample(x1, x2, mid) < x) lo = mid; else hi = mid;
+      }
+      return sample(y1, y2, (lo + hi) / 2);
+    };
+  }
+
+  var easeOut = cubicBezier(0.16, 1, 0.3, 1);
+  var easeExit = cubicBezier(0.65, 0, 0.35, 1);
+  var easeInOut = cubicBezier(0.45, 0, 0.55, 1);
+  var easeOutCubic = function (p) { p = clamp01(p); return 1 - Math.pow(1 - p, 3); };
+
+  function easeAt(t, a, b, fn) {
+    return (fn || easeOut)(seg(t, a, b));
+  }
+  function easeRing(t, a, b) {
+    return easeOutCubic(seg(t, a, b));
+  }
+
+  var PI = Math.PI;
+  var C_BIG = 2 * PI * 160;
+  var C_MINI = 2 * PI * 66;
+
+  var el = {};
+  [
+    'glowA', 'glowB', 'glowC', 'logo1Aura', 'pulse1', 'pulse2', 'logo1Wrap', 'wm1',
+    'logo2Wrap', 'h2a', 'h2b', 'searchBar', 'searchVal', 'searchCaret',
+    'card0', 'card1', 'card2', 'card3', 'add0', 'add1', 'add2', 'add3',
+    'plus0', 'plus1', 'plus2', 'plus3', 'check0', 'check1', 'check2', 'check3',
+    'baseTag', 'aiOrbWrap', 'aiOrbAura', 'ring1', 'ring2',
+    'h3a', 'h3b', 'userBubble', 'typing', 'dot0', 'dot1', 'dot2', 'aiBubble', 'aiChip',
+    'pill0', 'pill1', 'pill2', 'trustWrap', 'dash', 'calArc', 'calVal', 'calDenom', 'calLeft',
+    'arc0', 'arc1', 'arc2', 'pct0', 'pct1', 'pct2',
+    'tline0', 'tline1', 'tline2', 'act4GlowLine', 'finalAura', 'lockup',
+    'finalLogoWrap', 'finalWordmark', 'finalTagline'
+  ].forEach(function (id) { el[id] = $(id); });
+
+  var cards = [el.card0, el.card1, el.card2, el.card3];
+  var addBtns = [el.add0, el.add1, el.add2, el.add3];
+  var plusIcons = [el.plus0, el.plus1, el.plus2, el.plus3];
+  var checkIcons = [el.check0, el.check1, el.check2, el.check3];
+  var pills = [el.pill0, el.pill1, el.pill2];
+  var dots = [el.dot0, el.dot1, el.dot2];
+  var rings = [el.ring1, el.ring2];
+  var tlines = [el.tline0, el.tline1, el.tline2];
+
+  function setOpacity(node, o) {
+    if (o <= 0.0001) {
+      if (node.style.opacity !== '0') node.style.opacity = '0';
+      if (node.style.visibility !== 'hidden') node.style.visibility = 'hidden';
+    } else {
+      node.style.opacity = String(o > 1 ? 1 : o);
+      if (node.style.visibility !== 'visible') node.style.visibility = 'visible';
+    }
+  }
+  function setBlur(node, px) {
+    var v = px > 0.02 ? 'blur(' + px.toFixed(2) + 'px)' : 'none';
+    if (node.style.filter !== v) node.style.filter = v;
+  }
+  function setDisplay(node, on) {
+    var v = on ? 'block' : 'none';
+    if (node.style.display !== v) node.style.display = v;
+  }
+
+  function headline(node, t, start, outStart, outEnd) {
+    var pin = easeAt(t, start, start + 0.44, easeOut);
+    var pout = easeAt(t, outStart, outEnd, easeExit);
+    var o = (t < start ? 0 : pin) * (1 - pout);
+    setOpacity(node, o);
+    if (o > 0.0001 || pout > 0) {
+      node.style.transform = 'translateY(' + ((1 - pin) * 30 - pout * 22).toFixed(2) + 'px)';
+      setBlur(node, (1 - pin) * 10 + pout * 8);
+    }
+  }
+
+  /* ---------- render ---------- */
+  function render(t) {
+    var i;
+    var hardBlack = (t < 0.15 || t >= 14.88);
+
+    /* ===== ambient background ===== */
+    var bgIn = easeAt(t, 0.15, 0.75, easeOut);
+    var bgOut = 1 - easeAt(t, 14.40, 14.86, easeExit);
+    var bgA = hardBlack ? 0 : bgIn * bgOut;
+
+    var gA = bgA * (0.72 + 0.28 * Math.sin(t * 0.55));
+    var gB = bgA * (0.20 + 0.50 * easeAt(t, 2.3, 6.45, easeInOut)) * (0.8 + 0.2 * Math.sin(t * 0.5 + 1.2));
+    var gC = bgA * (0.20 + 0.80 * easeAt(t, 6.45, 9.40, easeInOut)) * (0.8 + 0.2 * Math.sin(t * 0.46 + 2.1));
+    setOpacity(el.glowA, gA);
+    setOpacity(el.glowB, gB);
+    setOpacity(el.glowC, gC);
+    el.glowA.style.transform = 'translate(' + (Math.sin(t * 0.30) * 46).toFixed(2) + 'px,' + (Math.cos(t * 0.26) * 52).toFixed(2) + 'px) scale(' + (1.0 + 0.04 * Math.sin(t * 0.38)).toFixed(4) + ')';
+    el.glowB.style.transform = 'translate(' + (Math.cos(t * 0.27) * 40).toFixed(2) + 'px,' + (Math.sin(t * 0.24) * 46).toFixed(2) + 'px) scale(' + (1.0 + 0.05 * Math.sin(t * 0.34 + 0.7)).toFixed(4) + ')';
+    el.glowC.style.transform = 'translate(' + (Math.sin(t * 0.25 + 1.3) * 44).toFixed(2) + 'px,' + (Math.cos(t * 0.29 + 0.5) * 40).toFixed(2) + 'px) scale(' + (1.0 + 0.04 * Math.sin(t * 0.31 + 1.7)).toFixed(4) + ')';
+
+    /* ===== Act 1 — real logo ignition ===== */
+    function pulse(node, start, end) {
+      var p = seg(t, start, end);
+      if (p <= 0 || p >= 1) { setOpacity(node, 0); return; }
+      var e = easeOut(p);
+      setOpacity(node, Math.sin(p * PI) * 0.62);
+      node.style.transform = 'scale(' + lerp(0.58, 1.85, e).toFixed(4) + ')';
+    }
+    pulse(el.pulse1, 0.18, 1.00);
+    pulse(el.pulse2, 0.32, 1.12);
+
+    if (t < 0.15 || t > 2.32 || hardBlack) {
+      setOpacity(el.logo1Wrap, 0);
+      setOpacity(el.logo1Aura, 0);
+    } else {
+      var lIn1 = easeAt(t, 0.15, 0.62, easeOut);
+      var lIn2 = easeAt(t, 0.62, 0.86, easeInOut);
+      var lOut = easeAt(t, 1.90, 2.28, easeExit);
+      var lScale = lerp(0.65, 1.04, lIn1);
+      lScale = lerp(lScale, 1.0, lIn2);
+      lScale = lerp(lScale, 0.88, lOut);
+      var lO = easeAt(t, 0.15, 0.38, easeOut) * (1 - lOut);
+      var lY = lerp(0, -70, lOut);
+      var lX = 540, lYc = 760 + lY;
+      setOpacity(el.logo1Wrap, lO);
+      el.logo1Wrap.style.transform = 'translate(' + (lX - 160).toFixed(2) + 'px,' + (lYc - 160).toFixed(2) + 'px) scale(' + lScale.toFixed(4) + ')';
+      setBlur(el.logo1Wrap, lOut * 6);
+      var auraO = easeAt(t, 0.15, 0.55, easeOut) * (1 - easeAt(t, 1.86, 2.26, easeExit));
+      setOpacity(el.logo1Aura, auraO * (0.8 + 0.2 * Math.sin(t * 2.4)));
+      el.logo1Aura.style.transform = 'translate(' + (540 - 380).toFixed(2) + 'px,' + (760 - 380 + lY).toFixed(2) + 'px) scale(' + (0.9 + 0.06 * Math.sin(t * 2.0)).toFixed(4) + ')';
+    }
+
+    var wmIn = easeAt(t, 0.60, 1.10, easeOut);
+    var wmOut = easeAt(t, 1.86, 2.18, easeExit);
+    var wmO = (t < 0.60 ? 0 : wmIn) * (1 - wmOut);
+    setOpacity(el.wm1, wmO);
+    if (wmO > 0.0001 || wmOut > 0) {
+      el.wm1.style.transform = 'translateY(' + (lerp(24, 0, wmIn) - 22 * wmOut).toFixed(2) + 'px)';
+      setBlur(el.wm1, (1 - wmIn) * 10 + wmOut * 8);
+    }
+
+    /* ===== Act 2 — compact logo badge + headline + search ===== */
+    var l2In = easeAt(t, 2.26, 2.60, easeOut);
+    var l2Out = easeAt(t, 5.90, 6.12, easeExit);
+    var l2O = (t < 2.26 ? 0 : l2In) * (1 - l2Out);
+    setOpacity(el.logo2Wrap, l2O);
+    if (l2O > 0.0001) {
+      el.logo2Wrap.style.transform = 'translateY(' + (lerp(14, 0, l2In) - 10 * l2Out).toFixed(2) + 'px) scale(' + lerp(0.72, 1, l2In).toFixed(4) + ')';
+    }
+
+    headline(el.h2a, t, 2.40, 5.92, 6.16);
+    headline(el.h2b, t, 2.70, 5.94, 6.18);
+
+    var sIn = easeAt(t, 2.60, 2.94, easeOut);
+    var sOut = easeAt(t, 5.90, 6.12, easeExit);
+    var sO = (t < 2.60 ? 0 : sIn) * (1 - sOut);
+    setOpacity(el.searchBar, sO);
+    if (sO > 0.0001 || sOut > 0) {
+      el.searchBar.style.transform = 'translateY(' + (lerp(28, 0, sIn) - 16 * sOut).toFixed(2) + 'px)';
+      setBlur(el.searchBar, (1 - sIn) * 6 + sOut * 6);
+    }
+    var typeStart = 2.95, typeEnd = 3.55;
+    var typeTarget = "yog'siz ovqatlar";
+    var typeP = seg(t, typeStart, typeEnd);
+    var chars = Math.round(typeP * typeTarget.length);
+    var typingActive = t >= typeStart;
+    if (!typingActive) {
+      if (el.searchVal.textContent !== "osh, palov, sho'rva...") el.searchVal.textContent = "osh, palov, sho'rva...";
+      el.searchVal.style.color = '#93A89D';
+      el.searchCaret.style.opacity = '0';
+    } else {
+      var typed = typeTarget.slice(0, chars);
+      if (el.searchVal.textContent !== typed) el.searchVal.textContent = typed;
+      el.searchVal.style.color = '#F1F7F3';
+      var blink = typeP < 1 ? 1 : ((Math.floor((t - typeEnd) * 4) % 2 === 0) ? 0.9 : 0.12);
+      el.searchCaret.style.opacity = String(blink);
+    }
+    var glowP = easeAt(t, 3.46, 3.76, easeOut) * sO;
+    el.searchBar.style.borderColor = 'rgba(82,183,136,' + (0.24 + 0.62 * glowP).toFixed(3) + ')';
+    el.searchBar.style.boxShadow = '0 18px 46px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.06), 0 0 ' + (38 * glowP).toFixed(1) + 'px rgba(82,183,136,' + (0.26 * glowP).toFixed(3) + ')';
+
+    /* ===== Act 2 — dish cards ===== */
+    var cardStarts = [3.60, 3.695, 3.79, 3.885];
+    var tiltY = [-6, 6, -6, 6];
+    var tiltX = [8, 8, 8, 8];
+    var offX = [-34, 34, -34, 34];
+    var cardCx = [228, 708, 228, 708];
+    var cardCy = [194, 194, 606, 606];
+    var sel = easeAt(t, 4.75, 5.00, easeOut);
+    var swap = easeAt(t, 4.82, 5.12, easeOut);
+
+    for (i = 0; i < 4; i++) {
+      var c = cards[i];
+      var pIn = easeAt(t, cardStarts[i], cardStarts[i] + 0.55, easeOut);
+      var exitStart = i === 1 ? 6.02 : 5.95;
+      var pOut = easeAt(t, exitStart, 6.45, easeExit);
+      var o = (t < cardStarts[i] ? 0 : pIn) * (1 - pOut);
+      if (i !== 1) o *= lerp(1, 0.62, sel);
+      setOpacity(c, o);
+      if (o <= 0.0001 && pOut <= 0) continue;
+
+      var s = lerp(0.92, 1.0, pIn);
+      if (i === 1) s = lerp(s, 1.04, sel);
+      else s = lerp(s, 0.985, sel);
+      var targetX = 468 - cardCx[i];
+      var targetY = 18 - cardCy[i];
+      var tx = offX[i] * (1 - pIn) + targetX * 0.82 * pOut;
+      var ty = 44 * (1 - pIn) + targetY * 0.82 * pOut;
+      var blurAmt = (1 - pIn) * 7 + pOut * 8;
+      var ry = tiltY[i] * (1 - pIn);
+      var rx = tiltX[i] * (1 - pIn);
+      var scaleTotal = s * (1 - 0.52 * pOut);
+      c.style.transform =
+        'translate3d(' + tx.toFixed(2) + 'px,' + ty.toFixed(2) + 'px,0) ' +
+        'rotateX(' + rx.toFixed(3) + 'deg) rotateY(' + ry.toFixed(3) + 'deg) ' +
+        'scale(' + scaleTotal.toFixed(4) + ')';
+      setBlur(c, blurAmt);
+
+      if (i === 1) {
+        c.style.zIndex = sel > 0.01 ? '8' : '1';
+        c.style.borderColor = 'rgba(82,183,136,' + (0.2 + 0.5 * sel).toFixed(3) + ')';
+        c.style.boxShadow = '0 22px 56px rgba(0,0,0,0.55), inset 0 1px 0 rgba(255,255,255,0.06), 0 0 ' + (44 * sel).toFixed(1) + 'px rgba(82,183,136,' + (0.26 * sel).toFixed(3) + '), 0 0 0 ' + (2 * sel).toFixed(2) + 'px rgba(82,183,136,' + (0.62 * sel).toFixed(3) + ')';
+      } else {
+        c.style.zIndex = '1';
+        c.style.borderColor = 'rgba(82,183,136,0.2)';
+        c.style.boxShadow = '0 22px 56px rgba(0,0,0,0.55), inset 0 1px 0 rgba(255,255,255,0.06)';
+      }
+
+      // single + button -> morph to checkmark on selected card only
+      var sw = i === 1 ? swap : 0;
+      var btn = addBtns[i], pl = plusIcons[i], ck = checkIcons[i];
+      if (sw > 0.0001) {
+        btn.style.background = 'linear-gradient(140deg, #A8F0CB, #52B788)';
+        btn.style.borderColor = 'rgba(255,255,255,0.38)';
+        btn.style.boxShadow = '0 8px 22px rgba(4,29,17,0.45), 0 0 26px rgba(82,183,136,0.5)';
+      } else {
+        btn.style.background = 'rgba(13,17,15,0.78)';
+        btn.style.borderColor = 'rgba(82,183,136,0.58)';
+        btn.style.boxShadow = '0 6px 18px rgba(0,0,0,0.42), inset 0 1px 0 rgba(255,255,255,0.08)';
+      }
+      pl.style.opacity = String(1 - sw);
+      pl.style.transform = 'rotate(' + (90 * sw).toFixed(2) + 'deg) scale(' + lerp(1, 0.35, sw).toFixed(4) + ')';
+      ck.style.opacity = String(sw);
+      ck.style.transform = 'scale(' + lerp(0.35, 1, sw).toFixed(4) + ')';
+    }
+
+    var tagIn = easeAt(t, 5.05, 5.35, easeOut);
+    var tagOut = easeAt(t, 5.86, 6.05, easeExit);
+    var tagO = tagIn * (1 - tagOut);
+    setOpacity(el.baseTag, tagO);
+    if (tagO > 0.0001) {
+      el.baseTag.style.transform = 'translateY(' + (lerp(20, 0, tagIn) - 10 * tagOut).toFixed(2) + 'px)';
+      setBlur(el.baseTag, (1 - tagIn) * 6 + tagOut * 6);
+    }
+
+    /* ===== Act 3A — AI assistant orb + headline + chat ===== */
+    var oIn = easeAt(t, 6.45, 6.82, easeOut);
+    var oOut = easeAt(t, 9.00, 9.26, easeExit);
+    var orbO = (t < 6.45 ? 0 : easeAt(t, 6.45, 6.66, easeOut)) * (1 - oOut);
+    var orbY = lerp(650, 420, oOut) + (t >= 6.82 && t < 9.00 ? Math.sin((t - 6.82) * 1.7) * 4 : 0);
+    var orbS = lerp(0.55, 0.86, oIn);
+    if (t >= 6.82) orbS = 0.86 + 0.012 * (0.5 + 0.5 * Math.sin((t - 6.82) * 2.1));
+    orbS = lerp(orbS, 0.68, oOut);
+    setOpacity(el.aiOrbWrap, orbO);
+    if (orbO > 0.0001) {
+      el.aiOrbWrap.style.transform = 'translate(' + (540 - 100).toFixed(2) + 'px,' + (orbY - 100).toFixed(2) + 'px) scale(' + orbS.toFixed(4) + ')';
+    }
+    var haloPulse = 0.82 + 0.18 * Math.sin(t * 2.4);
+    el.aiOrbAura.style.transform = 'scale(' + (0.94 + 0.08 * haloPulse).toFixed(4) + ')';
+    setOpacity(el.aiOrbAura, orbO * (0.72 + 0.22 * haloPulse));
+
+    var ringVisible = easeAt(t, 6.52, 6.82, easeOut) * (1 - easeAt(t, 8.96, 9.16, easeExit));
+    for (i = 0; i < 2; i++) {
+      var ph = ((t - 6.55) * 0.56 + i * 0.5) % 1;
+      if (ph < 0) ph += 1;
+      setOpacity(rings[i], ringVisible * (1 - ph) * 0.60);
+      rings[i].style.transform = 'scale(' + (0.84 + ph * 0.58).toFixed(4) + ')';
+    }
+
+    headline(el.h3a, t, 6.45, 9.05, 9.30);
+    headline(el.h3b, t, 6.70, 9.05, 9.31);
+
+    var uIn = easeAt(t, 6.86, 7.22, easeOut);
+    var uOut = easeAt(t, 9.05, 9.36, easeExit);
+    var uO = (t < 6.86 ? 0 : uIn) * (1 - uOut);
+    setOpacity(el.userBubble, uO);
+    if (uO > 0.0001) {
+      el.userBubble.style.transform = 'translateY(' + (lerp(32, 0, uIn) - 26 * uOut).toFixed(2) + 'px) scale(' + lerp(0.92, 1, uIn).toFixed(4) + ')';
+      setBlur(el.userBubble, (1 - uIn) * 6 + uOut * 6);
+    }
+
+    // compact typing bubble 7.24 - 7.66
+    var tIn = easeAt(t, 7.23, 7.36, easeOut);
+    var tOut = easeAt(t, 7.56, 7.66, easeExit);
+    var tO = tIn * (1 - tOut);
+    setOpacity(el.typing, tO);
+    if (tO > 0.0001) {
+      el.typing.style.transform = 'translateY(' + (lerp(14, 0, tIn) - 8 * tOut).toFixed(2) + 'px) scale(' + lerp(0.94, 1, tIn).toFixed(4) + ')';
+      for (i = 0; i < 3; i++) {
+        var bob = Math.max(0, Math.sin((t - 7.23) * 15 + i * 0.9));
+        dots[i].style.transform = 'translateY(' + (-5 * bob).toFixed(2) + 'px)';
+        dots[i].style.opacity = String(0.55 + 0.45 * bob);
+      }
+    }
+
+    var aIn = easeAt(t, 7.65, 7.98, easeOut);
+    var aOut = easeAt(t, 9.05, 9.38, easeExit);
+    var aO = (t < 7.65 ? 0 : aIn) * (1 - aOut);
+    setOpacity(el.aiBubble, aO);
+    if (aO > 0.0001) {
+      el.aiBubble.style.transform = 'translateY(' + (lerp(26, 0, aIn) - 26 * aOut).toFixed(2) + 'px) scale(' + lerp(0.96, 1, aIn).toFixed(4) + ')';
+      setBlur(el.aiBubble, (1 - aIn) * 7 + aOut * 6);
+    }
+    var chipIn = easeAt(t, 7.76, 8.02, easeOut);
+    var chipO = chipIn * (1 - easeAt(t, 9.05, 9.35, easeExit));
+    setOpacity(el.aiChip, chipO);
+    if (chipO > 0.0001) {
+      el.aiChip.style.transform = 'translateY(' + (lerp(12, 0, chipIn)).toFixed(2) + 'px) scale(' + lerp(0.95, 1, chipIn).toFixed(4) + ')';
+    }
+
+    var pillStarts = [8.05, 8.13, 8.21];
+    for (i = 0; i < 3; i++) {
+      var pIn = easeAt(t, pillStarts[i], pillStarts[i] + 0.30, easeOut);
+      var pOut = easeAt(t, 9.05, 9.34, easeExit);
+      var po = (t < pillStarts[i] ? 0 : pIn) * (1 - pOut);
+      setOpacity(pills[i], po);
+      if (po > 0.0001) {
+        pills[i].style.transform = 'translateY(' + (lerp(20, 0, pIn) - 22 * pOut).toFixed(2) + 'px) scale(' + lerp(0.96, 1, pIn).toFixed(4) + ')';
+        setBlur(pills[i], (1 - pIn) * 5 + pOut * 5);
+      }
+    }
+
+    var trIn = easeAt(t, 8.42, 8.64, easeOut);
+    var trOut = easeAt(t, 9.05, 9.34, easeExit);
+    var trO = trIn * (1 - trOut);
+    setOpacity(el.trustWrap, trO);
+    if (trO > 0.0001) {
+      el.trustWrap.style.transform = 'translateY(' + (lerp(16, 0, trIn) - 20 * trOut).toFixed(2) + 'px)';
+      setBlur(el.trustWrap, (1 - trIn) * 5 + trOut * 5);
+    }
+
+    /* ===== Act 3B — Bugun dashboard ===== */
+    var dIn = easeAt(t, 9.28, 9.62, easeOut);
+    var dOut = easeAt(t, 11.30, 11.65, easeExit);
+    var dO = (t < 9.28 ? 0 : dIn) * (1 - dOut);
+    setOpacity(el.dash, dO);
+    if (dO > 0.0001 || dOut > 0) {
+      el.dash.style.transform = 'translateY(' + (lerp(34, 0, dIn) - 12 * dOut).toFixed(2) + 'px) scale(' + (lerp(0.94, 1, dIn) * lerp(1, 0.94, dOut)).toFixed(4) + ')';
+      setBlur(el.dash, (1 - dIn) * 8 + dOut * 8);
+    }
+
+    // All four arcs + counters sweep 0 -> target over 9.55..10.75 (1.20s, easeOutCubic)
+    var ringP = easeRing(t, 9.55, 10.75);
+    var calVal = Math.round(728 * ringP);
+    if (el.calVal.textContent !== String(calVal)) el.calVal.textContent = String(calVal);
+    el.calArc.style.strokeDasharray = C_BIG.toFixed(3);
+    el.calArc.style.strokeDashoffset = (C_BIG * (1 - (728 / 2160) * ringP)).toFixed(3);
+
+    var macroTargets = [18, 57, 29];
+    var macroFractions = [25 / 137, 34 / 60, 78 / 268];
+    var macroArcs = [el.arc0, el.arc1, el.arc2];
+    var macroPcts = [el.pct0, el.pct1, el.pct2];
+    for (i = 0; i < 3; i++) {
+      macroArcs[i].style.strokeDasharray = C_MINI.toFixed(3);
+      macroArcs[i].style.strokeDashoffset = (C_MINI * (1 - macroFractions[i] * ringP)).toFixed(3);
+      var pvTxt = Math.round(macroTargets[i] * ringP) + '%';
+      if (macroPcts[i].textContent !== pvTxt) macroPcts[i].textContent = pvTxt;
+    }
+
+    /* ===== Act 4 — feature triad ===== */
+    var triadStarts = [11.65, 11.78, 11.91];
+    var triadExitStarts = [12.68, 12.71, 12.74];
+    for (i = 0; i < 3; i++) {
+      var ti = easeAt(t, triadStarts[i], triadStarts[i] + 0.42, easeOut);
+      var to = easeAt(t, triadExitStarts[i], triadExitStarts[i] + 0.20, easeExit);
+      var toO = (t < triadStarts[i] ? 0 : ti) * (1 - to);
+      setOpacity(tlines[i], toO);
+      if (toO > 0.0001) {
+        tlines[i].style.transform = 'translateY(' + (lerp(46, 0, ti) - 60 * to).toFixed(2) + 'px) scale(' + lerp(0.97, 1, ti).toFixed(4) + ')';
+        setBlur(tlines[i], (1 - ti) * 10 + to * 8);
+      }
+    }
+    var glIn = easeAt(t, 12.05, 12.48, easeOut);
+    var glOut = easeAt(t, 12.70, 12.92, easeExit);
+    var glO = glIn * (1 - glOut);
+    setOpacity(el.act4GlowLine, glO * 0.92);
+    if (glO > 0.0001) {
+      el.act4GlowLine.style.transform = 'scaleX(' + lerp(0.05, 1, glIn).toFixed(4) + ')';
+    }
+
+    /* ===== Act 5 — real logo lockup ===== */
+    var auraIn = easeAt(t, 12.78, 13.20, easeOut);
+    var auraOut = easeAt(t, 14.45, 14.86, easeExit);
+    var auraO = auraIn * (1 - auraOut);
+    setOpacity(el.finalAura, auraO * 0.95);
+    if (auraO > 0.0001) {
+      var aScale = 0.94 + 0.05 * Math.sin((t - 12.8) * 1.7);
+      el.finalAura.style.transform = 'scale(' + aScale.toFixed(4) + ')';
+    }
+
+    var lockOut = easeAt(t, 14.50, 14.88, easeExit);
+    var lockO = 1 - lockOut;
+    setOpacity(el.lockup, lockO);
+    if (lockO > 0.0001 || lockOut > 0) {
+      var holdScale = lerp(1.0, 1.012, easeAt(t, 13.45, 14.50, easeInOut));
+      var outScale = lerp(1.0, 0.97, lockOut);
+      el.lockup.style.transform = 'scale(' + (holdScale * outScale).toFixed(4) + ')';
+      setBlur(el.lockup, lockOut * 8);
+    }
+
+    var finalIn = easeAt(t, 12.88, 13.45, easeOut);
+    var finalScale = lerp(0.84, 1.0, finalIn);
+    var finalO = easeAt(t, 12.88, 13.20, easeOut);
+    setOpacity(el.finalLogoWrap, finalO);
+    if (finalO > 0.0001) {
+      el.finalLogoWrap.style.transform = 'translate(' + (540 - 160).toFixed(2) + 'px,' + (815 - 160).toFixed(2) + 'px) scale(' + finalScale.toFixed(4) + ')';
+    }
+
+    var wm2In = easeAt(t, 13.20, 13.52, easeOut);
+    var wm2O = (t < 13.20 ? 0 : wm2In);
+    setOpacity(el.finalWordmark, wm2O);
+    if (wm2O > 0.0001) {
+      el.finalWordmark.style.transform = 'translateY(' + lerp(20, 0, wm2In).toFixed(2) + 'px)';
+      setBlur(el.finalWordmark, (1 - wm2In) * 9);
+    }
+
+    var tag2In = easeAt(t, 13.30, 13.65, easeOut);
+    var tag2O = (t < 13.30 ? 0 : tag2In);
+    setOpacity(el.finalTagline, tag2O);
+    if (tag2O > 0.0001) {
+      el.finalTagline.style.transform = 'translateY(' + lerp(14, 0, tag2In).toFixed(2) + 'px)';
+      setBlur(el.finalTagline, (1 - tag2In) * 6);
+    }
+
+    /* ===== hard bookends: exact solid #000000 ===== */
+    if (hardBlack) {
+      [el.glowA, el.glowB, el.glowC, el.logo1Wrap, el.logo1Aura, el.wm1, el.pulse1, el.pulse2,
+       el.logo2Wrap, el.h2a, el.h2b, el.searchBar, el.baseTag, el.card0, el.card1, el.card2, el.card3,
+       el.aiOrbWrap, el.h3a, el.h3b, el.userBubble, el.typing, el.aiBubble, el.aiChip,
+       el.pill0, el.pill1, el.pill2, el.trustWrap, el.dash, el.tline0, el.tline1, el.tline2,
+       el.act4GlowLine, el.finalAura, el.lockup, el.finalLogoWrap, el.finalWordmark, el.finalTagline
+      ].forEach(function (n) { setOpacity(n, 0); });
+    }
+  }
+
+  window.seekToFrame = function (frameIndex) {
+    var f = clamp(Math.round(Number(frameIndex) || 0), 0, TOTAL_FRAMES - 1);
+    render(f / FPS);
+  };
+
+  window.__ready = (function () {
+    var imgs = Array.prototype.slice.call(document.images);
+    var imgPromises = imgs.map(function (img) {
+      if (img.complete && img.naturalWidth > 0) return img.decode ? img.decode().catch(function () {}) : Promise.resolve();
+      return new Promise(function (resolve) {
+        img.addEventListener('load', function () {
+          if (img.decode) img.decode().then(resolve, resolve); else resolve();
+        }, { once: true });
+        img.addEventListener('error', resolve, { once: true });
+      });
+    });
+    var fontPromise = (document.fonts && document.fonts.load)
+      ? Promise.all([
+          document.fonts.load('800 80px "Plus Jakarta Sans"'),
+          document.fonts.load('600 30px "Plus Jakarta Sans"'),
+          document.fonts.load('500 24px "Plus Jakarta Sans"'),
+          document.fonts.load('400 24px "Plus Jakarta Sans"')
+        ]).then(function () { return document.fonts.ready; })
+      : Promise.resolve();
+    return Promise.all([fontPromise].concat(imgPromises)).then(function () {
+      render(0);
+      return true;
+    });
+  })();
+
+  render(0);
+})();
+</script>
+</body>
+</html>

@@ -1,13 +1,17 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:url_launcher/url_launcher.dart';
 
+import '../../../app/app_config.dart';
 import '../../../app/app_scope.dart';
+import '../../../app/session_controller.dart';
 import '../../../core/l10n/l10n_ext.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/error_text.dart';
 import '../../../core/widgets/nutri_widgets.dart';
-import 'otp_screen.dart';
-import 'waitlist_screen.dart';
+import 'terms_privacy_screen.dart';
+import 'widgets/uzbek_phone_input_formatter.dart';
 
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key, this.pilotInviteOnly = false});
@@ -21,12 +25,14 @@ class RegisterScreen extends StatefulWidget {
 class _RegisterScreenState extends State<RegisterScreen>
     with SingleTickerProviderStateMixin {
   final _formKey = GlobalKey<FormState>();
-  final _nameController = TextEditingController();
+  final _firstNameController = TextEditingController();
+  final _lastNameController = TextEditingController();
   final _phoneController = TextEditingController();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   final _inviteController = TextEditingController();
   late final AnimationController _entranceController;
+  late final TapGestureRecognizer _termsRecognizer;
   bool _consent = false;
   bool _obscure = true;
   bool _loading = false;
@@ -42,7 +48,30 @@ class _RegisterScreenState extends State<RegisterScreen>
       vsync: this,
       duration: const Duration(milliseconds: 520),
     )..forward();
+    _termsRecognizer = TapGestureRecognizer()..onTap = _openTerms;
     WidgetsBinding.instance.addPostFrameCallback((_) => _loadPilotStatus());
+  }
+
+  Future<void> _openTerms() async {
+    if (AppConfig.termsUrl.isEmpty) {
+      await Navigator.of(context).push<void>(
+        MaterialPageRoute<void>(builder: (_) => const TermsPrivacyScreen()),
+      );
+      return;
+    }
+    final messenger = ScaffoldMessenger.of(context);
+    final message = context.l10n.errorGeneric;
+    try {
+      final launched = await launchUrl(
+        Uri.parse(AppConfig.termsUrl),
+        mode: LaunchMode.externalApplication,
+      );
+      if (!launched) {
+        messenger.showSnackBar(SnackBar(content: Text(message)));
+      }
+    } catch (_) {
+      messenger.showSnackBar(SnackBar(content: Text(message)));
+    }
   }
 
   Widget _stagger(double start, double end, Widget child) {
@@ -65,8 +94,7 @@ class _RegisterScreenState extends State<RegisterScreen>
 
   Future<void> _loadPilotStatus() async {
     try {
-      final status =
-          await AppScope.read(context).session.getPilotStatus();
+      final status = await AppScope.read(context).session.getPilotStatus();
       if (!mounted) return;
       setState(() => _pilotInviteOnly = status.pilotInviteOnly);
     } catch (_) {
@@ -77,7 +105,9 @@ class _RegisterScreenState extends State<RegisterScreen>
   @override
   void dispose() {
     _entranceController.dispose();
-    _nameController.dispose();
+    _termsRecognizer.dispose();
+    _firstNameController.dispose();
+    _lastNameController.dispose();
     _phoneController.dispose();
     _emailController.dispose();
     _passwordController.dispose();
@@ -98,6 +128,10 @@ class _RegisterScreenState extends State<RegisterScreen>
       setState(() => _error = l10n.contactRequired);
       return;
     }
+    final fullName = [
+      _firstNameController.text.trim(),
+      _lastNameController.text.trim(),
+    ].where((part) => part.isNotEmpty).join(' ');
     setState(() {
       _loading = true;
       _error = null;
@@ -107,7 +141,7 @@ class _RegisterScreenState extends State<RegisterScreen>
             phone: phone.isEmpty ? null : phone,
             email: email.isEmpty ? null : email,
             password: _passwordController.text,
-            fullName: _nameController.text,
+            fullName: fullName.isEmpty ? null : fullName,
             inviteCode: _inviteController.text,
           );
       if (!mounted) return;
@@ -197,34 +231,121 @@ class _RegisterScreenState extends State<RegisterScreen>
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      TextFormField(
-                        controller: _nameController,
-                        textCapitalization: TextCapitalization.words,
-                        textInputAction: TextInputAction.next,
-                        decoration: InputDecoration(
-                          labelText: l10n.fullNameLabel,
-                          prefixIcon: const Icon(Icons.badge_outlined),
-                        ),
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            child: TextFormField(
+                              controller: _firstNameController,
+                              textCapitalization: TextCapitalization.words,
+                              textInputAction: TextInputAction.next,
+                              decoration: InputDecoration(
+                                labelText: l10n.firstNameLabel,
+                                prefixIcon: const Icon(
+                                  Icons.person_outline_rounded,
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: TextFormField(
+                              controller: _lastNameController,
+                              textCapitalization: TextCapitalization.words,
+                              textInputAction: TextInputAction.next,
+                              decoration: InputDecoration(
+                                labelText: l10n.lastNameLabel,
+                                prefixIcon: const Icon(
+                                  Icons.badge_outlined,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                       const SizedBox(height: 12),
-                      TextFormField(
-                        controller: _phoneController,
-                        keyboardType: TextInputType.phone,
-                        textInputAction: TextInputAction.next,
-                        decoration: InputDecoration(
-                          labelText: '${l10n.phoneLabel} (${l10n.optional})',
-                          hintText: l10n.phoneExample,
-                          prefixIcon: const Icon(Icons.phone_outlined),
+                      Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: context.colors.surfaceContainerHighest
+                              .withValues(alpha: 0.35),
+                          borderRadius: BorderRadius.circular(18),
+                          border: Border.all(
+                            color: context.colors.outline.withValues(
+                              alpha: 0.45,
+                            ),
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 12),
-                      TextFormField(
-                        controller: _emailController,
-                        keyboardType: TextInputType.emailAddress,
-                        textInputAction: TextInputAction.next,
-                        decoration: InputDecoration(
-                          labelText: '${l10n.emailLabel} (${l10n.optional})',
-                          prefixIcon: const Icon(Icons.email_outlined),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            TextFormField(
+                              controller: _phoneController,
+                              keyboardType: TextInputType.phone,
+                              textInputAction: TextInputAction.next,
+                              inputFormatters: const [
+                                UzbekPhoneInputFormatter(),
+                              ],
+                              decoration: InputDecoration(
+                                labelText:
+                                    '${l10n.phoneLabel} (${l10n.optional})',
+                                hintText: l10n.phoneExample,
+                                prefixIcon: const Icon(
+                                  Icons.phone_outlined,
+                                ),
+                              ),
+                              validator: (value) {
+                                final phone = value?.trim() ?? '';
+                                if (phone.isEmpty) return null;
+                                if (!SessionController.isValidUzPhone(
+                                  phone,
+                                )) {
+                                  return l10n.invalidPhone;
+                                }
+                                return null;
+                              },
+                            ),
+                            Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 8),
+                              child: Row(
+                                children: [
+                                  const Expanded(child: Divider()),
+                                  Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 10,
+                                    ),
+                                    child: Text(
+                                      l10n.orDivider,
+                                      style: text.labelMedium?.copyWith(
+                                        color: context.nutri.muted,
+                                      ),
+                                    ),
+                                  ),
+                                  const Expanded(child: Divider()),
+                                ],
+                              ),
+                            ),
+                            TextFormField(
+                              controller: _emailController,
+                              keyboardType: TextInputType.emailAddress,
+                              textInputAction: TextInputAction.next,
+                              decoration: InputDecoration(
+                                labelText:
+                                    '${l10n.emailLabel} (${l10n.optional})',
+                                prefixIcon: const Icon(
+                                  Icons.email_outlined,
+                                ),
+                              ),
+                              validator: (value) {
+                                final email = value?.trim() ?? '';
+                                if (email.isEmpty) return null;
+                                final valid = RegExp(
+                                  r'^[^@\s]+@[^@\s]+\.[^@\s]+$',
+                                ).hasMatch(email);
+                                return valid ? null : l10n.invalidEmail;
+                              },
+                            ),
+                          ],
                         ),
                       ),
                     ],
@@ -245,8 +366,9 @@ class _RegisterScreenState extends State<RegisterScreen>
                           labelText: l10n.passwordLabel,
                           prefixIcon: const Icon(Icons.lock_outline_rounded),
                           suffixIcon: IconButton(
-                            tooltip:
-                                _obscure ? l10n.showPassword : l10n.hidePassword,
+                            tooltip: _obscure
+                                ? l10n.showPassword
+                                : l10n.hidePassword,
                             onPressed: () =>
                                 setState(() => _obscure = !_obscure),
                             icon: Icon(
@@ -290,13 +412,44 @@ class _RegisterScreenState extends State<RegisterScreen>
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      CheckboxListTile(
-                        value: _consent,
-                        onChanged: (value) =>
-                            setState(() => _consent = value ?? false),
-                        contentPadding: EdgeInsets.zero,
-                        controlAffinity: ListTileControlAffinity.leading,
-                        title: Text(l10n.consentLabel, style: text.bodyMedium),
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Checkbox(
+                            value: _consent,
+                            onChanged: (value) =>
+                                setState(() => _consent = value ?? false),
+                          ),
+                          const SizedBox(width: 4),
+                          Expanded(
+                            child: Padding(
+                              padding: const EdgeInsets.only(top: 12),
+                              child: Text.rich(
+                                TextSpan(
+                                  style: text.bodyMedium,
+                                  children: [
+                                    TextSpan(
+                                      text: l10n.termsConsentPrefix,
+                                    ),
+                                    TextSpan(
+                                      text: l10n.termsLinkLabel,
+                                      style: TextStyle(
+                                        color: context.colors.primary,
+                                        fontWeight: FontWeight.w600,
+                                        decoration: TextDecoration.underline,
+                                        decorationColor: context.colors.primary,
+                                      ),
+                                      recognizer: _termsRecognizer,
+                                    ),
+                                    TextSpan(
+                                      text: l10n.termsConsentSuffix,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                       const SizedBox(height: 8),
                       AnimatedScale(
@@ -308,10 +461,14 @@ class _RegisterScreenState extends State<RegisterScreen>
                             if (!_loading) setState(() => _ctaPressed = true);
                           },
                           onTapUp: (_) {
-                            if (_ctaPressed) setState(() => _ctaPressed = false);
+                            if (_ctaPressed) {
+                              setState(() => _ctaPressed = false);
+                            }
                           },
                           onTapCancel: () {
-                            if (_ctaPressed) setState(() => _ctaPressed = false);
+                            if (_ctaPressed) {
+                              setState(() => _ctaPressed = false);
+                            }
                           },
                           child: FilledButton(
                             onPressed: _loading
@@ -346,32 +503,11 @@ class _RegisterScreenState extends State<RegisterScreen>
                       ),
                     ),
                     TextButton(
-                      onPressed: _loading
-                          ? null
-                          : () => Navigator.of(context).pop(),
+                      onPressed:
+                          _loading ? null : () => Navigator.of(context).pop(),
                       child: Text(l10n.loginLink),
                     ),
                   ],
-                ),
-                TextButton(
-                  onPressed: _loading
-                      ? null
-                      : () => Navigator.of(context).push(
-                            MaterialPageRoute<void>(
-                              builder: (_) => const OtpScreen(),
-                            ),
-                          ),
-                  child: Text(l10n.otpButton),
-                ),
-                TextButton(
-                  onPressed: _loading
-                      ? null
-                      : () => Navigator.of(context).push(
-                            MaterialPageRoute<void>(
-                              builder: (_) => const WaitlistScreen(),
-                            ),
-                          ),
-                  child: Text(l10n.waitlistButton),
                 ),
               ],
             ),

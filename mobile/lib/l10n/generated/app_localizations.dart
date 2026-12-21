@@ -79,7 +79,8 @@ abstract class AppLocalizations {
   /// delegates.
   ///
   /// Returns a list of localizations delegates containing this delegate along with
-  /// GlobalMaterialLocalizations.delegates.
+  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
+  /// and GlobalWidgetsLocalizations.delegate.
   ///
   /// Additional delegates can be added by appending to this list in
   /// MaterialApp. This list does not have to be used at all if a custom list
@@ -87,7 +88,9 @@ abstract class AppLocalizations {
   static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
       <LocalizationsDelegate<dynamic>>[
     delegate,
-    ...GlobalMaterialLocalizations.delegates,
+    GlobalMaterialLocalizations.delegate,
+    GlobalCupertinoLocalizations.delegate,
+    GlobalWidgetsLocalizations.delegate,
   ];
 
   /// A list of this localizations delegate's supported locales.
@@ -373,6 +376,18 @@ abstract class AppLocalizations {
   /// **'To\'liq ism'**
   String get fullNameLabel;
 
+  /// No description provided for @firstNameLabel.
+  ///
+  /// In uz, this message translates to:
+  /// **'Ism'**
+  String get firstNameLabel;
+
+  /// No description provided for @lastNameLabel.
+  ///
+  /// In uz, this message translates to:
+  /// **'Familiya'**
+  String get lastNameLabel;
+
   /// No description provided for @emailLabel.
   ///
   /// In uz, this message translates to:
@@ -396,6 +411,90 @@ abstract class AppLocalizations {
   /// In uz, this message translates to:
   /// **'Foydalanish shartlariga roziman'**
   String get consentLabel;
+
+  /// No description provided for @termsConsentPrefix.
+  ///
+  /// In uz, this message translates to:
+  /// **'Men '**
+  String get termsConsentPrefix;
+
+  /// No description provided for @termsLinkLabel.
+  ///
+  /// In uz, this message translates to:
+  /// **'Foydalanish shartlari'**
+  String get termsLinkLabel;
+
+  /// No description provided for @termsConsentSuffix.
+  ///
+  /// In uz, this message translates to:
+  /// **'ga roziman'**
+  String get termsConsentSuffix;
+
+  /// No description provided for @termsPrivacyTitle.
+  ///
+  /// In uz, this message translates to:
+  /// **'Foydalanish shartlari va maxfiylik'**
+  String get termsPrivacyTitle;
+
+  /// No description provided for @termsPrivacyIntro.
+  ///
+  /// In uz, this message translates to:
+  /// **'Nutri AI xizmatlaridan foydalanishdan oldin quyidagi shartlar va maxfiylik qoidalari bilan tanishib chiqing.'**
+  String get termsPrivacyIntro;
+
+  /// No description provided for @termsPrivacyUseTitle.
+  ///
+  /// In uz, this message translates to:
+  /// **'Foydalanish shartlari'**
+  String get termsPrivacyUseTitle;
+
+  /// No description provided for @termsPrivacyUseBody.
+  ///
+  /// In uz, this message translates to:
+  /// **'Nutri AI sog\'lom ovqatlanish va kunlik kaloriya hisob-kitoblarini qo\'llab-quvvatlash uchun taqdim etiladi. Xizmatdan foydalanganda kiritilgan ma\'lumotlarning to\'g\'riligi uchun foydalanuvchi javobgar bo\'ladi.\n\nIlovadagi tavsiyalar umumiy axborot xarakteriga ega. Tibbiy holat, homiladorlik yoki surunkali kasallik mavjud bo\'lsa, parhezni o\'zgartirishdan oldin shifokor yoki dietolog bilan maslahatlashing.'**
+  String get termsPrivacyUseBody;
+
+  /// No description provided for @termsPrivacyPrivacyTitle.
+  ///
+  /// In uz, this message translates to:
+  /// **'Maxfiylik siyosati'**
+  String get termsPrivacyPrivacyTitle;
+
+  /// No description provided for @termsPrivacyPrivacyBody.
+  ///
+  /// In uz, this message translates to:
+  /// **'Biz sizning profil ma\'lumotlaringiz, ovqatlanish yozuvlari va ilova sozlamalarini xizmatni taqdim etish, hisob-kitoblarni shaxsiylashtirish va texnik xatolarni bartaraf etish maqsadida qayta ishlaymiz.\n\nMa\'lumotlaringiz uchinchi shaxslarga sotilmaydi. Xizmat doirasida zarur bo\'lgan ma\'lumotlar xavfsiz ulanish orqali uzatiladi va ilova ichidagi maxfiylik sozlamalari orqali boshqariladi.'**
+  String get termsPrivacyPrivacyBody;
+
+  /// No description provided for @termsPrivacyHealthTitle.
+  ///
+  /// In uz, this message translates to:
+  /// **'Sog\'liq ma\'lumotlari'**
+  String get termsPrivacyHealthTitle;
+
+  /// No description provided for @termsPrivacyHealthBody.
+  ///
+  /// In uz, this message translates to:
+  /// **'Sog\'liq holatlari, allergiyalar va dori-darmonlar haqidagi ma\'lumotlar sizga mos parhez stolini tanlash uchun ishlatiladi. Ushbu ma\'lumotlarni to\'g\'ri va dolzarb saqlash foydalanuvchi zimmasida.\n\nAI tavsiyalari shifokor tashxisi yoki davolash rejasini almashtirmaydi.'**
+  String get termsPrivacyHealthBody;
+
+  /// No description provided for @termsPrivacyAiTitle.
+  ///
+  /// In uz, this message translates to:
+  /// **'AI tavsiyalari'**
+  String get termsPrivacyAiTitle;
+
+  /// No description provided for @termsPrivacyAiBody.
+  ///
+  /// In uz, this message translates to:
+  /// **'AI yordamchi taqdim etgan javoblar umumiy ma\'lumot uchun mo\'ljallangan bo\'lib, individual tibbiy maslahat hisoblanmaydi. Allergiya yoki salomatlikka oid shubha tug\'ilsa, mutaxassisga murojaat qiling.'**
+  String get termsPrivacyAiBody;
+
+  /// No description provided for @termsPrivacyFooter.
+  ///
+  /// In uz, this message translates to:
+  /// **'Oxirgi yangilanish: 2026-yil dekabr. Yakuniy huquqiy matn tasdiqlangach, ushbu sahifa yangilanadi.'**
+  String get termsPrivacyFooter;
 
   /// No description provided for @alreadyHave.
   ///
@@ -709,6 +808,18 @@ abstract class AppLocalizations {
   /// **'TDEE'**
   String get tdeeLabel;
 
+  /// No description provided for @bmrSubtitle.
+  ///
+  /// In uz, this message translates to:
+  /// **'Dam olish holatida sarflanadigan kaloriya'**
+  String get bmrSubtitle;
+
+  /// No description provided for @tdeeSubtitle.
+  ///
+  /// In uz, this message translates to:
+  /// **'Kunlik jami sarflanadigan kaloriya'**
+  String get tdeeSubtitle;
+
   /// No description provided for @dailyKcal.
   ///
   /// In uz, this message translates to:
@@ -726,6 +837,24 @@ abstract class AppLocalizations {
   /// In uz, this message translates to:
   /// **'Taxminiy hisob; keyin tahrirlash mumkin.'**
   String get resultNote;
+
+  /// No description provided for @safetyConsentLabel.
+  ///
+  /// In uz, this message translates to:
+  /// **'Xavfsizlik shartlariga roziman'**
+  String get safetyConsentLabel;
+
+  /// No description provided for @safetyDisclaimer.
+  ///
+  /// In uz, this message translates to:
+  /// **'AI xulosasi va parhez tavsiyalari umumiy ma\'lumot uchun bo\'lib, tibbiy tashxis yoki shifokor maslahati o\'rnini bosmaydi.'**
+  String get safetyDisclaimer;
+
+  /// No description provided for @safetyConsentRequired.
+  ///
+  /// In uz, this message translates to:
+  /// **'Davom etish uchun xavfsizlik shartlariga rozilik bering'**
+  String get safetyConsentRequired;
 
   /// No description provided for @editManually.
   ///
@@ -1534,7 +1663,7 @@ abstract class AppLocalizations {
   /// No description provided for @planTitle.
   ///
   /// In uz, this message translates to:
-  /// **'Reja'**
+  /// **'Taomnoma'**
   String get planTitle;
 
   /// No description provided for @weekPlan.
@@ -1600,7 +1729,7 @@ abstract class AppLocalizations {
   /// No description provided for @shoppingList.
   ///
   /// In uz, this message translates to:
-  /// **'Xarid ro\'yxati'**
+  /// **'Masalliqlar'**
   String get shoppingList;
 
   /// No description provided for @planGeneratorTitle.
@@ -1630,7 +1759,7 @@ abstract class AppLocalizations {
   /// No description provided for @planLocked.
   ///
   /// In uz, this message translates to:
-  /// **'7 kunlik reja, cheksiz almashtirish va xarid ro\'yxati Premium obunada mavjud.'**
+  /// **'7 kunlik reja, cheksiz almashtirish va masalliqlar Premium obunada mavjud.'**
   String get planLocked;
 
   /// No description provided for @dayTotal.
@@ -1648,20 +1777,8 @@ abstract class AppLocalizations {
   /// No description provided for @groceriesTitle.
   ///
   /// In uz, this message translates to:
-  /// **'Xarid ro\'yxati'**
+  /// **'Masalliqlar'**
   String get groceriesTitle;
-
-  /// No description provided for @groceriesProgress.
-  ///
-  /// In uz, this message translates to:
-  /// **'{checked}/{total} olindi'**
-  String groceriesProgress(int checked, int total);
-
-  /// No description provided for @familyMultiplier.
-  ///
-  /// In uz, this message translates to:
-  /// **'Oila uchun ×{n}'**
-  String familyMultiplier(int n);
 
   /// No description provided for @planUpdated.
   ///
@@ -2002,7 +2119,7 @@ abstract class AppLocalizations {
   /// No description provided for @premiumBenefits.
   ///
   /// In uz, this message translates to:
-  /// **'7 kunlik AI reja, cheksiz almashtirish, xarid ro\'yxati va oila rejimi.'**
+  /// **'7 kunlik AI reja, cheksiz almashtirish, aqlli masalliqlar va oila rejimi.'**
   String get premiumBenefits;
 
   /// No description provided for @premiumBillingNote.
@@ -2194,7 +2311,7 @@ abstract class AppLocalizations {
   /// No description provided for @phoneExample.
   ///
   /// In uz, this message translates to:
-  /// **'+998 90 123 45 67'**
+  /// **'+998 90-123-45-67'**
   String get phoneExample;
 
   /// No description provided for @consentRequired.
@@ -2344,7 +2461,7 @@ abstract class AppLocalizations {
   /// No description provided for @invalidAge.
   ///
   /// In uz, this message translates to:
-  /// **'Yosh 14–100 orasida bo\'lsin'**
+  /// **'Yosh 14 yoki undan katta bo\'lsin'**
   String get invalidAge;
 
   /// No description provided for @invalidHeight.
@@ -2362,7 +2479,7 @@ abstract class AppLocalizations {
   /// No description provided for @householdHint.
   ///
   /// In uz, this message translates to:
-  /// **'Retsept va xarid ro\'yxati shu songa moslanadi.'**
+  /// **'Retsept va masalliqlar shu songa moslanadi.'**
   String get householdHint;
 
   /// No description provided for @calculatedTargets.
@@ -2686,8 +2803,38 @@ abstract class AppLocalizations {
   /// No description provided for @groceryEmpty.
   ///
   /// In uz, this message translates to:
-  /// **'Xarid ro\'yxati bo\'sh'**
+  /// **'Masalliqlar yo\'q'**
   String get groceryEmpty;
+
+  /// No description provided for @mixThem.
+  ///
+  /// In uz, this message translates to:
+  /// **'Aralashtirish'**
+  String get mixThem;
+
+  /// No description provided for @mixThemTitle.
+  ///
+  /// In uz, this message translates to:
+  /// **'AI taom g\'oyalari'**
+  String get mixThemTitle;
+
+  /// No description provided for @mixThemLoading.
+  ///
+  /// In uz, this message translates to:
+  /// **'Taom g\'oyalari tayyorlanmoqda...'**
+  String get mixThemLoading;
+
+  /// No description provided for @mixThemPrompt.
+  ///
+  /// In uz, this message translates to:
+  /// **'Quyidagi masalliqlardan tayyorlash mumkin bo\'lgan 3 ta sog\'lom taom g\'oyasini taklif qiling: {ingredients}. Mening sog\'lig\'im, kasalliklarim, allergiyalarim va yoqtirmaydigan mahsulotlarimni albatta hisobga oling.'**
+  String mixThemPrompt(String ingredients);
+
+  /// No description provided for @mixThemConditionsLabel.
+  ///
+  /// In uz, this message translates to:
+  /// **'Sog\'liq holatlari'**
+  String get mixThemConditionsLabel;
 
   /// No description provided for @groceryRemaining.
   ///
@@ -5011,18 +5158,6 @@ abstract class AppLocalizations {
   /// **'Bir nechta tanlash mumkin; kasallik bo\'lmasa bo\'sh qoldiring.'**
   String get healthConditionsHint;
 
-  /// No description provided for @medicationsLabel.
-  ///
-  /// In uz, this message translates to:
-  /// **'Qabul qilayotgan dori-darmonlar'**
-  String get medicationsLabel;
-
-  /// No description provided for @medicationsHint.
-  ///
-  /// In uz, this message translates to:
-  /// **'Ixtiyoriy: nomi va dozasi'**
-  String get medicationsHint;
-
   /// No description provided for @healthNotesLabel.
   ///
   /// In uz, this message translates to:
@@ -5286,6 +5421,12 @@ abstract class AppLocalizations {
   /// In uz, this message translates to:
   /// **'Boshqa holat'**
   String get healthConditionOther;
+
+  /// No description provided for @healthConditionOtherHint.
+  ///
+  /// In uz, this message translates to:
+  /// **'Kasallik yoki holat nomini yozing'**
+  String get healthConditionOtherHint;
 
   /// No description provided for @dietTable1Title.
   ///
@@ -5899,6 +6040,162 @@ abstract class AppLocalizations {
   /// **'AI yodda tutadigan ma\'lumotlar va qaydlar'**
   String get aiMemorySubtitle;
 
+  /// No description provided for @aiMemoryIntro.
+  ///
+  /// In uz, this message translates to:
+  /// **'AI maslahatchi suhbat davomida siz aytgan afzalliklar, allergiyalar, odatlar va sog\'liq holatlarini qurilmada saqlaydi va keyingi javoblarda hisobga oladi.'**
+  String get aiMemoryIntro;
+
+  /// No description provided for @aiMemoryProfileSummaryTitle.
+  ///
+  /// In uz, this message translates to:
+  /// **'Profil ma\'lumotlari'**
+  String get aiMemoryProfileSummaryTitle;
+
+  /// No description provided for @aiMemorySavedTitle.
+  ///
+  /// In uz, this message translates to:
+  /// **'Saqlangan qaydlar ({count})'**
+  String aiMemorySavedTitle(int count);
+
+  /// No description provided for @aiMemoryEmptyTitle.
+  ///
+  /// In uz, this message translates to:
+  /// **'Hozircha shaxsiy qaydlar yo\'q'**
+  String get aiMemoryEmptyTitle;
+
+  /// No description provided for @aiMemoryEmptyMessage.
+  ///
+  /// In uz, this message translates to:
+  /// **'Odatlaringiz, afzalliklaringiz yoki eslatmalarni qo\'shing. Suhbatda aytilgan muhim ma\'lumotlar ham avtomatik saqlanadi.'**
+  String get aiMemoryEmptyMessage;
+
+  /// No description provided for @aiMemoryAdd.
+  ///
+  /// In uz, this message translates to:
+  /// **'Qayd qo\'shish'**
+  String get aiMemoryAdd;
+
+  /// No description provided for @aiMemoryEditTitle.
+  ///
+  /// In uz, this message translates to:
+  /// **'Xotirani tahrirlash'**
+  String get aiMemoryEditTitle;
+
+  /// No description provided for @aiMemoryDeleteTitle.
+  ///
+  /// In uz, this message translates to:
+  /// **'Xotirani o\'chirish'**
+  String get aiMemoryDeleteTitle;
+
+  /// No description provided for @aiMemoryHint.
+  ///
+  /// In uz, this message translates to:
+  /// **'Masalan: Kechqurun 20:00 dan keyin shirinlik va non yemayman'**
+  String get aiMemoryHint;
+
+  /// No description provided for @aiMemoryCategory.
+  ///
+  /// In uz, this message translates to:
+  /// **'Kategoriya'**
+  String get aiMemoryCategory;
+
+  /// No description provided for @aiMemorySavedToast.
+  ///
+  /// In uz, this message translates to:
+  /// **'Xotira saqlandi'**
+  String get aiMemorySavedToast;
+
+  /// No description provided for @aiMemoryUpdatedToast.
+  ///
+  /// In uz, this message translates to:
+  /// **'Xotira yangilandi'**
+  String get aiMemoryUpdatedToast;
+
+  /// No description provided for @aiMemoryDeletedToast.
+  ///
+  /// In uz, this message translates to:
+  /// **'Xotira o\'chirildi'**
+  String get aiMemoryDeletedToast;
+
+  /// No description provided for @aiMemoryUpdatedOn.
+  ///
+  /// In uz, this message translates to:
+  /// **'Yangilangan: {date}'**
+  String aiMemoryUpdatedOn(String date);
+
+  /// No description provided for @aiMemoryCategoryDislike.
+  ///
+  /// In uz, this message translates to:
+  /// **'Yoqtirmaydigan'**
+  String get aiMemoryCategoryDislike;
+
+  /// No description provided for @aiMemoryCategoryLike.
+  ///
+  /// In uz, this message translates to:
+  /// **'Yoqtiradigan'**
+  String get aiMemoryCategoryLike;
+
+  /// No description provided for @aiMemoryCategoryAllergy.
+  ///
+  /// In uz, this message translates to:
+  /// **'Allergiya'**
+  String get aiMemoryCategoryAllergy;
+
+  /// No description provided for @aiMemoryCategoryDietHabit.
+  ///
+  /// In uz, this message translates to:
+  /// **'Parhez odati'**
+  String get aiMemoryCategoryDietHabit;
+
+  /// No description provided for @aiMemoryCategoryHealthFact.
+  ///
+  /// In uz, this message translates to:
+  /// **'Salomatlik holati'**
+  String get aiMemoryCategoryHealthFact;
+
+  /// No description provided for @aiMemoryCategoryGeneral.
+  ///
+  /// In uz, this message translates to:
+  /// **'Umumiy'**
+  String get aiMemoryCategoryGeneral;
+
+  /// No description provided for @chatErrorOffline.
+  ///
+  /// In uz, this message translates to:
+  /// **'Internet aloqasi yo\'q. Ulanishni tekshirib, qayta urinib ko\'ring.'**
+  String get chatErrorOffline;
+
+  /// No description provided for @chatErrorTimeout.
+  ///
+  /// In uz, this message translates to:
+  /// **'So\'rov juda uzoq davom etdi. Sekin ulanishda qayta urinib ko\'ring.'**
+  String get chatErrorTimeout;
+
+  /// No description provided for @chatErrorRateLimit.
+  ///
+  /// In uz, this message translates to:
+  /// **'Juda ko\'p so\'rov yuborildi. Birozdan so\'ng qayta urinib ko\'ring.'**
+  String get chatErrorRateLimit;
+
+  /// No description provided for @chatErrorServer.
+  ///
+  /// In uz, this message translates to:
+  /// **'Serverda xatolik yuz berdi. Keyinroq qayta urinib ko\'ring.'**
+  String get chatErrorServer;
+
+  /// No description provided for @chatErrorEmptyResponse.
+  ///
+  /// In uz, this message translates to:
+  /// **'AI bo\'sh yoki bloklangan javob qaytardi. Qayta urinib ko\'ring.'**
+  String get chatErrorEmptyResponse;
+
+  /// No description provided for @chatErrorParse.
+  ///
+  /// In uz, this message translates to:
+  /// **'AI javobini o\'qib bo\'lmadi. Qayta urinib ko\'ring.'**
+  String get chatErrorParse;
+
   /// No description provided for @themeLabel.
   ///
   /// In uz, this message translates to:
@@ -6066,6 +6363,312 @@ abstract class AppLocalizations {
   /// In uz, this message translates to:
   /// **'Eslatma: allergiya va shaxsiy holatingizni hisobga oling; surunkali kasallikda shifokor bilan maslahatlashing.'**
   String get chatSafetyPrecaution;
+
+  /// No description provided for @unitKcal.
+  ///
+  /// In uz, this message translates to:
+  /// **'kkal'**
+  String get unitKcal;
+
+  /// No description provided for @unitGram.
+  ///
+  /// In uz, this message translates to:
+  /// **'g'**
+  String get unitGram;
+
+  /// No description provided for @unitMilliliter.
+  ///
+  /// In uz, this message translates to:
+  /// **'ml'**
+  String get unitMilliliter;
+
+  /// No description provided for @unitKilogram.
+  ///
+  /// In uz, this message translates to:
+  /// **'kg'**
+  String get unitKilogram;
+
+  /// No description provided for @unitLiter.
+  ///
+  /// In uz, this message translates to:
+  /// **'l'**
+  String get unitLiter;
+
+  /// No description provided for @ingredientCatMeatFish.
+  ///
+  /// In uz, this message translates to:
+  /// **'Go\'sht va baliq'**
+  String get ingredientCatMeatFish;
+
+  /// No description provided for @ingredientCatEggsDairy.
+  ///
+  /// In uz, this message translates to:
+  /// **'Tuxum va sut mahsulotlari'**
+  String get ingredientCatEggsDairy;
+
+  /// No description provided for @ingredientCatGrains.
+  ///
+  /// In uz, this message translates to:
+  /// **'Don va kraxmal'**
+  String get ingredientCatGrains;
+
+  /// No description provided for @ingredientCatLegumes.
+  ///
+  /// In uz, this message translates to:
+  /// **'Dukkaklilar'**
+  String get ingredientCatLegumes;
+
+  /// No description provided for @ingredientCatVegetables.
+  ///
+  /// In uz, this message translates to:
+  /// **'Sabzavotlar'**
+  String get ingredientCatVegetables;
+
+  /// No description provided for @ingredientCatGreens.
+  ///
+  /// In uz, this message translates to:
+  /// **'Ko\'kat va ziravorlar'**
+  String get ingredientCatGreens;
+
+  /// No description provided for @ingredientCatFruits.
+  ///
+  /// In uz, this message translates to:
+  /// **'Mevalar'**
+  String get ingredientCatFruits;
+
+  /// No description provided for @ingredientCatOilsFats.
+  ///
+  /// In uz, this message translates to:
+  /// **'Yog\'lar'**
+  String get ingredientCatOilsFats;
+
+  /// No description provided for @ingredientCatNuts.
+  ///
+  /// In uz, this message translates to:
+  /// **'Yong\'oqlar'**
+  String get ingredientCatNuts;
+
+  /// No description provided for @ingredientCatBeverages.
+  ///
+  /// In uz, this message translates to:
+  /// **'Ichimliklar'**
+  String get ingredientCatBeverages;
+
+  /// No description provided for @ingredientCatSpicesSweets.
+  ///
+  /// In uz, this message translates to:
+  /// **'Shirinlik va ziravorlar'**
+  String get ingredientCatSpicesSweets;
+
+  /// No description provided for @ingredientCatOther.
+  ///
+  /// In uz, this message translates to:
+  /// **'Boshqa'**
+  String get ingredientCatOther;
+
+  /// No description provided for @ingredientsSearchHint.
+  ///
+  /// In uz, this message translates to:
+  /// **'Masalliq qidirish (uz, ru, en)'**
+  String get ingredientsSearchHint;
+
+  /// No description provided for @ingredientsSearchEmptyTitle.
+  ///
+  /// In uz, this message translates to:
+  /// **'Masalliq topilmadi'**
+  String get ingredientsSearchEmptyTitle;
+
+  /// No description provided for @ingredientsSearchEmptyBody.
+  ///
+  /// In uz, this message translates to:
+  /// **'Boshqa nom bilan qidiring yoki qidiruvni tozalang.'**
+  String get ingredientsSearchEmptyBody;
+
+  /// No description provided for @ingredientsResetSearch.
+  ///
+  /// In uz, this message translates to:
+  /// **'Qidiruvni tozalash'**
+  String get ingredientsResetSearch;
+
+  /// No description provided for @ingredientsClearSelection.
+  ///
+  /// In uz, this message translates to:
+  /// **'Tozalash'**
+  String get ingredientsClearSelection;
+
+  /// No description provided for @ingredientsSelectedCount.
+  ///
+  /// In uz, this message translates to:
+  /// **'Tanlangan: {count}'**
+  String ingredientsSelectedCount(String count);
+
+  /// No description provided for @ingredientsUnmatchedTitle.
+  ///
+  /// In uz, this message translates to:
+  /// **'Katalogda topilmagan'**
+  String get ingredientsUnmatchedTitle;
+
+  /// No description provided for @ingredientsUnmatchedHint.
+  ///
+  /// In uz, this message translates to:
+  /// **'Bu nomlar katalogda yo\'q, ularni qo\'lda tanlang.'**
+  String get ingredientsUnmatchedHint;
+
+  /// No description provided for @ingredientsMixCta.
+  ///
+  /// In uz, this message translates to:
+  /// **'Aralashtirish ({count})'**
+  String ingredientsMixCta(String count);
+
+  /// No description provided for @ingredientsMixEmptySelection.
+  ///
+  /// In uz, this message translates to:
+  /// **'Avval kamida bitta masalliq tanlang.'**
+  String get ingredientsMixEmptySelection;
+
+  /// No description provided for @aiActionConfirm.
+  ///
+  /// In uz, this message translates to:
+  /// **'Kundalikka qo\'shish'**
+  String get aiActionConfirm;
+
+  /// No description provided for @aiActionEdit.
+  ///
+  /// In uz, this message translates to:
+  /// **'Tahrirlash'**
+  String get aiActionEdit;
+
+  /// No description provided for @aiActionDismiss.
+  ///
+  /// In uz, this message translates to:
+  /// **'Bekor qilish'**
+  String get aiActionDismiss;
+
+  /// No description provided for @aiActionLogged.
+  ///
+  /// In uz, this message translates to:
+  /// **'Kundalikka qo\'shildi'**
+  String get aiActionLogged;
+
+  /// No description provided for @aiActionUndo.
+  ///
+  /// In uz, this message translates to:
+  /// **'Bekor qilish'**
+  String get aiActionUndo;
+
+  /// No description provided for @aiActionWaterLogged.
+  ///
+  /// In uz, this message translates to:
+  /// **'Qayd etildi'**
+  String get aiActionWaterLogged;
+
+  /// No description provided for @aiActionEditTitle.
+  ///
+  /// In uz, this message translates to:
+  /// **'Yozuvni tahrirlash'**
+  String get aiActionEditTitle;
+
+  /// No description provided for @aiActionMealSlot.
+  ///
+  /// In uz, this message translates to:
+  /// **'Ovqat vaqti'**
+  String get aiActionMealSlot;
+
+  /// No description provided for @aiActionAmountGrams.
+  ///
+  /// In uz, this message translates to:
+  /// **'Miqdor (g)'**
+  String get aiActionAmountGrams;
+
+  /// No description provided for @aiActionAmountMl.
+  ///
+  /// In uz, this message translates to:
+  /// **'Suv (ml)'**
+  String get aiActionAmountMl;
+
+  /// No description provided for @aiActionSave.
+  ///
+  /// In uz, this message translates to:
+  /// **'Saqlash'**
+  String get aiActionSave;
+
+  /// No description provided for @aiActionReady.
+  ///
+  /// In uz, this message translates to:
+  /// **'Kundalikka qo\'shishni tasdiqlaysizmi?'**
+  String get aiActionReady;
+
+  /// No description provided for @aiActionLogFailed.
+  ///
+  /// In uz, this message translates to:
+  /// **'Kundalikka yozib bo\'lmadi. Qayta urinib ko\'ring.'**
+  String get aiActionLogFailed;
+
+  /// No description provided for @aiActionUndone.
+  ///
+  /// In uz, this message translates to:
+  /// **'Yozuv o\'chirildi'**
+  String get aiActionUndone;
+
+  /// No description provided for @aiActionDismissed.
+  ///
+  /// In uz, this message translates to:
+  /// **'Bekor qilindi'**
+  String get aiActionDismissed;
+
+  /// No description provided for @aiActionLogging.
+  ///
+  /// In uz, this message translates to:
+  /// **'Saqlanmoqda...'**
+  String get aiActionLogging;
+
+  /// No description provided for @aiActionWaterTitle.
+  ///
+  /// In uz, this message translates to:
+  /// **'Suv qayd etish'**
+  String get aiActionWaterTitle;
+
+  /// No description provided for @aiActionMealTitle.
+  ///
+  /// In uz, this message translates to:
+  /// **'Taomni kundalikka qo\'shish'**
+  String get aiActionMealTitle;
+
+  /// No description provided for @aiActionNoItems.
+  ///
+  /// In uz, this message translates to:
+  /// **'Yozuv uchun ma\'lumot yetarli emas.'**
+  String get aiActionNoItems;
+
+  /// No description provided for @aiIngredientBridgeTitle.
+  ///
+  /// In uz, this message translates to:
+  /// **'Masalliqlar'**
+  String get aiIngredientBridgeTitle;
+
+  /// No description provided for @aiIngredientBridgeUnmatched.
+  ///
+  /// In uz, this message translates to:
+  /// **'Katalogda yo\'q: {terms}'**
+  String aiIngredientBridgeUnmatched(String terms);
+
+  /// No description provided for @aiIngredientBridgeOpen.
+  ///
+  /// In uz, this message translates to:
+  /// **'Masalliqlarda ochish ({count})'**
+  String aiIngredientBridgeOpen(String count);
+
+  /// No description provided for @aiIngredientBridgeNoMatch.
+  ///
+  /// In uz, this message translates to:
+  /// **'Mos masalliq topilmadi.'**
+  String get aiIngredientBridgeNoMatch;
+
+  /// No description provided for @ingredientsPlanPreselected.
+  ///
+  /// In uz, this message translates to:
+  /// **'Reja bo\'yicha tanlangan masalliqlar'**
+  String get ingredientsPlanPreselected;
 }
 
 class _AppLocalizationsDelegate

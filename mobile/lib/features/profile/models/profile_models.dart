@@ -477,6 +477,18 @@ class ProfileProgress {
   final int targetWaterMl;
   final int streakDays;
   final List<WeightLog> weightHistory;
+
+  Map<String, dynamic> toJson() => {
+        'current_weight_kg': currentWeightKg,
+        'start_weight_kg': startWeightKg,
+        'target_weight_kg': targetWeightKg,
+        'weight_change_kg': weightChangeKg,
+        'remaining_to_goal_kg': remainingToGoalKg,
+        'today_water_ml': todayWaterMl,
+        'target_water_ml': targetWaterMl,
+        'streak_days': streakDays,
+        'weight_history': weightHistory.map((log) => log.toJson()).toList(),
+      };
 }
 
 class NutritionEstimate {

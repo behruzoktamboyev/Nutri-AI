@@ -76,6 +76,51 @@ const List<String> _ruWeekdays = [
   'воскресенье',
 ];
 
+const List<String> _uzShortMonths = [
+  'Yan',
+  'Fev',
+  'Mar',
+  'Apr',
+  'May',
+  'Iyn',
+  'Iyl',
+  'Avg',
+  'Sen',
+  'Okt',
+  'Noy',
+  'Dek',
+];
+
+const List<String> _enShortMonths = [
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'May',
+  'Jun',
+  'Jul',
+  'Aug',
+  'Sep',
+  'Oct',
+  'Nov',
+  'Dec',
+];
+
+const List<String> _ruShortMonths = [
+  'янв',
+  'фев',
+  'мар',
+  'апр',
+  'май',
+  'июн',
+  'июл',
+  'авг',
+  'сен',
+  'окт',
+  'ноя',
+  'дек',
+];
+
 /// Formats integer UZS as `39 000 so'm`. Never accepts a double.
 String formatUzs(int amount) {
   final negative = amount < 0;
@@ -147,6 +192,23 @@ String formatWeekday(int weekday, [String lang = 'uz']) {
     return _enWeekdays[idx];
   }
   return _uzWeekdays[idx];
+}
+
+String formatWeekdayCapitalized(int weekday, [String lang = 'uz']) {
+  final value = formatWeekday(weekday, lang);
+  if (value.isEmpty) return value;
+  return '${value[0].toUpperCase()}${value.substring(1)}';
+}
+
+String formatDayMonthShort(DateTime date, [String lang = 'uz']) {
+  final idx = (date.month - 1).clamp(0, 11);
+  if (lang == 'ru') {
+    return '${date.day} ${_ruShortMonths[idx]}';
+  }
+  if (lang == 'en') {
+    return '${date.day} ${_enShortMonths[idx]}';
+  }
+  return '${date.day} ${_uzShortMonths[idx]}';
 }
 
 String formatShortDate(DateTime date) {

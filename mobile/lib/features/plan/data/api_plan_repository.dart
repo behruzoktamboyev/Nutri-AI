@@ -166,6 +166,8 @@ class ApiPlanRepository implements PlanRepository {
             .map(
               (ing) => PlanIngredient(
                 nameUz: ing['ingredient_name_uz'] as String? ?? '',
+                nameRu: ing['ingredient_name_ru'] as String?,
+                nameEn: ing['ingredient_name_en'] as String?,
                 amountG: (ing['single_portion_weight_g'] as num?)?.toDouble() ??
                     0,
               ),
@@ -178,6 +180,8 @@ class ApiPlanRepository implements PlanRepository {
           slot: MealSlot.fromWire(itemJson['meal_slot'] as String?),
           dishId: (itemJson['dish_id'] as num?)?.toInt(),
           nameUz: itemJson['dish_name_uz'] as String? ?? 'Taom',
+          nameRu: itemJson['dish_name_ru'] as String?,
+          nameEn: itemJson['dish_name_en'] as String?,
           weightG: (itemJson['weight_g'] as num?)?.toDouble() ?? 0,
           kcal: (itemJson['kcal'] as num?)?.toDouble() ?? 0,
           proteinG: (itemJson['protein_g'] as num?)?.toDouble() ?? 0,
@@ -206,6 +210,8 @@ class ApiPlanRepository implements PlanRepository {
       final amountInBaseUnit = unit == 'kg' ? baseQty * 1000.0 : baseQty;
       return GroceryItem(
         nameUz: name,
+        nameRu: g['ingredient_name_ru'] as String?,
+        nameEn: g['ingredient_name_en'] as String?,
         amountG: amountInBaseUnit,
         unit: unit == 'ml' ? 'ml' : 'g',
         checked: g['is_checked'] as bool? ?? false,

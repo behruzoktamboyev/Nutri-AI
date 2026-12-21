@@ -10,9 +10,9 @@ import '../../../core/widgets/nutri_pull_to_refresh.dart';
 import '../../../core/widgets/nutri_widgets.dart';
 import '../../diary/models/diary_models.dart';
 import '../../dishes/domain/cooking_manuals.dart';
+import '../../ingredients/presentation/ingredients_page.dart';
 import '../../profile/presentation/paywall_sheet.dart';
 import '../models/plan_models.dart';
-import 'grocery_list_screen.dart';
 
 class PlanScreen extends StatefulWidget {
   const PlanScreen({super.key});
@@ -31,32 +31,54 @@ class _PlanScreenState extends State<PlanScreen> {
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _load());
+    final deps = AppScope.read(context).dependencies;
+    final userId = AppScope.read(context).session.user?.id;
+    final cached = userId == null ? null : deps.cache.readPlan(userId);
+    _plan = cached;
+    _loading = cached == null;
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => _load(showLoading: false),
+    );
   }
 
-  Future<void> _load() async {
+  Future<void> _writePlanCache(MealPlan? plan) async {
+    if (plan == null || !mounted) return;
+    final userId = AppScope.read(context).session.user?.id;
+    if (userId == null) return;
+    await AppScope.read(context).dependencies.cache.writePlan(userId, plan);
+  }
+
+  Future<void> _load({bool showLoading = true}) async {
     if (!mounted) return;
-    setState(() {
-      _loading = true;
-      _error = null;
-    });
+    if (showLoading && _plan == null) {
+      setState(() {
+        _loading = true;
+        _error = null;
+      });
+    }
     try {
-      final plan = await AppScope.read(context)
-          .dependencies
-          .planRepository
-          .getActivePlan();
+      final deps = AppScope.read(context).dependencies;
+      final plan = await deps.planRepository.getActivePlan();
       if (!mounted) return;
       setState(() {
         _plan = plan;
-        _selectedDay = 0;
+        if (plan == null) {
+          _selectedDay = 0;
+        } else if (_selectedDay >= plan.days.length) {
+          _selectedDay = 0;
+        }
         _loading = false;
+        _error = null;
       });
+      await _writePlanCache(plan);
     } catch (error) {
       if (!mounted) return;
-      setState(() {
-        _error = apiErrorMessage(context, error);
-        _loading = false;
-      });
+      if (_plan == null) {
+        setState(() {
+          _error = apiErrorMessage(context, error);
+          _loading = false;
+        });
+      }
     }
   }
 
@@ -67,13 +89,11 @@ class _PlanScreenState extends State<PlanScreen> {
     final l10n = context.l10n;
     setState(() => _busy = true);
     try {
-      final plan = await AppScope.read(context)
-          .dependencies
-          .planRepository
-          .generatePlan(
-            daysCount: session.isPremium ? 7 : 1,
-            targetKcalPerDay: profile?.effectiveTargetKcal ?? 2000,
-          );
+      final plan =
+          await AppScope.read(context).dependencies.planRepository.generatePlan(
+                daysCount: session.isPremium ? 7 : 1,
+                targetKcalPerDay: profile?.effectiveTargetKcal ?? 2000,
+              );
       if (!mounted) return;
       setState(() {
         _plan = plan;
@@ -81,6 +101,8 @@ class _PlanScreenState extends State<PlanScreen> {
         _loading = false;
         _error = null;
       });
+      await _writePlanCache(plan);
+      if (!mounted) return;
       showAppSnackBar(context, l10n.planUpdated);
     } catch (error) {
       if (!mounted) return;
@@ -104,6 +126,8 @@ class _PlanScreenState extends State<PlanScreen> {
     );
     if (result != null && mounted) {
       setState(() => _plan = result);
+      await _writePlanCache(result);
+      if (!mounted) return;
       showAppSnackBar(context, l10n.planItemSwapped);
     }
   }
@@ -140,6 +164,8 @@ class _PlanScreenState extends State<PlanScreen> {
           .regenerateDay(plan: plan, dayIndex: _selectedDay);
       if (!mounted) return;
       setState(() => _plan = updated);
+      await _writePlanCache(updated);
+      if (!mounted) return;
       showAppSnackBar(context, l10n.planUpdated);
     } catch (error) {
       if (!mounted) return;
@@ -160,6 +186,8 @@ class _PlanScreenState extends State<PlanScreen> {
           .toggleSource(plan: plan, itemId: item.id);
       if (!mounted) return;
       setState(() => _plan = updated);
+      await _writePlanCache(updated);
+      if (!mounted) return;
       showAppSnackBar(context, context.l10n.planSourceToggled);
     } catch (error) {
       if (!mounted) return;
@@ -177,7 +205,7 @@ class _PlanScreenState extends State<PlanScreen> {
     if (!premium || !mounted) return;
     await Navigator.of(context).push<void>(
       MaterialPageRoute<void>(
-        builder: (_) => GroceryListScreen(initialPlan: plan),
+        builder: (_) => IngredientsPage(initialPlan: plan),
       ),
     );
     if (mounted) await _load();
@@ -233,6 +261,27 @@ class _PlanScreenState extends State<PlanScreen> {
     final end = today.add(Duration(days: daysCount - 1));
     final planLocked = !premium && daysCount > 1;
     final currentDayLocked = !premium && selectedIndex > 0;
+    final profile = AppScope.of(context).session.profile;
+    final macroTargets = _DailyMacroTargets(
+      protein: (profile?.effectiveProteinG ?? 120).toDouble(),
+      fat: (profile?.effectiveFatG ?? 70).toDouble(),
+      carbs: (profile?.effectiveCarbsG ?? 250).toDouble(),
+    );
+    final mealBlocks = <Widget>[];
+    for (final slot in MealSlot.values) {
+      final items = day.items.where((item) => item.slot == slot).toList();
+      if (items.isEmpty) continue;
+      if (mealBlocks.isNotEmpty) mealBlocks.add(const SizedBox(height: 10));
+      mealBlocks.add(
+        _MealSlotBlock(
+          slot: slot,
+          items: items,
+          targets: macroTargets,
+          busy: _busy,
+          onSwap: _swapItem,
+        ),
+      );
+    }
     return NutriPullToRefresh(
       onRefresh: _load,
       showTopHairline: true,
@@ -240,7 +289,7 @@ class _PlanScreenState extends State<PlanScreen> {
         physics: const AlwaysScrollableScrollPhysics(
           parent: BouncingScrollPhysics(),
         ),
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
+        padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
         children: [
           Row(
             children: [
@@ -269,23 +318,32 @@ class _PlanScreenState extends State<PlanScreen> {
               ),
               TextButton.icon(
                 onPressed: _busy ? null : _generatePlan,
-                icon: const Icon(Icons.auto_awesome_rounded, size: 17),
+                style: TextButton.styleFrom(
+                  visualDensity: VisualDensity.compact,
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                ),
+                icon: const Icon(Icons.auto_awesome_rounded, size: 16),
                 label: Text(l10n.planGeneratorTitle),
               ),
             ],
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 6),
           SizedBox(
-            height: 44,
+            height: 38,
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.only(right: 2),
               itemCount: daysCount,
-              separatorBuilder: (_, __) => const SizedBox(width: 8),
+              separatorBuilder: (_, __) => const SizedBox(width: 6),
               itemBuilder: (context, index) {
                 final locked = !premium && index > 0;
                 return ChoiceChip(
+                  materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  visualDensity:
+                      const VisualDensity(horizontal: -1, vertical: -2),
+                  labelPadding: const EdgeInsets.symmetric(horizontal: 4),
                   avatar: locked
-                      ? const Icon(Icons.lock_outline_rounded, size: 16)
+                      ? const Icon(Icons.lock_outline_rounded, size: 15)
                       : null,
                   label: Text(l10n.dayLabel(index + 1)),
                   selected: selectedIndex == index,
@@ -303,29 +361,34 @@ class _PlanScreenState extends State<PlanScreen> {
               },
             ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 8),
           if (planLocked) ...[
             Card(
               color: context.colors.primaryContainer,
               child: Padding(
-                padding: const EdgeInsets.all(14),
+                padding: const EdgeInsets.all(10),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Icon(
                       Icons.workspace_premium_outlined,
                       color: context.colors.primary,
+                      size: 20,
                     ),
-                    const SizedBox(width: 10),
+                    const SizedBox(width: 8),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(l10n.planLocked, style: text.bodySmall),
-                          const SizedBox(height: 8),
+                          const SizedBox(height: 6),
                           FilledButton.tonal(
-                            onPressed: () =>
-                                showPaywallSheet(context, reason: l10n.planLocked),
+                            style: FilledButton.styleFrom(
+                              visualDensity: VisualDensity.compact,
+                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                            ),
+                            onPressed: () => showPaywallSheet(context,
+                                reason: l10n.planLocked),
                             child: Text(l10n.planPremiumCta),
                           ),
                         ],
@@ -335,26 +398,26 @@ class _PlanScreenState extends State<PlanScreen> {
                 ),
               ),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 8),
           ],
           if (currentDayLocked)
             Card(
               child: Padding(
-                padding: const EdgeInsets.all(24),
+                padding: const EdgeInsets.all(20),
                 child: Column(
                   children: [
                     Icon(
                       Icons.lock_outline_rounded,
-                      size: 40,
+                      size: 36,
                       color: context.colors.primary,
                     ),
-                    const SizedBox(height: 10),
+                    const SizedBox(height: 8),
                     Text(
                       l10n.planLocked,
                       textAlign: TextAlign.center,
                       style: text.bodyMedium,
                     ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 10),
                     FilledButton(
                       onPressed: () =>
                           showPaywallSheet(context, reason: l10n.planLocked),
@@ -366,35 +429,29 @@ class _PlanScreenState extends State<PlanScreen> {
             )
           else ...[
             _DaySummaryCard(day: day, targetKcal: plan.targetKcalPerDay),
+            const SizedBox(height: 8),
+            ...mealBlocks,
             const SizedBox(height: 10),
-            ...MealSlot.values.expand((slot) {
-              final items = day.items.where((item) => item.slot == slot).toList();
-              if (items.isEmpty) return const <Widget>[];
-              return [
-                _MealSlotBlock(
-                  slot: slot,
-                  items: items,
-                  busy: _busy,
-                  onSwap: _swapItem,
-                ),
-                const SizedBox(height: 10),
-              ];
-            }),
-            const SizedBox(height: 2),
             Row(
               children: [
                 Expanded(
                   child: OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(
+                      visualDensity: VisualDensity.compact,
+                    ),
                     onPressed: _busy ? null : _regenerateDay,
-                    icon: const Icon(Icons.refresh_rounded),
+                    icon: const Icon(Icons.refresh_rounded, size: 18),
                     label: Text(l10n.regenerate),
                   ),
                 ),
-                const SizedBox(width: 10),
+                const SizedBox(width: 8),
                 Expanded(
                   child: FilledButton.icon(
+                    style: FilledButton.styleFrom(
+                      visualDensity: VisualDensity.compact,
+                    ),
                     onPressed: _openGroceries,
-                    icon: const Icon(Icons.shopping_basket_outlined),
+                    icon: const Icon(Icons.shopping_basket_outlined, size: 18),
                     label: Text(l10n.shoppingList),
                   ),
                 ),
@@ -405,6 +462,18 @@ class _PlanScreenState extends State<PlanScreen> {
       ),
     );
   }
+}
+
+class _DailyMacroTargets {
+  const _DailyMacroTargets({
+    required this.protein,
+    required this.fat,
+    required this.carbs,
+  });
+
+  final double protein;
+  final double fat;
+  final double carbs;
 }
 
 class _DaySummaryCard extends StatelessWidget {
@@ -424,7 +493,7 @@ class _DaySummaryCard extends StatelessWidget {
     return Card(
       color: context.colors.primaryContainer,
       child: Padding(
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.all(10),
         child: Row(
           children: [
             Expanded(
@@ -435,23 +504,39 @@ class _DaySummaryCard extends StatelessWidget {
                     l10n.dayTotal(formatInt(actual), formatInt(targetKcal)),
                     style: text.titleSmall,
                   ),
-                  const SizedBox(height: 4),
-                  Text(
-                    'O ${formatGrams(day.totalProtein)} · '
-                    'Y ${formatGrams(day.totalFat)} · '
-                    'U ${formatGrams(day.totalCarbs)}',
-                    style: text.labelSmall,
+                  const SizedBox(height: 3),
+                  Wrap(
+                    spacing: 4,
+                    runSpacing: 2,
+                    children: [
+                      Text(
+                        context.nutrition.macro(l10n.protein, day.totalProtein),
+                        style: text.labelSmall,
+                      ),
+                      Text('·', style: text.labelSmall),
+                      Text(
+                        context.nutrition.macro(l10n.fat, day.totalFat),
+                        style: text.labelSmall,
+                      ),
+                      Text('·', style: text.labelSmall),
+                      Text(
+                        context.nutrition.macro(l10n.carbs, day.totalCarbs),
+                        style: text.labelSmall,
+                      ),
+                    ],
                   ),
                 ],
               ),
             ),
-            if (within)
+            if (within) ...[
+              const SizedBox(width: 6),
               AppPill(
                 label: l10n.withinTolerance,
                 background: context.colors.surface,
                 foreground: context.colors.secondary,
                 icon: Icons.check_circle_outline_rounded,
               ),
+            ],
           ],
         ),
       ),
@@ -463,12 +548,14 @@ class _MealSlotBlock extends StatelessWidget {
   const _MealSlotBlock({
     required this.slot,
     required this.items,
+    required this.targets,
     required this.busy,
     required this.onSwap,
   });
 
   final MealSlot slot;
   final List<PlannedMealItem> items;
+  final _DailyMacroTargets targets;
   final bool busy;
   final ValueChanged<PlannedMealItem> onSwap;
 
@@ -491,71 +578,103 @@ class _MealSlotBlock extends StatelessWidget {
     final l10n = context.l10n;
     final text = Theme.of(context).textTheme;
     final accent = _tint(context);
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(18),
-      child: Card(
-        margin: EdgeInsets.zero,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              color: accent,
-              child: Row(
-                children: [
-                  Icon(_icon, size: 18, color: context.colors.primary),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      mealSlotLabel(l10n, slot),
-                      style: text.titleSmall,
-                    ),
-                  ),
-                  Text(
-                    '${items.length}',
-                    style: text.labelMedium?.copyWith(
-                      color: context.nutri.muted,
-                    ),
-                  ),
-                ],
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(2, 0, 2, 6),
+          child: Row(
+            children: [
+              Container(
+                width: 26,
+                height: 26,
+                decoration: BoxDecoration(
+                  color: accent,
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(_icon, size: 15, color: context.colors.primary),
               ),
-            ),
-            ...List.generate(items.length, (index) {
-              final item = items[index];
-              return Column(
-                children: [
-                  _PlanItemRow(
-                    item: item,
-                    busy: busy,
-                    onSwap: () => onSwap(item),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  mealSlotLabel(l10n, slot),
+                  style: text.titleSmall,
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 7,
+                  vertical: 2,
+                ),
+                decoration: BoxDecoration(
+                  color: accent,
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Text(
+                  '${items.length}',
+                  style: text.labelSmall?.copyWith(
+                    color: context.nutri.muted,
+                    fontWeight: FontWeight.w700,
                   ),
-                  if (index < items.length - 1)
-                    const Divider(height: 1, indent: 12, endIndent: 12),
-                ],
-              );
-            }),
-          ],
+                ),
+              ),
+            ],
+          ),
         ),
-      ),
+        for (var i = 0; i < items.length; i++) ...[
+          if (i > 0) const SizedBox(height: 8),
+          _PlanMealCard(
+            item: items[i],
+            slot: slot,
+            targets: targets,
+            busy: busy,
+            onSwap: () => onSwap(items[i]),
+          ),
+        ],
+      ],
     );
   }
 }
 
-class _PlanItemRow extends StatelessWidget {
-  const _PlanItemRow({
+class _PlanMealCard extends StatelessWidget {
+  const _PlanMealCard({
     required this.item,
+    required this.slot,
+    required this.targets,
     required this.busy,
     required this.onSwap,
   });
 
   final PlannedMealItem item;
+  final MealSlot slot;
+  final _DailyMacroTargets targets;
   final bool busy;
   final VoidCallback onSwap;
 
-  void _showManual(BuildContext context) {
+  IconData get _icon => switch (slot) {
+        MealSlot.breakfast => Icons.wb_sunny_outlined,
+        MealSlot.lunch => Icons.lunch_dining_outlined,
+        MealSlot.dinner => Icons.dinner_dining_outlined,
+        MealSlot.snack => Icons.cookie_outlined,
+      };
+
+  int _macroPercent(double value, double target) {
+    if (target <= 0 || value <= 0) return 0;
+    return ((value / target) * 100).round();
+  }
+
+  void _openDetails(BuildContext context) {
     final l10n = context.l10n;
     final text = Theme.of(context).textTheme;
+    final displayName = context.foodName(
+      item.nameUz,
+      nameRu: item.nameRu,
+      nameEn: item.nameEn,
+    );
     final steps = CookingManuals.resolve(name: item.nameUz);
+    final proteinPercent = _macroPercent(item.proteinG, targets.protein);
+    final fatPercent = _macroPercent(item.fatG, targets.fat);
+    final carbsPercent = _macroPercent(item.carbsG, targets.carbs);
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -563,28 +682,58 @@ class _PlanItemRow extends StatelessWidget {
       showDragHandle: true,
       builder: (sheetCtx) => DraggableScrollableSheet(
         expand: false,
-        initialChildSize: 0.62,
-        minChildSize: 0.4,
-        maxChildSize: 0.9,
+        initialChildSize: 0.68,
+        minChildSize: 0.45,
+        maxChildSize: 0.92,
         builder: (_, controller) => ListView(
           controller: controller,
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
           children: [
             MealThumbnail(
-              label: item.nameUz,
+              label: displayName,
               width: double.infinity,
-              height: 170,
+              height: 156,
               radius: 16,
+              icon: _icon,
             ),
-            const SizedBox(height: 12),
-            Text(item.nameUz, style: text.titleLarge),
-            const SizedBox(height: 6),
+            const SizedBox(height: 10),
+            Text(displayName, style: text.titleLarge),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 6,
+              children: [
+                _DetailStat(
+                  label: l10n.portion,
+                  value: context.nutrition.grams(item.weightG),
+                ),
+                _DetailStat(
+                  label: l10n.historyChartKcal,
+                  value: context.nutrition.kcal(item.kcal),
+                ),
+                _DetailStat(
+                  label: l10n.protein,
+                  value: context.nutrition.grams(item.proteinG),
+                ),
+                _DetailStat(
+                  label: l10n.fat,
+                  value: context.nutrition.grams(item.fatG),
+                ),
+                _DetailStat(
+                  label: l10n.carbs,
+                  value: context.nutrition.grams(item.carbsG),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
             Text(
-              '${formatGrams(item.weightG)} · ${formatKcal(item.kcal)} · '
-              '${l10n.protein} ${formatGrams(item.proteinG)} · '
-              '${l10n.fat} ${formatGrams(item.fatG)} · '
-              '${l10n.carbs} ${formatGrams(item.carbsG)}',
-              style: text.bodySmall?.copyWith(color: context.nutri.muted),
+              '${l10n.protein} $proteinPercent% · '
+              '${l10n.fat} $fatPercent% · '
+              '${l10n.carbs} $carbsPercent%',
+              style: text.bodySmall?.copyWith(
+                color: context.nutri.muted,
+                fontWeight: FontWeight.w600,
+              ),
             ),
             if (item.ingredients.isNotEmpty) ...[
               const SizedBox(height: 14),
@@ -596,16 +745,29 @@ class _PlanItemRow extends StatelessWidget {
                   child: Row(
                     children: [
                       MealThumbnail(
-                        label: ing.nameUz,
+                        label: context.foodName(
+                          ing.nameUz,
+                          nameRu: ing.nameRu,
+                          nameEn: ing.nameEn,
+                        ),
                         width: 28,
                         height: 28,
                         radius: 7,
                         icon: Icons.eco_outlined,
                       ),
                       const SizedBox(width: 8),
-                      Expanded(child: Text(ing.nameUz, style: text.bodySmall)),
+                      Expanded(
+                        child: Text(
+                          context.foodName(
+                            ing.nameUz,
+                            nameRu: ing.nameRu,
+                            nameEn: ing.nameEn,
+                          ),
+                          style: text.bodySmall,
+                        ),
+                      ),
                       Text(
-                        formatGrams(ing.amountG),
+                        context.nutrition.grams(ing.amountG),
                         style: text.labelSmall?.copyWith(
                           color: context.nutri.muted,
                         ),
@@ -653,56 +815,116 @@ class _PlanItemRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final text = Theme.of(context).textTheme;
-    return InkWell(
-      onTap: () => _showManual(context),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(12, 9, 6, 9),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.center,
+    final proteinPercent = _macroPercent(item.proteinG, targets.protein);
+    final fatPercent = _macroPercent(item.fatG, targets.fat);
+    final carbsPercent = _macroPercent(item.carbsG, targets.carbs);
+    final displayName = context.foodName(
+      item.nameUz,
+      nameRu: item.nameRu,
+      nameEn: item.nameEn,
+    );
+    return Card(
+      margin: EdgeInsets.zero,
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () => _openDetails(context),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            MealThumbnail(
-              label: item.nameUz,
-              width: 52,
-              height: 52,
-              radius: 12,
+            Padding(
+              padding: const EdgeInsets.all(6),
+              child: MealThumbnail(
+                label: displayName,
+                width: double.infinity,
+                height: 150,
+                radius: 14,
+                icon: _icon,
+              ),
             ),
-            const SizedBox(width: 10),
-            Expanded(
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 2, 8, 10),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    item.nameUz,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: text.titleSmall,
-                  ),
-                  const SizedBox(height: 3),
-                  Text(
-                    '${formatGrams(item.weightG)} · ${formatKcal(item.kcal)} · '
-                    '${l10n.protein} ${formatGrams(item.proteinG)} · '
-                    '${l10n.fat} ${formatGrams(item.fatG)} · '
-                    '${l10n.carbs} ${formatGrams(item.carbsG)}',
+                    displayName,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: text.labelSmall,
+                    style: text.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      Expanded(
+                        child: Text(
+                          '${l10n.protein} $proteinPercent% · '
+                          '${l10n.fat} $fatPercent% · '
+                          '${l10n.carbs} $carbsPercent%',
+                          style: text.labelSmall?.copyWith(
+                            fontWeight: FontWeight.w600,
+                            height: 1.2,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 4),
+                      Tooltip(
+                        message: l10n.swap,
+                        child: TextButton.icon(
+                          onPressed: busy ? null : onSwap,
+                          style: TextButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(horizontal: 8),
+                            minimumSize: const Size(0, 32),
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                            visualDensity: VisualDensity.compact,
+                          ),
+                          icon: const Icon(Icons.swap_horiz_rounded, size: 17),
+                          label: Text(l10n.swap, style: text.labelMedium),
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),
             ),
-            SizedBox(
-              width: 34,
-              height: 34,
-              child: IconButton(
-                tooltip: l10n.swap,
-                padding: EdgeInsets.zero,
-                visualDensity: VisualDensity.compact,
-                onPressed: busy ? null : onSwap,
-                icon: const Icon(Icons.swap_horiz_rounded, size: 19),
-              ),
-            ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _DetailStat extends StatelessWidget {
+  const _DetailStat({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: context.colors.surfaceContainerHighest.withValues(alpha: 0.5),
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            label,
+            style: text.labelSmall?.copyWith(color: context.nutri.muted),
+          ),
+          const SizedBox(height: 1),
+          Text(
+            value,
+            style: text.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+          ),
+        ],
       ),
     );
   }
@@ -749,14 +971,12 @@ class _SwapSheetState extends State<_SwapSheet> {
       _error = null;
     });
     try {
-      final updated = await AppScope.read(context)
-          .dependencies
-          .planRepository
-          .swapItemTo(
-            plan: widget.plan,
-            itemId: widget.item.id,
-            template: template,
-          );
+      final updated =
+          await AppScope.read(context).dependencies.planRepository.swapItemTo(
+                plan: widget.plan,
+                itemId: widget.item.id,
+                template: template,
+              );
       if (!mounted) return;
       Navigator.of(context).pop(updated);
     } catch (error) {
@@ -793,8 +1013,9 @@ class _SwapSheetState extends State<_SwapSheet> {
             Text(l10n.swapTitle, style: text.titleMedium),
             const SizedBox(height: 4),
             Text(
-              '${item.nameUz} · ${formatGrams(item.weightG)} · '
-              '${formatKcal(item.kcal)}',
+              '${context.foodName(item.nameUz, nameRu: item.nameRu, nameEn: item.nameEn)} · '
+              '${context.nutrition.grams(item.weightG)} · '
+              '${context.nutrition.kcal(item.kcal)}',
               style: text.bodySmall,
             ),
             const SizedBox(height: 12),
@@ -815,13 +1036,19 @@ class _SwapSheetState extends State<_SwapSheet> {
                     clipBehavior: Clip.antiAlias,
                     child: ListTile(
                       enabled: !_loading,
-                      title: Text(option.nameUz),
+                      title: Text(
+                        context.foodName(
+                          option.nameUz,
+                          nameRu: option.nameRu,
+                          nameEn: option.nameEn,
+                        ),
+                      ),
                       subtitle: Text(
-                        '${formatGrams(option.weightG)} · '
-                        '${formatKcal(option.kcal)} · '
-                        'O ${formatGrams(option.proteinG)} · '
-                        'Y ${formatGrams(option.fatG)} · '
-                        'U ${formatGrams(option.carbsG)}',
+                        '${context.nutrition.grams(option.weightG)} · '
+                        '${context.nutrition.kcal(option.kcal)} · '
+                        '${l10n.protein} ${context.nutrition.grams(option.proteinG)} · '
+                        '${l10n.fat} ${context.nutrition.grams(option.fatG)} · '
+                        '${l10n.carbs} ${context.nutrition.grams(option.carbsG)}',
                       ),
                       trailing: const Icon(Icons.swap_horiz_rounded),
                       onTap: () => _chooseAlternative(option),
@@ -1013,7 +1240,8 @@ class _PlanGeneratorSheetState extends State<_PlanGeneratorSheet> {
                 ),
               ],
               selected: {_budget},
-              onSelectionChanged: (value) => setState(() => _budget = value.first),
+              onSelectionChanged: (value) =>
+                  setState(() => _budget = value.first),
             ),
             const SizedBox(height: 8),
             Text(

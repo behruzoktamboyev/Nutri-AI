@@ -95,9 +95,7 @@ class _CartScreenState extends State<CartScreen> {
                             Expanded(
                               child: Text(
                                 cart.kitchenName!,
-                                style: Theme.of(context)
-                                    .textTheme
-                                    .titleSmall,
+                                style: Theme.of(context).textTheme.titleSmall,
                               ),
                             ),
                           ],
@@ -150,8 +148,7 @@ class _CartScreenState extends State<CartScreen> {
                       SizedBox(
                         width: double.infinity,
                         child: FilledButton.icon(
-                          onPressed:
-                              _openingCheckout ? null : _openCheckout,
+                          onPressed: _openingCheckout ? null : _openCheckout,
                           icon: const Icon(Icons.check_circle_outline_rounded),
                           label: Text(l10n.checkout),
                         ),
@@ -183,8 +180,8 @@ class _CartLineCard extends StatelessWidget {
     final l10n = context.l10n;
     final text = Theme.of(context).textTheme;
     final item = line.item;
-    final canIncrement =
-        line.quantity < item.remainingStock && line.quantity < item.dailyStockQty;
+    final canIncrement = line.quantity < item.remainingStock &&
+        line.quantity < item.dailyStockQty;
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: Card(
@@ -197,7 +194,7 @@ class _CartLineCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   MealThumbnail(
-                    label: item.nameUz,
+                    label: context.foodName(item.nameUz),
                     imageUrl: item.imageUrl,
                     width: 48,
                     height: 48,
@@ -207,7 +204,7 @@ class _CartLineCard extends StatelessWidget {
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
-                      item.nameUz,
+                      context.foodName(item.nameUz),
                       style: text.titleSmall,
                     ),
                   ),
@@ -220,11 +217,9 @@ class _CartLineCard extends StatelessWidget {
                 ],
               ),
               Text(
-                '${formatGrams(item.weightG)} · '
-                '${formatKcal(item.kcal)} · '
-                'O ${formatGrams(item.proteinG)} · '
-                'Y ${formatGrams(item.fatG)} · '
-                'U ${formatGrams(item.carbsG)}',
+                '${context.nutrition.grams(item.weightG)} · '
+                '${context.nutrition.kcal(item.kcal)} · '
+                '${context.nutrition.macrosLine(protein: item.proteinG, fat: item.fatG, carbs: item.carbsG)}',
                 style: text.bodySmall,
               ),
               const SizedBox(height: 8),

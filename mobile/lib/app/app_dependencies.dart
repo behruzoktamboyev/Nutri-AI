@@ -2,10 +2,12 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/mock/mock_store.dart';
 import '../core/network/api_exception.dart';
+import '../core/storage/app_data_cache.dart';
 import '../core/storage/token_storage.dart';
 import '../features/auth/data/auth_repository.dart';
 import '../features/auth/data/mock_auth_repository.dart';
 import '../features/chat/data/chat_repository.dart';
+import '../features/chat/data/local_ai_memory_store.dart';
 import '../features/diary/data/api_diary_repository.dart';
 import '../features/diary/data/diary_repository.dart';
 import '../features/diet_tables/data/kundalik_repository.dart';
@@ -92,7 +94,7 @@ class AppDependencies {
 
     final chatRepository = useRealApi && FeatureFlags.chat01Ready
         ? ApiChatRepository(apiClient)
-        : MockChatRepository();
+        : MockChatRepository(store);
 
     final kundalikRepository = useRealApi && FeatureFlags.kundalik01Ready
         ? ApiKundalikRepository(apiClient)
@@ -120,6 +122,9 @@ class AppDependencies {
   final AppConfig config;
   final TokenStorage tokenStorage;
   final AppPreferencesStorage preferencesStorage;
+  late final AppDataCache cache = AppDataCache(preferencesStorage);
+  late final LocalAiMemoryStore aiMemoryStore =
+      LocalAiMemoryStore(preferencesStorage);
   final ApiClient apiClient;
   final MockStore store;
   final AuthRepository authRepository;

@@ -1,7 +1,19 @@
+import '../../features/ingredients/domain/ingredient_image_resolver.dart';
+
 /// Resolves food & ingredient titles, slugs, or backend static URLs directly
 /// to bundled `mobile/assets/images/` JPEGs so every food card displays an
 /// instant, crisp local photograph offline and online.
 abstract final class FoodImageAssets {
+  static String? _safe(String? path) {
+    if (path == null) return null;
+    final match =
+        RegExp(r'assets/images/ingredients/([^/]+)\.jpg$').firstMatch(path);
+    if (match != null &&
+        IngredientImageResolver.isBlockedSlug(match.group(1)!)) {
+      return null;
+    }
+    return path;
+  }
   static const Map<String, String> _dishBySlug = {
     'choyxona-palov': 'assets/images/dishes/choyxona-palov.jpg',
     'tovuq-palov-yengil': 'assets/images/dishes/tovuq-palov-yengil.jpg',
@@ -261,7 +273,7 @@ abstract final class FoodImageAssets {
     if (slug != null && slug.trim().isNotEmpty) {
       final s = slug.trim().toLowerCase();
       if (_dishBySlug.containsKey(s)) return _dishBySlug[s];
-      if (_ingredientBySlug.containsKey(s)) return _ingredientBySlug[s];
+      if (_ingredientBySlug.containsKey(s)) return _safe(_ingredientBySlug[s]);
     }
 
     if (imageUrl != null && imageUrl.isNotEmpty) {
@@ -277,7 +289,7 @@ abstract final class FoodImageAssets {
               .firstMatch(imageUrl);
       if (ingMatch != null) {
         final found = _ingredientBySlug[ingMatch.group(1)!];
-        if (found != null) return found;
+        if (found != null) return _safe(found);
       }
     }
 
@@ -288,11 +300,11 @@ abstract final class FoodImageAssets {
         return _dishBySlug[slugCandidate];
       }
       if (_ingredientBySlug.containsKey(slugCandidate)) {
-        return _ingredientBySlug[slugCandidate];
+        return _safe(_ingredientBySlug[slugCandidate]);
       }
       for (final (patterns, assetPath) in _keywordRules) {
         for (final p in patterns) {
-          if (norm.contains(p)) return assetPath;
+          if (norm.contains(p)) return _safe(assetPath);
         }
       }
     }

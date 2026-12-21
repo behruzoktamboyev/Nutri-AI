@@ -4,9 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../core/mock/mock_store.dart';
 import '../core/network/api_exception.dart';
-import '../features/auth/data/auth_repository.dart';
 import '../features/auth/models/auth_models.dart';
-import '../features/profile/data/profile_repository.dart';
 import '../features/profile/models/profile_models.dart';
 import 'app_dependencies.dart';
 
@@ -51,6 +49,11 @@ class SessionController extends ChangeNotifier {
   MockStore get store => _deps.store;
   ThemeMode get themeMode => _themeMode;
   Locale get locale => _locale;
+  bool get hasCompletedOnboardingLocally {
+    final user = _user;
+    return user != null &&
+        _deps.preferencesStorage.readOnboardingCompleted(user.id);
+  }
 
   Future<void> setThemeMode(ThemeMode mode) async {
     if (_themeMode == mode) return;
@@ -85,16 +88,28 @@ class SessionController extends ChangeNotifier {
         notifyListeners();
         return;
       }
+      final cachedUser = _deps.cache.readActiveUser();
+      if (cachedUser != null) {
+        final cachedProfile = _deps.cache.readProfile(cachedUser.id);
+        if (cachedProfile != null) {
+          _user = cachedUser;
+          _deps.store.activeUserId = cachedUser.id;
+          _profile = cachedProfile;
+          _progress = _deps.cache.readProgress(cachedUser.id);
+          _status = SessionStatus.authenticated;
+          notifyListeners();
+          unawaited(_refreshSessionInBackground());
+          return;
+        }
+      }
       final user = await _deps.authRepository.me();
       _user = user;
       _deps.store.activeUserId = user.id;
+      await _deps.cache.writeActiveUser(user);
       await _loadAuthenticatedState();
     } on ApiException catch (error) {
       if (error.isUnauthorized) {
-        await _deps.tokenStorage.clearToken();
-        _user = null;
-        _profile = null;
-        _progress = null;
+        await _clearSessionState();
         _status = SessionStatus.unauthenticated;
         notifyListeners();
       } else {
@@ -105,6 +120,72 @@ class SessionController extends ChangeNotifier {
       _status = SessionStatus.failure;
       notifyListeners();
     }
+  }
+
+  Future<void> _refreshSessionInBackground() async {
+    final currentUser = _user;
+    if (currentUser == null) return;
+    try {
+      final user = await _deps.authRepository.me();
+      _user = user;
+      _deps.store.activeUserId = user.id;
+      final profileFuture = _deps.profileRepository.getProfile();
+      final progressFuture = _fetchProgressOrNull();
+      final results = await Future.wait<Object?>([
+        profileFuture,
+        progressFuture,
+      ]);
+      final profile = results[0] as UserProfile?;
+      if (profile != null) {
+        _profile = profile;
+        _progress = results[1] as ProfileProgress?;
+        await _persistSessionCache();
+        _status = SessionStatus.authenticated;
+        notifyListeners();
+      }
+    } on ApiException catch (error) {
+      if (error.isUnauthorized) {
+        await _clearSessionState();
+        _status = SessionStatus.unauthenticated;
+        notifyListeners();
+      }
+      // Otherwise keep showing cached profile data.
+    } catch (_) {
+      // Keep cached profile data when the network is unavailable.
+    }
+  }
+
+  Future<ProfileProgress?> _fetchProgressOrNull() async {
+    try {
+      return await _deps.profileRepository.getProgress();
+    } on ApiException catch (error) {
+      if (error.isNotFound) return null;
+      rethrow;
+    }
+  }
+
+  Future<void> _persistSessionCache() async {
+    final user = _user;
+    if (user == null) return;
+    await _deps.cache.writeActiveUser(user);
+    final profile = _profile;
+    if (profile != null) {
+      await _deps.cache.writeProfile(user.id, profile);
+    }
+    final progress = _progress;
+    if (progress != null) {
+      await _deps.cache.writeProgress(user.id, progress);
+    }
+  }
+
+  Future<void> _clearSessionState() async {
+    final userId = _user?.id;
+    await _deps.tokenStorage.clearToken();
+    await _deps.cache.clearSession(userId);
+    _user = null;
+    _profile = null;
+    _progress = null;
+    _selectedDay = null;
   }
 
   Future<void> loginWithPassword({
@@ -208,11 +289,16 @@ class SessionController extends ChangeNotifier {
     await _deps.tokenStorage.writeToken(session.accessToken);
     _user = session.user;
     _deps.store.activeUserId = session.user.id;
+    await _deps.cache.writeActiveUser(session.user);
     await _loadAuthenticatedState();
   }
 
   Future<void> _loadAuthenticatedState() async {
-    final profile = await _deps.profileRepository.getProfile();
+    final results = await Future.wait<Object?>([
+      _deps.profileRepository.getProfile(),
+      _fetchProgressOrNull(),
+    ]);
+    final profile = results[0] as UserProfile?;
     _profile = profile;
     if (profile == null) {
       _progress = null;
@@ -220,7 +306,8 @@ class SessionController extends ChangeNotifier {
       notifyListeners();
       return;
     }
-    await _refreshProgressInternal();
+    _progress = results[1] as ProfileProgress?;
+    await _persistSessionCache();
     _status = SessionStatus.authenticated;
     notifyListeners();
   }
@@ -237,9 +324,30 @@ class SessionController extends ChangeNotifier {
     }
   }
 
-  Future<void> completeOnboarding(ProfileUpsertRequest request) async {
+  Future<void> completeOnboarding(
+    ProfileUpsertRequest request, {
+    required Map<String, Map<String, dynamic>> onboardingSteps,
+    TargetOverrideRequest? targetOverride,
+  }) async {
     _profile = await _deps.profileRepository.upsertProfile(request);
+    for (final entry in onboardingSteps.entries) {
+      await _deps.profileRepository.saveOnboardingStep(
+        entry.key,
+        entry.value,
+      );
+    }
+    await _deps.profileRepository.completeOnboarding();
+    if (targetOverride != null) {
+      _profile = await _deps.profileRepository.updateTargets(targetOverride);
+    }
+    final refreshedProfile = await _deps.profileRepository.getProfile();
+    if (refreshedProfile != null) _profile = refreshedProfile;
+    final user = _user;
+    if (user != null) {
+      await _deps.preferencesStorage.writeOnboardingCompleted(user.id, true);
+    }
     await _refreshProgressInternal();
+    await _persistSessionCache();
     _status = SessionStatus.authenticated;
     notifyListeners();
   }
@@ -247,6 +355,7 @@ class SessionController extends ChangeNotifier {
   Future<void> updateProfile(ProfileUpsertRequest request) async {
     _profile = await _deps.profileRepository.upsertProfile(request);
     await _refreshProgressInternal();
+    await _persistSessionCache();
     notifyListeners();
   }
 
@@ -255,18 +364,24 @@ class SessionController extends ChangeNotifier {
     if (profile != null) _profile = profile;
     if (profile != null) {
       await _refreshProgressInternal();
+      await _persistSessionCache();
       notifyListeners();
     }
   }
 
   Future<void> refreshProgress() async {
     await _refreshProgressInternal();
+    await _persistSessionCache();
     notifyListeners();
   }
 
-  Future<void> logWater(int amountMl) async {
-    await _deps.profileRepository.logWater(amountMl: amountMl);
+  Future<void> logWater(int amountMl, {DateTime? date}) async {
+    await _deps.profileRepository.logWater(
+      amountMl: amountMl,
+      loggedDate: date,
+    );
     await _refreshProgressInternal();
+    await _persistSessionCache();
     notifyListeners();
   }
 
@@ -275,11 +390,13 @@ class SessionController extends ChangeNotifier {
     final profile = await _deps.profileRepository.getProfile();
     if (profile != null) _profile = profile;
     await _refreshProgressInternal();
+    await _persistSessionCache();
     notifyListeners();
   }
 
   Future<void> updateTargets(TargetOverrideRequest request) async {
     _profile = await _deps.profileRepository.updateTargets(request);
+    await _persistSessionCache();
     notifyListeners();
   }
 
@@ -322,11 +439,7 @@ class SessionController extends ChangeNotifier {
     } catch (_) {
       // Local session must still be cleared if network logout fails.
     }
-    await _deps.tokenStorage.clearToken();
-    _user = null;
-    _profile = null;
-    _progress = null;
-    _selectedDay = null;
+    await _clearSessionState();
     _status = SessionStatus.unauthenticated;
     notifyListeners();
   }

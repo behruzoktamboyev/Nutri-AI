@@ -20,14 +20,19 @@ class CheckoutScreen extends StatefulWidget {
 class _CheckoutScreenState extends State<CheckoutScreen> {
   final TextEditingController _addressController = TextEditingController();
   final TextEditingController _commentController = TextEditingController();
+  final FocusNode _addressFocusNode = FocusNode();
+  final FocusNode _zoneFocusNode = FocusNode();
+  final GlobalKey _addressFieldKey = GlobalKey();
+  final GlobalKey _zoneFieldKey = GlobalKey();
   List<DeliveryZone> _zones = const [];
   bool _loadingZones = true;
   String? _zonesError;
+  String? _addressError;
+  String? _zoneError;
   int? _zoneId;
   DeliveryWindow _window = DeliveryWindow.asap;
   PaymentMethod _payment = PaymentMethod.click;
   bool _submitting = false;
-  String? _formError;
 
   @override
   void initState() {
@@ -39,6 +44,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   void dispose() {
     _addressController.dispose();
     _commentController.dispose();
+    _addressFocusNode.dispose();
+    _zoneFocusNode.dispose();
     super.dispose();
   }
 
@@ -76,27 +83,52 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     return null;
   }
 
+  void _focusFirstInvalid({required bool addressInvalid}) {
+    final targetContext = addressInvalid
+        ? _addressFieldKey.currentContext
+        : _zoneFieldKey.currentContext;
+    if (targetContext != null) {
+      Scrollable.ensureVisible(
+        targetContext,
+        duration: const Duration(milliseconds: 260),
+        curve: Curves.easeOutCubic,
+        alignment: 0.25,
+      );
+    }
+    if (addressInvalid) {
+      _addressFocusNode.requestFocus();
+    } else {
+      _zoneFocusNode.requestFocus();
+    }
+  }
+
   Future<void> _submit() async {
     if (_submitting) return;
     final l10n = context.l10n;
     final cart = AppScope.read(context).cart;
     final address = _addressController.text.trim();
     final zone = _selectedZone;
-    if (address.isEmpty) {
-      setState(() => _formError = l10n.requiredField);
-      return;
-    }
-    if (zone == null) {
-      setState(() => _formError = l10n.requiredField);
+    final addressError = address.isEmpty ? l10n.requiredField : null;
+    final zoneError = zone == null ? l10n.requiredField : null;
+    if (addressError != null || zoneError != null) {
+      setState(() {
+        _addressError = addressError;
+        _zoneError = zoneError;
+      });
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        _focusFirstInvalid(addressInvalid: addressError != null);
+      });
       return;
     }
     if (cart.isEmpty) {
-      setState(() => _formError = l10n.emptyCartTitle);
+      showAppSnackBar(context, l10n.emptyCartTitle);
       return;
     }
     setState(() {
       _submitting = true;
-      _formError = null;
+      _addressError = null;
+      _zoneError = null;
     });
     try {
       final order = await AppScope.read(context)
@@ -106,7 +138,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
             kitchenId: cart.kitchenId!,
             kitchenName: cart.kitchenName!,
             lines: cart.lines,
-            zone: zone,
+            zone: zone!,
             address: address,
             window: _window,
             payment: _payment,
@@ -127,10 +159,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       );
     } catch (error) {
       if (!mounted) return;
-      setState(() {
-        _formError = apiErrorMessage(context, error);
-        _submitting = false;
-      });
+      setState(() => _submitting = false);
+      showAppSnackBar(context, apiErrorMessage(context, error));
     }
   }
 
@@ -190,7 +220,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                         children: [
                           Expanded(
                             child: Text(
-                              '${line.item.nameUz} × ${line.quantity}',
+                              '${context.foodName(line.item.nameUz)} × ${line.quantity}',
                               style: text.bodyMedium,
                             ),
                           ),
@@ -220,16 +250,21 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
           ),
           const SizedBox(height: 14),
           TextField(
+            key: _addressFieldKey,
             controller: _addressController,
+            focusNode: _addressFocusNode,
             textInputAction: TextInputAction.next,
             maxLines: 2,
             decoration: InputDecoration(
               labelText: l10n.addressLabel,
               hintText: l10n.addressHint,
               prefixIcon: const Icon(Icons.location_on_outlined),
+              errorText: _addressError,
             ),
-            onChanged: (_) {
-              if (_formError != null) setState(() => _formError = null);
+            onChanged: (value) {
+              if (_addressError != null && value.trim().isNotEmpty) {
+                setState(() => _addressError = null);
+              }
             },
           ),
           const SizedBox(height: 12),
@@ -251,10 +286,13 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
             )
           else
             DropdownButtonFormField<int>(
+              key: _zoneFieldKey,
+              focusNode: _zoneFocusNode,
               value: _zoneId,
               decoration: InputDecoration(
                 labelText: l10n.deliveryZone,
                 prefixIcon: const Icon(Icons.map_outlined),
+                errorText: _zoneError,
               ),
               items: _zones
                   .map(
@@ -271,7 +309,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
               onChanged: (value) {
                 setState(() {
                   _zoneId = value;
-                  _formError = null;
+                  if (value != null) _zoneError = null;
                 });
               },
             ),
@@ -373,17 +411,12 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
               ),
             ),
           ),
-          if (_formError != null) ...[
-            const SizedBox(height: 12),
-            InlineErrorBanner(message: _formError!),
-          ],
         ],
       ),
       bottomNavigationBar: SafeArea(
         minimum: const EdgeInsets.fromLTRB(16, 8, 16, 12),
         child: FilledButton.icon(
-          onPressed:
-              _submitting || _loadingZones || zone == null ? null : _submit,
+          onPressed: _submitting || _loadingZones ? null : _submit,
           icon: _submitting
               ? const SizedBox(
                   width: 18,

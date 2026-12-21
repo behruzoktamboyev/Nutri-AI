@@ -22,6 +22,10 @@ class AppConfig {
   final String apiBaseUrl;
   final String appClientKey;
   final int premiumPriceUzs;
+
+  /// Optional live policy URL.
+  // TODO: replace with final legal text or live policy URL
+  static const String termsUrl = '';
 }
 
 /// Mirrors the BE column in `contracts/FEATURE_STATUS.md`.

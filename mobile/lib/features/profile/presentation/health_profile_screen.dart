@@ -25,7 +25,6 @@ class _HealthProfileScreenState extends State<HealthProfileScreen> {
   final _weightController = TextEditingController();
   final _targetWeightController = TextEditingController();
   final _householdController = TextEditingController();
-  final _medicationsController = TextEditingController();
   final _notesController = TextEditingController();
   final Set<String> _conditions = {};
   NutritionGoal _goal = NutritionGoal.maintain;
@@ -51,7 +50,6 @@ class _HealthProfileScreenState extends State<HealthProfileScreen> {
       _householdController.text = profile.householdSize.toString();
       _goal = profile.goal;
       _conditions.addAll(profile.healthConditions);
-      _medicationsController.text = profile.medications;
       _notesController.text = profile.healthNotes;
     }
     _initialized = true;
@@ -65,7 +63,6 @@ class _HealthProfileScreenState extends State<HealthProfileScreen> {
     _weightController.dispose();
     _targetWeightController.dispose();
     _householdController.dispose();
-    _medicationsController.dispose();
     _notesController.dispose();
     super.dispose();
   }
@@ -142,7 +139,7 @@ class _HealthProfileScreenState extends State<HealthProfileScreen> {
           goal: _goal,
           householdSize: household.clamp(1, 20),
           healthConditions: _conditions.toList(),
-          medications: _medicationsController.text.trim(),
+          medications: profile.medications,
           healthNotes: _notesController.text.trim(),
         ),
       );
@@ -206,10 +203,8 @@ class _HealthProfileScreenState extends State<HealthProfileScreen> {
 
     if (lines.isEmpty && snap.changedFields.contains('initial')) {
       final parts = <String>[
-        if (snap.weightKg != null)
-          '${formatDecimalTrimmed(snap.weightKg!)} kg',
-        if (snap.heightCm != null)
-          '${formatDecimalTrimmed(snap.heightCm!)} sm',
+        if (snap.weightKg != null) '${formatDecimalTrimmed(snap.weightKg!)} kg',
+        if (snap.heightCm != null) '${formatDecimalTrimmed(snap.heightCm!)} sm',
         if (snap.goal != null) _goalWireLabel(snap.goal!),
       ];
       lines.add("Boshlang'ich: ${parts.join(' · ')}");
@@ -410,16 +405,6 @@ class _HealthProfileScreenState extends State<HealthProfileScreen> {
                       }).toList(),
                     ),
                     const SizedBox(height: 16),
-                    TextField(
-                      controller: _medicationsController,
-                      maxLines: 2,
-                      decoration: InputDecoration(
-                        labelText: l10n.medicationsLabel,
-                        hintText: l10n.medicationsHint,
-                        prefixIcon: const Icon(Icons.medication_outlined),
-                      ),
-                    ),
-                    const SizedBox(height: 12),
                     TextField(
                       controller: _notesController,
                       maxLines: 3,
@@ -651,9 +636,8 @@ class _WeightProgressCard extends StatelessWidget {
     final current = progress.currentWeightKg;
     final target = progress.targetWeightKg;
     final span = start - target;
-    final ratio = span.abs() < 0.01
-        ? 1.0
-        : ((start - current) / span).clamp(0.0, 1.0);
+    final ratio =
+        span.abs() < 0.01 ? 1.0 : ((start - current) / span).clamp(0.0, 1.0);
     final remaining = progress.remainingToGoalKg.abs();
     return Card(
       color: context.colors.primaryContainer,
