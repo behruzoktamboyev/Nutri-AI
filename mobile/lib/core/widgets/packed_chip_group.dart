@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../scaling/app_scale_tokens.dart';
 import '../theme/app_colors.dart';
 
 class PackedChipOption {
@@ -56,6 +57,14 @@ class PackedChipGroup extends StatelessWidget {
             fontSize: 12, fontWeight: FontWeight.w500, height: 1.15);
     final textScaler = MediaQuery.textScalerOf(context);
     final textDirection = Directionality.of(context);
+    final sc = context.sc;
+    final horizontalPadding = sc.gap(_horizontalPadding);
+    final verticalPadding = sc.gap(_verticalPadding);
+    final borderWidth = sc.stroke(_borderWidth);
+    final checkSize = sc.s(_checkSize, min: 13, max: 18);
+    final checkGap = sc.gap(_checkGap);
+    final effectiveSpacing = sc.gap(spacing);
+    final effectiveRunSpacing = sc.gap(runSpacing);
 
     double measure(PackedChipOption option) {
       final painter = TextPainter(
@@ -64,10 +73,10 @@ class PackedChipGroup extends StatelessWidget {
         textScaler: textScaler,
         maxLines: 1,
       )..layout();
-      final checkWidth = option.selected ? _checkSize + _checkGap : 0.0;
+      final checkWidth = option.selected ? checkSize + checkGap : 0.0;
       return painter.width.ceilToDouble() +
-          (_horizontalPadding * 2) +
-          (_borderWidth * 2) +
+          (horizontalPadding * 2) +
+          (borderWidth * 2) +
           checkWidth +
           2;
     }
@@ -114,13 +123,13 @@ class PackedChipGroup extends StatelessWidget {
           for (final item in row) {
             width += item.width;
           }
-          width += spacing * (row.length - 1);
+          width += effectiveSpacing * (row.length - 1);
           return width;
         }
 
         void addToFirstFit(_MeasuredChip item) {
           for (final row in rows) {
-            final nextWidth = rowWidth(row) + spacing + item.width;
+            final nextWidth = rowWidth(row) + effectiveSpacing + item.width;
             if (nextWidth <= maxWidth + 0.5) {
               row.add(item);
               return;
@@ -141,20 +150,20 @@ class PackedChipGroup extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             for (var i = 0; i < rows.length; i++) ...[
-              if (i > 0) SizedBox(height: runSpacing),
+              if (i > 0) SizedBox(height: effectiveRunSpacing),
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   for (var j = 0; j < rows[i].length; j++) ...[
-                    if (j > 0) SizedBox(width: spacing),
+                    if (j > 0) SizedBox(width: effectiveSpacing),
                     _MeasuredChipView(
                       item: rows[i][j],
                       labelStyle: effectiveStyle,
-                      horizontalPadding: _horizontalPadding,
-                      verticalPadding: _verticalPadding,
-                      borderWidth: _borderWidth,
-                      checkSize: _checkSize,
-                      checkGap: _checkGap,
+                      horizontalPadding: horizontalPadding,
+                      verticalPadding: verticalPadding,
+                      borderWidth: borderWidth,
+                      checkSize: checkSize,
+                      checkGap: checkGap,
                     ),
                   ],
                 ],

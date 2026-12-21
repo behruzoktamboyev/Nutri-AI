@@ -870,6 +870,59 @@ class AppLocalizationsRu extends AppLocalizations {
   String get shoppingList => 'Ингредиенты';
 
   @override
+  String get planIngredientsHint => 'Создайте блюдо из того, что есть';
+
+  @override
+  String get orderStatusTitle => 'Статус заказа';
+
+  @override
+  String get orderStatusPreparing => 'Готовится';
+
+  @override
+  String get orderStatusOnTheWay => 'В пути';
+
+  @override
+  String get orderStatusDelivered => 'Доставлен';
+
+  @override
+  String orderStatusEta(String window) {
+    return 'Доставка: $window';
+  }
+
+  @override
+  String get orderStatusEmptyTitle => 'Нет активного заказа';
+
+  @override
+  String get orderStatusEmptyAction => 'Заказать';
+
+  @override
+  String get appointmentTitle => 'Приём врача';
+
+  @override
+  String get appointmentModeOnline => 'Онлайн';
+
+  @override
+  String get appointmentModeClinic => 'В клинике';
+
+  @override
+  String get appointmentStatusConfirmed => 'Подтверждён';
+
+  @override
+  String get appointmentStatusPending => 'Ожидает';
+
+  @override
+  String get appointmentEmptyTitle => 'Нет запланированного приёма';
+
+  @override
+  String get appointmentEmptyAction => 'Записаться на приём';
+
+  @override
+  String get homeStatusError => 'Не удалось загрузить данные';
+
+  @override
+  String get viewDetails => 'Подробнее';
+
+  @override
   String get planGeneratorTitle => 'Тип плана';
 
   @override
@@ -2519,6 +2572,55 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get profileDietitians => 'Диетологи';
+
+  @override
+  String get appearanceScaleTitle => 'Вид и размер';
+
+  @override
+  String get appearanceScaleSubtitle => 'Настройте размер текста и элементов';
+
+  @override
+  String get fontScaleLabel => 'Размер текста';
+
+  @override
+  String get uiScaleLabel => 'Размер элементов';
+
+  @override
+  String get followSystemFont => 'Следовать системному размеру шрифта';
+
+  @override
+  String get followSystemFontCaption =>
+      'Системная настройка объединяется с масштабом приложения и безопасно ограничивается.';
+
+  @override
+  String get scalePresetSmall => 'Маленький';
+
+  @override
+  String get scalePresetStandard => 'Стандарт';
+
+  @override
+  String get scalePresetLarge => 'Крупный';
+
+  @override
+  String get scalePresetXLarge => 'Очень крупный';
+
+  @override
+  String get scalePresetCompact => 'Компактный';
+
+  @override
+  String get scalePresetWide => 'Широкий';
+
+  @override
+  String get resetScaleSettings => 'Сбросить настройки';
+
+  @override
+  String get scalePreviewTitle => 'Лёгкий куриный плов';
+
+  @override
+  String get scalePreviewMacros => 'Белки 28 г · Жиры 11 г · Углеводы 45 г';
+
+  @override
+  String get scalePreviewEaten => 'Съедено';
 
   @override
   String get profileSubscription => 'Подписка';

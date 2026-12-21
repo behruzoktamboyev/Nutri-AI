@@ -1732,6 +1732,108 @@ abstract class AppLocalizations {
   /// **'Masalliqlar'**
   String get shoppingList;
 
+  /// No description provided for @planIngredientsHint.
+  ///
+  /// In uz, this message translates to:
+  /// **'Boringizdan taom yarating'**
+  String get planIngredientsHint;
+
+  /// No description provided for @orderStatusTitle.
+  ///
+  /// In uz, this message translates to:
+  /// **'Buyurtma holati'**
+  String get orderStatusTitle;
+
+  /// No description provided for @orderStatusPreparing.
+  ///
+  /// In uz, this message translates to:
+  /// **'Tayyorlanmoqda'**
+  String get orderStatusPreparing;
+
+  /// No description provided for @orderStatusOnTheWay.
+  ///
+  /// In uz, this message translates to:
+  /// **'Yo\'lda'**
+  String get orderStatusOnTheWay;
+
+  /// No description provided for @orderStatusDelivered.
+  ///
+  /// In uz, this message translates to:
+  /// **'Yetkazildi'**
+  String get orderStatusDelivered;
+
+  /// No description provided for @orderStatusEta.
+  ///
+  /// In uz, this message translates to:
+  /// **'Yetkazish: {window}'**
+  String orderStatusEta(String window);
+
+  /// No description provided for @orderStatusEmptyTitle.
+  ///
+  /// In uz, this message translates to:
+  /// **'Faol buyurtma yo\'q'**
+  String get orderStatusEmptyTitle;
+
+  /// No description provided for @orderStatusEmptyAction.
+  ///
+  /// In uz, this message translates to:
+  /// **'Buyurtma berish'**
+  String get orderStatusEmptyAction;
+
+  /// No description provided for @appointmentTitle.
+  ///
+  /// In uz, this message translates to:
+  /// **'Shifokor qabuli'**
+  String get appointmentTitle;
+
+  /// No description provided for @appointmentModeOnline.
+  ///
+  /// In uz, this message translates to:
+  /// **'Onlayn'**
+  String get appointmentModeOnline;
+
+  /// No description provided for @appointmentModeClinic.
+  ///
+  /// In uz, this message translates to:
+  /// **'Klinikada'**
+  String get appointmentModeClinic;
+
+  /// No description provided for @appointmentStatusConfirmed.
+  ///
+  /// In uz, this message translates to:
+  /// **'Tasdiqlangan'**
+  String get appointmentStatusConfirmed;
+
+  /// No description provided for @appointmentStatusPending.
+  ///
+  /// In uz, this message translates to:
+  /// **'Kutilmoqda'**
+  String get appointmentStatusPending;
+
+  /// No description provided for @appointmentEmptyTitle.
+  ///
+  /// In uz, this message translates to:
+  /// **'Rejalashtirilgan qabul yo\'q'**
+  String get appointmentEmptyTitle;
+
+  /// No description provided for @appointmentEmptyAction.
+  ///
+  /// In uz, this message translates to:
+  /// **'Qabulga yozilish'**
+  String get appointmentEmptyAction;
+
+  /// No description provided for @homeStatusError.
+  ///
+  /// In uz, this message translates to:
+  /// **'Ma\'lumotni yuklab bo\'lmadi'**
+  String get homeStatusError;
+
+  /// No description provided for @viewDetails.
+  ///
+  /// In uz, this message translates to:
+  /// **'Batafsil'**
+  String get viewDetails;
+
   /// No description provided for @planGeneratorTitle.
   ///
   /// In uz, this message translates to:
@@ -4947,6 +5049,102 @@ abstract class AppLocalizations {
   /// In uz, this message translates to:
   /// **'Dietologlar'**
   String get profileDietitians;
+
+  /// No description provided for @appearanceScaleTitle.
+  ///
+  /// In uz, this message translates to:
+  /// **'Ko\'rinish va o\'lcham'**
+  String get appearanceScaleTitle;
+
+  /// No description provided for @appearanceScaleSubtitle.
+  ///
+  /// In uz, this message translates to:
+  /// **'Shrift va elementlar o\'lchamini sozlang'**
+  String get appearanceScaleSubtitle;
+
+  /// No description provided for @fontScaleLabel.
+  ///
+  /// In uz, this message translates to:
+  /// **'Matn o\'lchami'**
+  String get fontScaleLabel;
+
+  /// No description provided for @uiScaleLabel.
+  ///
+  /// In uz, this message translates to:
+  /// **'Elementlar o\'lchami'**
+  String get uiScaleLabel;
+
+  /// No description provided for @followSystemFont.
+  ///
+  /// In uz, this message translates to:
+  /// **'Tizim shrift o\'lchamiga moslash'**
+  String get followSystemFont;
+
+  /// No description provided for @followSystemFontCaption.
+  ///
+  /// In uz, this message translates to:
+  /// **'Tizim sozlamasi ilova o\'lchami bilan xavfsiz chegarada birlashtiriladi.'**
+  String get followSystemFontCaption;
+
+  /// No description provided for @scalePresetSmall.
+  ///
+  /// In uz, this message translates to:
+  /// **'Kichik'**
+  String get scalePresetSmall;
+
+  /// No description provided for @scalePresetStandard.
+  ///
+  /// In uz, this message translates to:
+  /// **'Standart'**
+  String get scalePresetStandard;
+
+  /// No description provided for @scalePresetLarge.
+  ///
+  /// In uz, this message translates to:
+  /// **'Katta'**
+  String get scalePresetLarge;
+
+  /// No description provided for @scalePresetXLarge.
+  ///
+  /// In uz, this message translates to:
+  /// **'Juda katta'**
+  String get scalePresetXLarge;
+
+  /// No description provided for @scalePresetCompact.
+  ///
+  /// In uz, this message translates to:
+  /// **'Ixcham'**
+  String get scalePresetCompact;
+
+  /// No description provided for @scalePresetWide.
+  ///
+  /// In uz, this message translates to:
+  /// **'Keng'**
+  String get scalePresetWide;
+
+  /// No description provided for @resetScaleSettings.
+  ///
+  /// In uz, this message translates to:
+  /// **'Standart holatga qaytarish'**
+  String get resetScaleSettings;
+
+  /// No description provided for @scalePreviewTitle.
+  ///
+  /// In uz, this message translates to:
+  /// **'Tovuq palov (yengil)'**
+  String get scalePreviewTitle;
+
+  /// No description provided for @scalePreviewMacros.
+  ///
+  /// In uz, this message translates to:
+  /// **'Oqsil 28 g · Yog\' 11 g · Uglevod 45 g'**
+  String get scalePreviewMacros;
+
+  /// No description provided for @scalePreviewEaten.
+  ///
+  /// In uz, this message translates to:
+  /// **'Yedim'**
+  String get scalePreviewEaten;
 
   /// No description provided for @profileSubscription.
   ///

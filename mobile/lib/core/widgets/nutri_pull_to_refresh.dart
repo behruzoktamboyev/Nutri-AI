@@ -6,14 +6,13 @@ import 'package:flutter/services.dart';
 
 import '../theme/app_colors.dart';
 
-/// Immutable state snapshot exposed by [NutriPullToRefresh] during pull,
-/// active refresh, and brief settle completion.
+/// Immutable state snapshot exposed by [NutriPullToRefresh] during pull and
+/// active refresh. It returns to [idle] as soon as `onRefresh` settles.
 @immutable
 class PullRefreshState {
   const PullRefreshState({
     this.pullProgress = 0,
     this.refreshing = false,
-    this.justCompleted = false,
     this.spinValue = 0,
     this.pulseValue = 0,
   });
@@ -26,16 +25,13 @@ class PullRefreshState {
   /// Whether [NutriPullToRefresh.onRefresh] is currently running.
   final bool refreshing;
 
-  /// Brief settle window (`~420ms`) right after refresh completes.
-  final bool justCompleted;
-
   /// Continuous `[0.0, 1.0)` orbital loop phase while [refreshing] is true.
   final double spinValue;
 
   /// Smooth `[0.0, 1.0]` breathing wave while [refreshing] is true.
   final double pulseValue;
 
-  bool get isActive => pullProgress > 0 || refreshing || justCompleted;
+  bool get isActive => pullProgress > 0 || refreshing;
 }
 
 /// Tactile pull-to-refresh wrapper without Material's dropdown spinner circle.
@@ -70,52 +66,37 @@ class _NutriPullToRefreshState extends State<NutriPullToRefresh>
     duration: const Duration(milliseconds: 1100),
   );
 
-  Timer? _settleTimer;
   double _pull = 0;
   bool _refreshing = false;
-  bool _justCompleted = false;
   bool _armedHaptic = false;
 
   @override
   void dispose() {
-    _settleTimer?.cancel();
     _loopController.dispose();
     super.dispose();
   }
 
   Future<void> _triggerRefresh() async {
     if (_refreshing) return;
-    _settleTimer?.cancel();
     setState(() {
       _refreshing = true;
-      _justCompleted = false;
       _pull = widget.triggerDistance;
     });
     _loopController.repeat();
 
-    final startedAt = DateTime.now();
     try {
       await widget.onRefresh();
+    } catch (_) {
+      // Screen-level refresh handlers own error presentation.
     } finally {
-      // Ensure ultra-fast local/cached refreshes still give a clean orbital beat.
-      final elapsed = DateTime.now().difference(startedAt);
-      const minVisualBeat = Duration(milliseconds: 420);
-      if (elapsed < minVisualBeat) {
-        await Future<void>.delayed(minVisualBeat - elapsed);
-      }
       if (mounted) {
         _loopController.stop();
         _loopController.reset();
         HapticFeedback.lightImpact();
         setState(() {
           _refreshing = false;
-          _justCompleted = true;
           _pull = 0;
           _armedHaptic = false;
-        });
-        _settleTimer = Timer(const Duration(milliseconds: 460), () {
-          if (!mounted) return;
-          setState(() => _justCompleted = false);
         });
       }
     }
@@ -178,7 +159,6 @@ class _NutriPullToRefreshState extends State<NutriPullToRefresh>
     return PullRefreshState(
       pullProgress: progress,
       refreshing: _refreshing,
-      justCompleted: _justCompleted,
       spinValue: spin,
       pulseValue: pulse,
     );
@@ -255,7 +235,9 @@ class PullMetricMotion extends StatelessWidget {
     return AnimatedContainer(
       duration: state.pullProgress > 0 && !state.refreshing
           ? const Duration(milliseconds: 40)
-          : const Duration(milliseconds: 240),
+          : state.isActive
+              ? const Duration(milliseconds: 240)
+              : const Duration(milliseconds: 120),
       curve: Curves.easeOutCubic,
       transform: Matrix4.identity()
         ..translateByDouble(0, offsetY, 0, 1)
@@ -323,15 +305,6 @@ class _AuroraHairlinePainter extends CustomPainter {
           ],
         ).createShader(rect);
       canvas.drawRect(rect, paint);
-      return;
-    }
-
-    if (state.justCompleted) {
-      final rect = Offset.zero & size;
-      canvas.drawRect(
-        rect,
-        Paint()..color = primary.withValues(alpha: 0.55),
-      );
       return;
     }
 

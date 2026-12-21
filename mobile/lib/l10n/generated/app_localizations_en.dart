@@ -868,6 +868,59 @@ class AppLocalizationsEn extends AppLocalizations {
   String get shoppingList => 'Ingredients';
 
   @override
+  String get planIngredientsHint => 'Create a dish from what you have';
+
+  @override
+  String get orderStatusTitle => 'Order status';
+
+  @override
+  String get orderStatusPreparing => 'Preparing';
+
+  @override
+  String get orderStatusOnTheWay => 'On the way';
+
+  @override
+  String get orderStatusDelivered => 'Delivered';
+
+  @override
+  String orderStatusEta(String window) {
+    return 'Delivery: $window';
+  }
+
+  @override
+  String get orderStatusEmptyTitle => 'No active order';
+
+  @override
+  String get orderStatusEmptyAction => 'Place an order';
+
+  @override
+  String get appointmentTitle => 'Doctor appointment';
+
+  @override
+  String get appointmentModeOnline => 'Online';
+
+  @override
+  String get appointmentModeClinic => 'At clinic';
+
+  @override
+  String get appointmentStatusConfirmed => 'Confirmed';
+
+  @override
+  String get appointmentStatusPending => 'Pending';
+
+  @override
+  String get appointmentEmptyTitle => 'No upcoming appointment';
+
+  @override
+  String get appointmentEmptyAction => 'Book an appointment';
+
+  @override
+  String get homeStatusError => 'Could not load data';
+
+  @override
+  String get viewDetails => 'Details';
+
+  @override
   String get planGeneratorTitle => 'Plan type';
 
   @override
@@ -2514,6 +2567,55 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get profileDietitians => 'Dietitians';
+
+  @override
+  String get appearanceScaleTitle => 'Appearance & size';
+
+  @override
+  String get appearanceScaleSubtitle => 'Adjust text and element sizes';
+
+  @override
+  String get fontScaleLabel => 'Text size';
+
+  @override
+  String get uiScaleLabel => 'Element size';
+
+  @override
+  String get followSystemFont => 'Follow system font size';
+
+  @override
+  String get followSystemFontCaption =>
+      'The system setting is combined with the app scale and safely clamped.';
+
+  @override
+  String get scalePresetSmall => 'Small';
+
+  @override
+  String get scalePresetStandard => 'Standard';
+
+  @override
+  String get scalePresetLarge => 'Large';
+
+  @override
+  String get scalePresetXLarge => 'Extra large';
+
+  @override
+  String get scalePresetCompact => 'Compact';
+
+  @override
+  String get scalePresetWide => 'Wide';
+
+  @override
+  String get resetScaleSettings => 'Reset to defaults';
+
+  @override
+  String get scalePreviewTitle => 'Light chicken pilaf';
+
+  @override
+  String get scalePreviewMacros => 'Protein 28 g · Fat 11 g · Carbs 45 g';
+
+  @override
+  String get scalePreviewEaten => 'Eaten';
 
   @override
   String get profileSubscription => 'Subscription';

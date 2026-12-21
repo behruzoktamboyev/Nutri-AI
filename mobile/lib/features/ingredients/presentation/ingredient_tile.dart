@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/l10n/l10n_ext.dart';
+import '../../../core/scaling/app_scale_tokens.dart';
 import '../../../core/theme/app_colors.dart';
 import '../domain/ingredient.dart';
 import 'ingredient_image.dart';
@@ -23,6 +24,8 @@ class IngredientTile extends StatelessWidget {
       valueListenable: selected,
       builder: (context, isSelected, _) {
         final colors = context.colors;
+        final sc = context.sc;
+        final badgeSize = sc.s(22, min: 19, max: 27);
         return AnimatedContainer(
           duration: const Duration(milliseconds: 150),
           curve: Curves.easeOut,
@@ -30,12 +33,12 @@ class IngredientTile extends StatelessWidget {
             color: isSelected
                 ? colors.primaryContainer.withValues(alpha: 0.72)
                 : colors.surface,
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(sc.radius(16)),
             border: Border.all(
               color: isSelected
                   ? colors.primary
                   : colors.outline.withValues(alpha: 0.45),
-              width: isSelected ? 2 : 1,
+              width: isSelected ? sc.stroke(2) : sc.stroke(1),
             ),
           ),
           clipBehavior: Clip.antiAlias,
@@ -44,7 +47,7 @@ class IngredientTile extends StatelessWidget {
             child: InkWell(
               onTap: onTap,
               child: Padding(
-                padding: const EdgeInsets.all(5),
+                padding: EdgeInsets.all(sc.gap(5)),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
@@ -61,21 +64,23 @@ class IngredientTile extends StatelessWidget {
                                     (constraints.maxWidth * dpr).round(),
                                 cacheHeight:
                                     (constraints.maxHeight * dpr).round(),
-                                radius: 11,
+                                radius: sc.radius(11),
                               ),
                               if (isSelected)
                                 Positioned(
-                                  top: 4,
-                                  right: 4,
+                                  top: sc.gap(4),
+                                  right: sc.gap(4),
                                   child: Container(
-                                    padding: const EdgeInsets.all(3),
+                                    width: badgeSize,
+                                    height: badgeSize,
+                                    alignment: Alignment.center,
                                     decoration: BoxDecoration(
                                       color: colors.primary,
                                       shape: BoxShape.circle,
                                     ),
                                     child: Icon(
                                       Icons.check_rounded,
-                                      size: 13,
+                                      size: sc.s(13, min: 11, max: 16),
                                       color: colors.onPrimary,
                                     ),
                                   ),
@@ -85,7 +90,7 @@ class IngredientTile extends StatelessWidget {
                         },
                       ),
                     ),
-                    const SizedBox(height: 4),
+                    SizedBox(height: sc.gap(4)),
                     Text(
                       ingredient.name(context.languageCode),
                       maxLines: 2,
@@ -94,7 +99,7 @@ class IngredientTile extends StatelessWidget {
                       style: Theme.of(context).textTheme.labelMedium?.copyWith(
                             fontSize: 12,
                             fontWeight: FontWeight.w700,
-                            height: 1.12,
+                            height: 1.25,
                             color: isSelected
                                 ? colors.onPrimaryContainer
                                 : colors.onSurface,

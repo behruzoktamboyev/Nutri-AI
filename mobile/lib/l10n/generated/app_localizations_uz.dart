@@ -871,6 +871,59 @@ class AppLocalizationsUz extends AppLocalizations {
   String get shoppingList => 'Masalliqlar';
 
   @override
+  String get planIngredientsHint => 'Boringizdan taom yarating';
+
+  @override
+  String get orderStatusTitle => 'Buyurtma holati';
+
+  @override
+  String get orderStatusPreparing => 'Tayyorlanmoqda';
+
+  @override
+  String get orderStatusOnTheWay => 'Yo\'lda';
+
+  @override
+  String get orderStatusDelivered => 'Yetkazildi';
+
+  @override
+  String orderStatusEta(String window) {
+    return 'Yetkazish: $window';
+  }
+
+  @override
+  String get orderStatusEmptyTitle => 'Faol buyurtma yo\'q';
+
+  @override
+  String get orderStatusEmptyAction => 'Buyurtma berish';
+
+  @override
+  String get appointmentTitle => 'Shifokor qabuli';
+
+  @override
+  String get appointmentModeOnline => 'Onlayn';
+
+  @override
+  String get appointmentModeClinic => 'Klinikada';
+
+  @override
+  String get appointmentStatusConfirmed => 'Tasdiqlangan';
+
+  @override
+  String get appointmentStatusPending => 'Kutilmoqda';
+
+  @override
+  String get appointmentEmptyTitle => 'Rejalashtirilgan qabul yo\'q';
+
+  @override
+  String get appointmentEmptyAction => 'Qabulga yozilish';
+
+  @override
+  String get homeStatusError => 'Ma\'lumotni yuklab bo\'lmadi';
+
+  @override
+  String get viewDetails => 'Batafsil';
+
+  @override
   String get planGeneratorTitle => 'Reja turi';
 
   @override
@@ -2521,6 +2574,56 @@ class AppLocalizationsUz extends AppLocalizations {
 
   @override
   String get profileDietitians => 'Dietologlar';
+
+  @override
+  String get appearanceScaleTitle => 'Ko\'rinish va o\'lcham';
+
+  @override
+  String get appearanceScaleSubtitle =>
+      'Shrift va elementlar o\'lchamini sozlang';
+
+  @override
+  String get fontScaleLabel => 'Matn o\'lchami';
+
+  @override
+  String get uiScaleLabel => 'Elementlar o\'lchami';
+
+  @override
+  String get followSystemFont => 'Tizim shrift o\'lchamiga moslash';
+
+  @override
+  String get followSystemFontCaption =>
+      'Tizim sozlamasi ilova o\'lchami bilan xavfsiz chegarada birlashtiriladi.';
+
+  @override
+  String get scalePresetSmall => 'Kichik';
+
+  @override
+  String get scalePresetStandard => 'Standart';
+
+  @override
+  String get scalePresetLarge => 'Katta';
+
+  @override
+  String get scalePresetXLarge => 'Juda katta';
+
+  @override
+  String get scalePresetCompact => 'Ixcham';
+
+  @override
+  String get scalePresetWide => 'Keng';
+
+  @override
+  String get resetScaleSettings => 'Standart holatga qaytarish';
+
+  @override
+  String get scalePreviewTitle => 'Tovuq palov (yengil)';
+
+  @override
+  String get scalePreviewMacros => 'Oqsil 28 g · Yog\' 11 g · Uglevod 45 g';
+
+  @override
+  String get scalePreviewEaten => 'Yedim';
 
   @override
   String get profileSubscription => 'Obuna';

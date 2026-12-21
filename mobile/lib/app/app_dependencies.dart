@@ -13,6 +13,7 @@ import '../features/diary/data/diary_repository.dart';
 import '../features/diet_tables/data/kundalik_repository.dart';
 import '../features/dishes/data/dish_repository.dart';
 import '../features/dishes/data/mock_dish_repository.dart';
+import '../features/home/data/home_status_repositories.dart';
 import '../features/marketplace/data/api_marketplace_repository.dart';
 import '../features/marketplace/data/marketplace_repository.dart';
 import '../features/plan/data/api_plan_repository.dart';
@@ -37,6 +38,8 @@ class AppDependencies {
     required this.diaryRepository,
     required this.planRepository,
     required this.marketplaceRepository,
+    required this.orderRepository,
+    required this.appointmentRepository,
     required this.dietitianRepository,
     required this.subscriptionRepository,
     required this.chatRepository,
@@ -84,6 +87,9 @@ class AppDependencies {
             ? ApiMarketplaceRepository(apiClient)
             : MockMarketplaceRepository(store);
 
+    final orderRepository = MarketplaceOrderRepository(marketplaceRepository);
+    final appointmentRepository = DemoAppointmentRepository();
+
     final dietitianRepository = useRealApi && FeatureFlags.diet01Ready
         ? ApiDietitianRepository(apiClient)
         : MockDietitianRepository(store);
@@ -112,6 +118,8 @@ class AppDependencies {
       diaryRepository: diaryRepository,
       planRepository: planRepository,
       marketplaceRepository: marketplaceRepository,
+      orderRepository: orderRepository,
+      appointmentRepository: appointmentRepository,
       dietitianRepository: dietitianRepository,
       subscriptionRepository: subscriptionRepository,
       chatRepository: chatRepository,
@@ -133,6 +141,8 @@ class AppDependencies {
   final DiaryRepository diaryRepository;
   final PlanRepository planRepository;
   final MarketplaceRepository marketplaceRepository;
+  final OrderRepository orderRepository;
+  final AppointmentRepository appointmentRepository;
   final DietitianRepository dietitianRepository;
   final SubscriptionRepository subscriptionRepository;
   final ChatRepository chatRepository;

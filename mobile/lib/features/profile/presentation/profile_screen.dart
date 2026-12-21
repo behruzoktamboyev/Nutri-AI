@@ -17,6 +17,7 @@ import '../../diet_tables/presentation/diet_tables_screen.dart';
 import '../../dishes/presentation/dish_search_screen.dart';
 import '../../marketplace/presentation/orders_screen.dart';
 import '../models/profile_models.dart';
+import 'appearance_scale_screen.dart';
 import 'dietitians_screen.dart';
 import 'health_profile_screen.dart';
 import 'paywall_sheet.dart';
@@ -151,6 +152,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
               Card(
                 child: Column(
                   children: [
+                    _MenuTile(
+                      icon: Icons.format_size_rounded,
+                      title: l10n.appearanceScaleTitle,
+                      subtitle: l10n.appearanceScaleSubtitle,
+                      onTap: () => _open(const AppearanceScaleScreen()),
+                    ),
+                    const Divider(height: 1),
                     _MenuTile(
                       icon: Icons.psychology_alt_outlined,
                       title: l10n.aiMemoryTitle,

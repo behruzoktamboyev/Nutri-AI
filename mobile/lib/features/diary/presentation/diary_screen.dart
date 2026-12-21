@@ -8,9 +8,11 @@ import '../../../core/l10n/l10n_ext.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/error_text.dart';
 import '../../../core/network/api_exception.dart';
+import '../../../core/scaling/app_scale_tokens.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/widgets/nutri_pull_to_refresh.dart';
 import '../../../core/widgets/nutri_widgets.dart';
+import '../../../core/widgets/profile_avatar_badge.dart';
 import '../../../shared/widgets/odometer_number.dart';
 import '../../diet_tables/models/kundalik_models.dart';
 import '../../diet_tables/presentation/kundalik_guidance_panel.dart';
@@ -451,10 +453,6 @@ class _DiaryScreenState extends State<DiaryScreen> {
     final targetCarbs = (profile?.effectiveCarbsG ?? 250).toDouble();
     final text = Theme.of(context).textTheme;
     final diary = _diary ?? DailyDiary(date: _date, entries: const []);
-    final displayName = session.user?.displayName ?? '';
-    final trimmedName = displayName.trim();
-    final initial =
-        trimmedName.isEmpty ? 'D' : trimmedName.substring(0, 1).toUpperCase();
 
     return Scaffold(
       body: SafeArea(
@@ -469,8 +467,6 @@ class _DiaryScreenState extends State<DiaryScreen> {
             children: [
               _DiaryTopHeader(
                 date: _date,
-                isToday: _daysAgo == 0,
-                initial: initial,
                 calendarTooltip: l10n.historyTitle,
                 onOpenCalendar: _openHistory,
                 onOpenProfile: widget.onOpenProfile,
@@ -584,17 +580,25 @@ class _DiaryScreenState extends State<DiaryScreen> {
     final remaining = targetKcal - consumed;
     final kcalProgress =
         targetKcal <= 0 ? 0.0 : (consumed / targetKcal).clamp(0.0, 1.0);
+    final sc = context.sc;
+    final ringSize = math.min(
+      sc.s(126, min: 108, max: 146),
+      MediaQuery.sizeOf(context).width * 0.62,
+    );
     return Card(
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        padding: EdgeInsets.symmetric(
+          horizontal: sc.gap(12),
+          vertical: sc.gap(10),
+        ),
         child: Center(
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTap: _replayCounters,
             child: _RingStat(
               progress: kcalProgress,
-              size: 108,
-              strokeWidth: 9,
+              size: ringSize,
+              strokeWidth: sc.stroke(9),
               color: context.colors.primary,
               centerTop: formatInt(consumed),
               centerBottom: '/ ${formatInt(targetKcal)} kcal',
@@ -619,36 +623,51 @@ class _DiaryScreenState extends State<DiaryScreen> {
     PullRefreshState refreshState,
   ) {
     final l10n = context.l10n;
+    final sc = context.sc;
     return Card(
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(10, 10, 10, 10),
-        child: Row(
-          children: [
-            _MacroRingStat(
-              label: l10n.protein,
-              value: diary.consumedProtein,
-              target: targetProtein,
-              color: context.colors.secondary,
-              refreshState: refreshState,
-              replayKey: _replayKey,
-            ),
-            _MacroRingStat(
-              label: l10n.fat,
-              value: diary.consumedFat,
-              target: targetFat,
-              color: context.nutri.fat,
-              refreshState: refreshState,
-              replayKey: _replayKey,
-            ),
-            _MacroRingStat(
-              label: l10n.carbs,
-              value: diary.consumedCarbs,
-              target: targetCarbs,
-              color: context.nutri.accent,
-              refreshState: refreshState,
-              replayKey: _replayKey,
-            ),
-          ],
+        padding: EdgeInsets.all(sc.gap(10)),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final cellWidth = (constraints.maxWidth - sc.gap(8) * 2) / 3;
+            final ringSize = math.min(
+              sc.s(56, min: 48, max: 68),
+              cellWidth * 0.72,
+            );
+            return Row(
+              children: [
+                _MacroRingStat(
+                  label: l10n.protein,
+                  value: diary.consumedProtein,
+                  target: targetProtein,
+                  color: context.colors.secondary,
+                  refreshState: refreshState,
+                  replayKey: _replayKey,
+                  ringSize: ringSize,
+                ),
+                SizedBox(width: sc.gap(8)),
+                _MacroRingStat(
+                  label: l10n.fat,
+                  value: diary.consumedFat,
+                  target: targetFat,
+                  color: context.nutri.fat,
+                  refreshState: refreshState,
+                  replayKey: _replayKey,
+                  ringSize: ringSize,
+                ),
+                SizedBox(width: sc.gap(8)),
+                _MacroRingStat(
+                  label: l10n.carbs,
+                  value: diary.consumedCarbs,
+                  target: targetCarbs,
+                  color: context.nutri.accent,
+                  refreshState: refreshState,
+                  replayKey: _replayKey,
+                  ringSize: ringSize,
+                ),
+              ],
+            );
+          },
         ),
       ),
     );
@@ -706,49 +725,53 @@ class _RingStat extends StatelessWidget {
                   ),
                 ),
               ),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 10),
-                child: PullMetricMotion(
-                  state: refreshState,
-                  maxOffset: 5,
-                  minScale: 0.92,
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      OdometerNumber(
-                        value: centerTop,
-                        replayKey: replayKey,
-                        duration: const Duration(milliseconds: 1050),
-                        minSpins: 3,
-                        maxSpins: 4,
-                        enableHaptic: true,
-                        textAlign: TextAlign.center,
-                        style: text.titleLarge?.copyWith(
-                          fontSize: size >= 100 ? 26 : 14,
-                          fontWeight: FontWeight.w800,
-                          height: 1,
+              SizedBox(
+                width: size * 0.72,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: PullMetricMotion(
+                    state: refreshState,
+                    maxOffset: 5,
+                    minScale: 0.92,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        OdometerNumber(
+                          value: centerTop,
+                          replayKey: replayKey,
+                          duration: const Duration(milliseconds: 1050),
+                          minSpins: 3,
+                          maxSpins: 4,
+                          enableHaptic: true,
+                          textAlign: TextAlign.center,
+                          style: text.titleLarge?.copyWith(
+                            fontSize: size >= 100 ? 26 : 14,
+                            fontWeight: FontWeight.w800,
+                            height: 1.2,
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 2),
-                      OdometerNumber(
-                        value: centerBottom,
-                        replayKey: replayKey,
-                        duration: const Duration(milliseconds: 920),
-                        minSpins: 3,
-                        maxSpins: 4,
-                        textAlign: TextAlign.center,
-                        style: text.labelSmall?.copyWith(
-                          fontSize: size >= 100 ? 11 : 9,
+                        const SizedBox(height: 2),
+                        OdometerNumber(
+                          value: centerBottom,
+                          replayKey: replayKey,
+                          duration: const Duration(milliseconds: 920),
+                          minSpins: 3,
+                          maxSpins: 4,
+                          textAlign: TextAlign.center,
+                          style: text.labelSmall?.copyWith(
+                            fontSize: size >= 100 ? 11 : 9,
+                            height: 1.25,
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               ),
             ],
           ),
         ),
-        const SizedBox(height: 5),
+        SizedBox(height: context.sc.gap(5)),
         PullMetricMotion(
           state: refreshState,
           maxOffset: 2.5,
@@ -777,6 +800,7 @@ class _MacroRingStat extends StatelessWidget {
     required this.value,
     required this.target,
     required this.color,
+    required this.ringSize,
     this.refreshState = PullRefreshState.idle,
     this.replayKey = 0,
   });
@@ -785,20 +809,22 @@ class _MacroRingStat extends StatelessWidget {
   final double value;
   final double target;
   final Color color;
+  final double ringSize;
   final PullRefreshState refreshState;
   final int replayKey;
 
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
+    final sc = context.sc;
     final progress = target <= 0 ? 0.0 : (value / target).clamp(0.0, 1.0);
     return Expanded(
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           SizedBox(
-            width: 52,
-            height: 52,
+            width: ringSize,
+            height: ringSize,
             child: Stack(
               alignment: Alignment.center,
               children: [
@@ -808,57 +834,70 @@ class _MacroRingStat extends StatelessWidget {
                   duration: const Duration(milliseconds: 820),
                   curve: const Cubic(0.16, 1.0, 0.3, 1.0),
                   builder: (context, animProgress, _) => CustomPaint(
-                    size: const Size(52, 52),
+                    size: Size.square(ringSize),
                     painter: _DiaryRingPainter(
                       progress: animProgress,
-                      strokeWidth: 6,
+                      strokeWidth: sc.stroke(6),
                       trackColor: context.colors.surfaceContainerHighest,
                       color: color,
                       refreshState: refreshState,
                     ),
                   ),
                 ),
-                PullMetricMotion(
-                  state: refreshState,
-                  maxOffset: 3,
-                  minScale: 0.92,
-                  child: OdometerNumber(
-                    value: '${(progress * 100).round()}%',
-                    replayKey: replayKey,
-                    duration: const Duration(milliseconds: 820),
-                    minSpins: 3,
-                    maxSpins: 3,
-                    textAlign: TextAlign.center,
-                    style: text.labelSmall?.copyWith(
-                      fontSize: 9,
-                      fontWeight: FontWeight.w700,
-                      color: context.colors.onSurface,
+                SizedBox(
+                  width: ringSize * 0.7,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: PullMetricMotion(
+                      state: refreshState,
+                      maxOffset: 3,
+                      minScale: 0.92,
+                      child: OdometerNumber(
+                        value: '${(progress * 100).round()}%',
+                        replayKey: replayKey,
+                        duration: const Duration(milliseconds: 820),
+                        minSpins: 3,
+                        maxSpins: 3,
+                        textAlign: TextAlign.center,
+                        style: text.labelSmall?.copyWith(
+                          fontSize: 9,
+                          fontWeight: FontWeight.w700,
+                          color: context.colors.onSurface,
+                          height: 1.2,
+                        ),
+                      ),
                     ),
                   ),
                 ),
               ],
             ),
           ),
-          const SizedBox(height: 3),
+          SizedBox(height: sc.gap(3)),
           Text(
             label,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: text.labelSmall
-                ?.copyWith(fontSize: 10, fontWeight: FontWeight.w600),
+            style: text.labelSmall?.copyWith(
+              fontSize: 10,
+              fontWeight: FontWeight.w600,
+              height: 1.25,
+            ),
           ),
-          PullMetricMotion(
-            state: refreshState,
-            maxOffset: 2,
-            minScale: 0.95,
-            child: OdometerNumber(
-              value: '${formatInt(value)}/${formatInt(target)} g',
-              replayKey: replayKey,
-              duration: const Duration(milliseconds: 820),
-              minSpins: 3,
-              maxSpins: 3,
-              textAlign: TextAlign.center,
-              style: text.labelSmall?.copyWith(fontSize: 9),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: PullMetricMotion(
+              state: refreshState,
+              maxOffset: 2,
+              minScale: 0.95,
+              child: OdometerNumber(
+                value: '${formatInt(value)}/${formatInt(target)} g',
+                replayKey: replayKey,
+                duration: const Duration(milliseconds: 820),
+                minSpins: 3,
+                maxSpins: 3,
+                textAlign: TextAlign.center,
+                style: text.labelSmall?.copyWith(fontSize: 9, height: 1.25),
+              ),
             ),
           ),
         ],
@@ -888,15 +927,15 @@ class _DiaryRingPainter extends CustomPainter {
     final radius = (size.shortestSide - strokeWidth) / 2;
     final rect = Rect.fromCircle(center: center, radius: radius);
 
-    // Base track circle
-    canvas.drawCircle(
-      center,
-      radius,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = strokeWidth
-        ..color = trackColor,
-    );
+    // Base track circle. Fresh Paint instances guarantee no stale shader,
+    // color filter, or tint survives from a previous refresh frame.
+    final trackPaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = strokeWidth
+      ..color = trackColor
+      ..colorFilter = null
+      ..shader = null;
+    canvas.drawCircle(center, radius, trackPaint);
 
     final progressValue = progress.clamp(0.0, 1.0);
     final pull = refreshState.pullProgress.clamp(0.0, 1.0);
@@ -920,27 +959,19 @@ class _DiaryRingPainter extends CustomPainter {
             : 1.0;
     final sweep = 2 * math.pi * sweepProgress.clamp(0.0, 1.0);
     if (sweep > 0) {
+      final arcPaint = Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = strokeWidth
+        ..strokeCap = StrokeCap.round
+        ..color = color.withValues(alpha: arcAlpha)
+        ..colorFilter = null
+        ..shader = null;
       canvas.drawArc(
         rect,
         startAngle,
         sweep,
         false,
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = strokeWidth
-          ..strokeCap = StrokeCap.round
-          ..color = color.withValues(alpha: arcAlpha),
-      );
-    }
-
-    if (refreshState.justCompleted) {
-      canvas.drawCircle(
-        center,
-        radius,
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = strokeWidth + 2.5
-          ..color = color.withValues(alpha: 0.22),
+        arcPaint,
       );
     }
   }
@@ -948,33 +979,33 @@ class _DiaryRingPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant _DiaryRingPainter oldDelegate) {
     return oldDelegate.progress != progress ||
+        oldDelegate.strokeWidth != strokeWidth ||
         oldDelegate.color != color ||
         oldDelegate.trackColor != trackColor ||
-        oldDelegate.refreshState != refreshState;
+        oldDelegate.refreshState.pullProgress != refreshState.pullProgress ||
+        oldDelegate.refreshState.refreshing != refreshState.refreshing ||
+        oldDelegate.refreshState.spinValue != refreshState.spinValue ||
+        oldDelegate.refreshState.pulseValue != refreshState.pulseValue;
   }
 }
 
 class _DiaryTopHeader extends StatelessWidget {
   const _DiaryTopHeader({
     required this.date,
-    required this.isToday,
-    required this.initial,
     required this.calendarTooltip,
     required this.onOpenCalendar,
     this.onOpenProfile,
   });
 
   final DateTime date;
-  final bool isToday;
-  final String initial;
   final String calendarTooltip;
   final VoidCallback onOpenCalendar;
   final VoidCallback? onOpenProfile;
 
   @override
   Widget build(BuildContext context) {
-    final l10n = context.l10n;
     final lang = Localizations.localeOf(context).languageCode;
+    final sc = context.sc;
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
@@ -982,22 +1013,29 @@ class _DiaryTopHeader extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                isToday ? l10n.todayButton : formatDayDate(date, lang),
-                style: TextStyle(
-                  fontSize: 24,
-                  fontWeight: FontWeight.w700,
-                  color: context.colors.onSurface,
-                  height: 1.1,
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  formatDayDate(date, lang),
+                  maxLines: 1,
+                  style: TextStyle(
+                    fontSize: 24,
+                    fontWeight: FontWeight.w700,
+                    color: context.colors.onSurface,
+                    height: 1.2,
+                  ),
                 ),
               ),
-              const SizedBox(height: 3),
+              SizedBox(height: sc.gap(3)),
               Text(
                 formatWeekdayCapitalized(date.weekday, lang),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   fontSize: 11.5,
                   color: context.nutri.muted,
-                  height: 1.2,
+                  height: 1.25,
                 ),
               ),
             ],
@@ -1005,66 +1043,38 @@ class _DiaryTopHeader extends StatelessWidget {
         ),
         Tooltip(
           message: calendarTooltip,
-          child: InkWell(
+          child: InkResponse(
             onTap: onOpenCalendar,
-            customBorder: const StadiumBorder(),
-            child: Container(
-              height: 36,
-              constraints: const BoxConstraints(minWidth: 80),
-              padding: const EdgeInsets.symmetric(horizontal: 9),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(18),
-                color: context.colors.surface,
-                border: Border.all(
-                  color: context.colors.outline.withValues(alpha: 0.55),
-                ),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    Icons.calendar_month_outlined,
-                    size: 18,
-                    color: context.colors.primary,
-                  ),
-                  const SizedBox(width: 5),
-                  Text(
-                    formatDayMonthShort(date, lang),
-                    maxLines: 1,
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                      color: context.colors.onSurface,
+            radius: sc.tap(44) / 2,
+            customBorder: const CircleBorder(),
+            child: SizedBox(
+              width: sc.tap(44),
+              height: sc.tap(44),
+              child: Center(
+                child: Container(
+                  width: sc.s(36, min: 32, max: 42),
+                  height: sc.s(36, min: 32, max: 42),
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: context.colors.surface,
+                    border: Border.all(
+                      color: context.colors.outline.withValues(alpha: 0.55),
                     ),
                   ),
-                ],
+                  child: Icon(
+                    Icons.calendar_month_outlined,
+                    size: sc.s(18, min: 16, max: 22),
+                    color: context.colors.primary,
+                  ),
+                ),
               ),
             ),
           ),
         ),
         if (onOpenProfile != null) ...[
-          const SizedBox(width: 8),
-          InkWell(
-            onTap: onOpenProfile,
-            customBorder: const CircleBorder(),
-            child: Container(
-              width: 36,
-              height: 36,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: context.colors.primaryContainer,
-              ),
-              child: Text(
-                initial,
-                style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w700,
-                  color: context.colors.primary,
-                ),
-              ),
-            ),
-          ),
+          const SizedBox(width: 4),
+          ProfileAvatarBadge(onTap: onOpenProfile),
         ],
       ],
     );

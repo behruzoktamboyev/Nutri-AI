@@ -5,6 +5,8 @@ import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:video_player/video_player.dart';
 
+import 'nutri_zoom_flood_overlay.dart';
+
 /// SharedPreferences flag written only after the first-launch intro completes,
 /// is skipped, or fails/times out.
 const String kIntroSeenPrefKey = 'nutri_has_seen_intro_v1';
@@ -176,13 +178,31 @@ class _IntroLaunchScreenState extends State<IntroLaunchScreen>
     }
     final builder = widget.nextScreenBuilder;
     if (builder == null) return;
+    final nextScreen = builder(context);
+    if (!widget.replayOnly &&
+        kNutriZoomTrigger == NutriZoomTrigger.everyColdStartAndAfterIntro) {
+      await Navigator.of(context).pushReplacement<void, void>(
+        PageRouteBuilder<void>(
+          opaque: true,
+          transitionDuration: Duration.zero,
+          reverseTransitionDuration: Duration.zero,
+          pageBuilder: (context, animation, secondaryAnimation) =>
+              NutriZoomFloodOverlay(
+            playOnMount: true,
+            skipEntryFade: true,
+            child: nextScreen,
+          ),
+        ),
+      );
+      return;
+    }
     await Navigator.of(context).pushReplacement<void, void>(
       PageRouteBuilder<void>(
         opaque: true,
         transitionDuration: const Duration(milliseconds: 300),
         reverseTransitionDuration: const Duration(milliseconds: 300),
         pageBuilder: (context, animation, secondaryAnimation) =>
-            builder(context),
+            nextScreen,
         transitionsBuilder: (context, animation, secondaryAnimation, child) {
           final curved = CurvedAnimation(
             parent: animation,

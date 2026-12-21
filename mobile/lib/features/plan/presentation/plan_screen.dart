@@ -2,11 +2,11 @@ import 'package:flutter/material.dart';
 
 import '../../../app/app_scope.dart';
 import '../../../core/l10n/l10n_ext.dart';
+import '../../../core/scaling/app_scale_tokens.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/error_text.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/utils/labels.dart';
-import '../../../core/widgets/nutri_pull_to_refresh.dart';
 import '../../../core/widgets/nutri_widgets.dart';
 import '../../diary/models/diary_models.dart';
 import '../../dishes/domain/cooking_manuals.dart';
@@ -175,28 +175,6 @@ class _PlanScreenState extends State<PlanScreen> {
     }
   }
 
-  Future<void> _toggleSource(PlannedMealItem item) async {
-    final plan = _plan;
-    if (plan == null || _busy) return;
-    setState(() => _busy = true);
-    try {
-      final updated = await AppScope.read(context)
-          .dependencies
-          .planRepository
-          .toggleSource(plan: plan, itemId: item.id);
-      if (!mounted) return;
-      setState(() => _plan = updated);
-      await _writePlanCache(updated);
-      if (!mounted) return;
-      showAppSnackBar(context, context.l10n.planSourceToggled);
-    } catch (error) {
-      if (!mounted) return;
-      showAppSnackBar(context, apiErrorMessage(context, error));
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
-  }
-
   Future<void> _openGroceries() async {
     final plan = _plan;
     if (plan == null) return;
@@ -211,11 +189,60 @@ class _PlanScreenState extends State<PlanScreen> {
     if (mounted) await _load();
   }
 
+  ListView _primaryList(BuildContext context, List<Widget> children) {
+    final sc = context.sc;
+    return ListView(
+      physics: const AlwaysScrollableScrollPhysics(),
+      padding: EdgeInsets.fromLTRB(
+        sc.gap(12),
+        sc.gap(8),
+        sc.gap(12),
+        sc.gap(12),
+      ),
+      children: children,
+    );
+  }
+
+  Widget _fillViewport(Widget child) {
+    return LayoutBuilder(
+      builder: (context, constraints) => SingleChildScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minHeight: constraints.maxHeight),
+          child: child,
+        ),
+      ),
+    );
+  }
+
+  Future<void> _refresh() => _load(showLoading: false);
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final session = AppScope.of(context).session;
     final premium = session.isPremium;
+    final plan = _plan;
+    final Widget content;
+    if (_loading && plan == null) {
+      content = _primaryList(context, const [CardSkeletonList(count: 4)]);
+    } else if (_error != null && plan == null) {
+      content = _fillViewport(
+        AppErrorView(message: _error!, onRetry: _load),
+      );
+    } else if (plan == null) {
+      content = _fillViewport(
+        AppEmptyState(
+          icon: Icons.event_note_rounded,
+          title: l10n.noPlan,
+          message: l10n.planGeneratorBody,
+          actionLabel: l10n.generatePlan,
+          onAction: _generatePlan,
+        ),
+      );
+    } else {
+      content = _buildBody(context, premium, plan);
+    }
     return Scaffold(
       appBar: AppBar(
         title: Text(l10n.planTitle),
@@ -225,34 +252,20 @@ class _PlanScreenState extends State<PlanScreen> {
             onPressed: _busy ? null : _generatePlan,
             icon: const Icon(Icons.auto_awesome_rounded),
           ),
-          IconButton(
-            tooltip: l10n.shoppingList,
-            onPressed: _plan == null || _busy ? null : _openGroceries,
-            icon: const Icon(Icons.shopping_basket_outlined),
-          ),
         ],
       ),
-      body: _loading
-          ? const CardSkeletonList(count: 4)
-          : _error != null
-              ? AppErrorView(message: _error!, onRetry: _load)
-              : _buildBody(context, premium),
+      body: RefreshIndicator(
+        onRefresh: _refresh,
+        notificationPredicate: (notification) => notification.depth == 0,
+        child: content,
+      ),
     );
   }
 
-  Widget _buildBody(BuildContext context, bool premium) {
+  Widget _buildBody(BuildContext context, bool premium, MealPlan plan) {
     final l10n = context.l10n;
+    final sc = context.sc;
     final text = Theme.of(context).textTheme;
-    final plan = _plan;
-    if (plan == null) {
-      return AppEmptyState(
-        icon: Icons.event_note_rounded,
-        title: l10n.noPlan,
-        message: l10n.planGeneratorBody,
-        actionLabel: l10n.generatePlan,
-        onAction: _generatePlan,
-      );
-    }
     final daysCount = plan.days.length;
     final selectedIndex = _selectedDay.clamp(0, daysCount - 1);
     final day = plan.days[selectedIndex];
@@ -271,7 +284,7 @@ class _PlanScreenState extends State<PlanScreen> {
     for (final slot in MealSlot.values) {
       final items = day.items.where((item) => item.slot == slot).toList();
       if (items.isEmpty) continue;
-      if (mealBlocks.isNotEmpty) mealBlocks.add(const SizedBox(height: 10));
+      if (mealBlocks.isNotEmpty) mealBlocks.add(SizedBox(height: sc.gap(8)));
       mealBlocks.add(
         _MealSlotBlock(
           slot: slot,
@@ -282,185 +295,176 @@ class _PlanScreenState extends State<PlanScreen> {
         ),
       );
     }
-    return NutriPullToRefresh(
-      onRefresh: _load,
-      showTopHairline: true,
-      builder: (context, refreshState) => ListView(
-        physics: const AlwaysScrollableScrollPhysics(
-          parent: BouncingScrollPhysics(),
-        ),
-        padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+    return _primaryList(context, [
+      Row(
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: PullMetricMotion(
-                  state: refreshState,
-                  maxOffset: 3,
-                  minScale: 0.97,
-                  child: Text(
-                    l10n.planRange(
-                      formatDayDate(
-                        start,
-                        Localizations.localeOf(context).languageCode,
-                      ),
-                      formatDayDate(
-                        end,
-                        Localizations.localeOf(context).languageCode,
-                      ),
-                      formatInt(plan.targetKcalPerDay),
-                    ),
-                    style: text.bodyMedium?.copyWith(
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
+          Expanded(
+            child: Text(
+              l10n.planRange(
+                formatDayDate(
+                  start,
+                  Localizations.localeOf(context).languageCode,
                 ),
+                formatDayDate(
+                  end,
+                  Localizations.localeOf(context).languageCode,
+                ),
+                formatInt(plan.targetKcalPerDay),
               ),
-              TextButton.icon(
-                onPressed: _busy ? null : _generatePlan,
-                style: TextButton.styleFrom(
-                  visualDensity: VisualDensity.compact,
-                  padding: const EdgeInsets.symmetric(horizontal: 8),
-                ),
-                icon: const Icon(Icons.auto_awesome_rounded, size: 16),
-                label: Text(l10n.planGeneratorTitle),
+              style: text.bodyMedium?.copyWith(
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+          TextButton.icon(
+            onPressed: _busy ? null : _generatePlan,
+            style: TextButton.styleFrom(
+              visualDensity: VisualDensity.compact,
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+            ),
+            icon: const Icon(Icons.auto_awesome_rounded, size: 16),
+            label: Text(l10n.planGeneratorTitle),
+          ),
+        ],
+      ),
+      SizedBox(height: sc.gap(6)),
+      SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        padding: EdgeInsets.only(right: sc.gap(2)),
+        child: Row(
+          children: [
+            for (var index = 0; index < daysCount; index++) ...[
+              if (index > 0) SizedBox(width: sc.gap(6)),
+              Builder(
+                builder: (context) {
+                  final locked = !premium && index > 0;
+                  return ChoiceChip(
+                    labelPadding: EdgeInsets.symmetric(horizontal: sc.gap(4)),
+                    avatar: locked
+                        ? Icon(
+                            Icons.lock_outline_rounded,
+                            size: sc.s(15, min: 13, max: 18),
+                          )
+                        : null,
+                    label: Text(l10n.dayLabel(index + 1)),
+                    selected: selectedIndex == index,
+                    onSelected: (_) async {
+                      if (locked) {
+                        final opened = await ensurePremium(
+                          context,
+                          reason: l10n.planLocked,
+                        );
+                        if (!opened || !mounted) return;
+                      }
+                      setState(() => _selectedDay = index);
+                    },
+                  );
+                },
               ),
             ],
-          ),
-          const SizedBox(height: 6),
-          SizedBox(
-            height: 38,
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.only(right: 2),
-              itemCount: daysCount,
-              separatorBuilder: (_, __) => const SizedBox(width: 6),
-              itemBuilder: (context, index) {
-                final locked = !premium && index > 0;
-                return ChoiceChip(
-                  materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                  visualDensity:
-                      const VisualDensity(horizontal: -1, vertical: -2),
-                  labelPadding: const EdgeInsets.symmetric(horizontal: 4),
-                  avatar: locked
-                      ? const Icon(Icons.lock_outline_rounded, size: 15)
-                      : null,
-                  label: Text(l10n.dayLabel(index + 1)),
-                  selected: selectedIndex == index,
-                  onSelected: (_) async {
-                    if (locked) {
-                      final opened = await ensurePremium(
-                        context,
-                        reason: l10n.planLocked,
-                      );
-                      if (!opened || !mounted) return;
-                    }
-                    setState(() => _selectedDay = index);
-                  },
-                );
-              },
-            ),
-          ),
-          const SizedBox(height: 8),
-          if (planLocked) ...[
-            Card(
-              color: context.colors.primaryContainer,
-              child: Padding(
-                padding: const EdgeInsets.all(10),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Icon(
-                      Icons.workspace_premium_outlined,
-                      color: context.colors.primary,
-                      size: 20,
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(l10n.planLocked, style: text.bodySmall),
-                          const SizedBox(height: 6),
-                          FilledButton.tonal(
-                            style: FilledButton.styleFrom(
-                              visualDensity: VisualDensity.compact,
-                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                            ),
-                            onPressed: () => showPaywallSheet(context,
-                                reason: l10n.planLocked),
-                            child: Text(l10n.planPremiumCta),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(height: 8),
           ],
-          if (currentDayLocked)
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(20),
-                child: Column(
-                  children: [
-                    Icon(
-                      Icons.lock_outline_rounded,
-                      size: 36,
-                      color: context.colors.primary,
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      l10n.planLocked,
-                      textAlign: TextAlign.center,
-                      style: text.bodyMedium,
-                    ),
-                    const SizedBox(height: 10),
-                    FilledButton(
-                      onPressed: () =>
-                          showPaywallSheet(context, reason: l10n.planLocked),
-                      child: Text(l10n.planPremiumCta),
-                    ),
-                  ],
-                ),
-              ),
-            )
-          else ...[
-            _DaySummaryCard(day: day, targetKcal: plan.targetKcalPerDay),
-            const SizedBox(height: 8),
-            ...mealBlocks,
-            const SizedBox(height: 10),
-            Row(
+        ),
+      ),
+      SizedBox(height: sc.gap(8)),
+      _IngredientsCard(
+        onTap: _busy ? null : _openGroceries,
+      ),
+      SizedBox(height: sc.gap(8)),
+      if (planLocked) ...[
+        Card(
+          color: context.colors.primaryContainer,
+          child: Padding(
+            padding: const EdgeInsets.all(10),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Expanded(
-                  child: OutlinedButton.icon(
-                    style: OutlinedButton.styleFrom(
-                      visualDensity: VisualDensity.compact,
-                    ),
-                    onPressed: _busy ? null : _regenerateDay,
-                    icon: const Icon(Icons.refresh_rounded, size: 18),
-                    label: Text(l10n.regenerate),
-                  ),
+                Icon(
+                  Icons.workspace_premium_outlined,
+                  color: context.colors.primary,
+                  size: 20,
                 ),
                 const SizedBox(width: 8),
                 Expanded(
-                  child: FilledButton.icon(
-                    style: FilledButton.styleFrom(
-                      visualDensity: VisualDensity.compact,
-                    ),
-                    onPressed: _openGroceries,
-                    icon: const Icon(Icons.shopping_basket_outlined, size: 18),
-                    label: Text(l10n.shoppingList),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(l10n.planLocked, style: text.bodySmall),
+                      const SizedBox(height: 6),
+                      FilledButton.tonal(
+                        style: FilledButton.styleFrom(
+                          visualDensity: VisualDensity.compact,
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        ),
+                        onPressed: () =>
+                            showPaywallSheet(context, reason: l10n.planLocked),
+                        child: Text(l10n.planPremiumCta),
+                      ),
+                    ],
                   ),
                 ),
               ],
             ),
+          ),
+        ),
+        const SizedBox(height: 8),
+      ],
+      if (currentDayLocked)
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              children: [
+                Icon(
+                  Icons.lock_outline_rounded,
+                  size: 36,
+                  color: context.colors.primary,
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  l10n.planLocked,
+                  textAlign: TextAlign.center,
+                  style: text.bodyMedium,
+                ),
+                const SizedBox(height: 10),
+                FilledButton(
+                  onPressed: () =>
+                      showPaywallSheet(context, reason: l10n.planLocked),
+                  child: Text(l10n.planPremiumCta),
+                ),
+              ],
+            ),
+          ),
+        )
+      else ...[
+        ...mealBlocks,
+        const SizedBox(height: 10),
+        Row(
+          children: [
+            Expanded(
+              child: OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(
+                  visualDensity: VisualDensity.compact,
+                ),
+                onPressed: _busy ? null : _regenerateDay,
+                icon: const Icon(Icons.refresh_rounded, size: 18),
+                label: Text(l10n.regenerate),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: FilledButton.icon(
+                style: FilledButton.styleFrom(
+                  visualDensity: VisualDensity.compact,
+                ),
+                onPressed: _openGroceries,
+                icon: const Icon(Icons.shopping_basket_outlined, size: 18),
+                label: Text(l10n.shoppingList),
+              ),
+            ),
           ],
-        ],
-      ),
-    );
+        ),
+      ],
+    ]);
   }
 }
 
@@ -476,68 +480,88 @@ class _DailyMacroTargets {
   final double carbs;
 }
 
-class _DaySummaryCard extends StatelessWidget {
-  const _DaySummaryCard({required this.day, required this.targetKcal});
+class _IngredientsCard extends StatelessWidget {
+  const _IngredientsCard({required this.onTap});
 
-  final MealPlanDay day;
-  final int targetKcal;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final text = Theme.of(context).textTheme;
-    final actual = day.totalKcal;
-    final within = targetKcal > 0 &&
-        actual >= targetKcal * 0.95 &&
-        actual <= targetKcal * 1.05;
-    return Card(
-      color: context.colors.primaryContainer,
-      child: Padding(
-        padding: const EdgeInsets.all(10),
-        child: Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    l10n.dayTotal(formatInt(actual), formatInt(targetKcal)),
-                    style: text.titleSmall,
+    final sc = context.sc;
+    return Material(
+      borderRadius: BorderRadius.circular(sc.radius(18)),
+      clipBehavior: Clip.antiAlias,
+      color: Colors.transparent,
+      child: Ink(
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [Color(0xFF0C3225), AppPalette.primary],
+          ),
+        ),
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: EdgeInsets.symmetric(
+              horizontal: sc.gap(14),
+              vertical: sc.gap(13),
+            ),
+            child: Row(
+              children: [
+                Container(
+                  width: sc.s(42, min: 38, max: 48),
+                  height: sc.s(42, min: 38, max: 48),
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.14),
+                    borderRadius: BorderRadius.circular(sc.radius(13)),
                   ),
-                  const SizedBox(height: 3),
-                  Wrap(
-                    spacing: 4,
-                    runSpacing: 2,
+                  child: Icon(
+                    Icons.shopping_basket_rounded,
+                    color: Colors.white,
+                    size: sc.s(23, min: 20, max: 27),
+                  ),
+                ),
+                SizedBox(width: sc.gap(12)),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        context.nutrition.macro(l10n.protein, day.totalProtein),
-                        style: text.labelSmall,
+                        l10n.shoppingList,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w800,
+                          height: 1.25,
+                        ),
                       ),
-                      Text('·', style: text.labelSmall),
+                      SizedBox(height: sc.gap(3)),
                       Text(
-                        context.nutrition.macro(l10n.fat, day.totalFat),
-                        style: text.labelSmall,
-                      ),
-                      Text('·', style: text.labelSmall),
-                      Text(
-                        context.nutrition.macro(l10n.carbs, day.totalCarbs),
-                        style: text.labelSmall,
+                        l10n.planIngredientsHint,
+                        style: TextStyle(
+                          color: Colors.white.withValues(alpha: 0.74),
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w500,
+                          height: 1.3,
+                        ),
                       ),
                     ],
                   ),
-                ],
-              ),
+                ),
+                SizedBox(width: sc.gap(8)),
+                Icon(
+                  Icons.chevron_right_rounded,
+                  color: Colors.white.withValues(alpha: 0.9),
+                  size: sc.s(22, min: 19, max: 26),
+                ),
+              ],
             ),
-            if (within) ...[
-              const SizedBox(width: 6),
-              AppPill(
-                label: l10n.withinTolerance,
-                background: context.colors.surface,
-                foreground: context.colors.secondary,
-                icon: Icons.check_circle_outline_rounded,
-              ),
-            ],
-          ],
+          ),
         ),
       ),
     );
@@ -582,7 +606,7 @@ class _MealSlotBlock extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(2, 0, 2, 6),
+          padding: const EdgeInsets.fromLTRB(2, 0, 2, 5),
           child: Row(
             children: [
               Container(
@@ -622,7 +646,7 @@ class _MealSlotBlock extends StatelessWidget {
           ),
         ),
         for (var i = 0; i < items.length; i++) ...[
-          if (i > 0) const SizedBox(height: 8),
+          if (i > 0) const SizedBox(height: 6),
           _PlanMealCard(
             item: items[i],
             slot: slot,
@@ -814,6 +838,7 @@ class _PlanMealCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final sc = context.sc;
     final text = Theme.of(context).textTheme;
     final proteinPercent = _macroPercent(item.proteinG, targets.protein);
     final fatPercent = _macroPercent(item.fatG, targets.fat);
@@ -832,17 +857,22 @@ class _PlanMealCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Padding(
-              padding: const EdgeInsets.all(6),
+              padding: EdgeInsets.all(sc.gap(4)),
               child: MealThumbnail(
                 label: displayName,
                 width: double.infinity,
-                height: 150,
-                radius: 14,
+                height: sc.s(134, min: 118, max: 156),
+                radius: sc.radius(14),
                 icon: _icon,
               ),
             ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(12, 2, 8, 10),
+              padding: EdgeInsets.fromLTRB(
+                sc.gap(10),
+                sc.gap(1),
+                sc.gap(6),
+                sc.gap(8),
+              ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -852,9 +882,10 @@ class _PlanMealCard extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: text.titleSmall?.copyWith(
                       fontWeight: FontWeight.w700,
+                      height: 1.25,
                     ),
                   ),
-                  const SizedBox(height: 4),
+                  SizedBox(height: sc.gap(3)),
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
@@ -875,13 +906,28 @@ class _PlanMealCard extends StatelessWidget {
                         child: TextButton.icon(
                           onPressed: busy ? null : onSwap,
                           style: TextButton.styleFrom(
-                            padding: const EdgeInsets.symmetric(horizontal: 8),
-                            minimumSize: const Size(0, 32),
-                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                            padding: EdgeInsets.symmetric(
+                              horizontal: sc.gap(8),
+                            ),
+                            minimumSize: Size(0, sc.tap(40)),
+                            tapTargetSize: MaterialTapTargetSize.padded,
                             visualDensity: VisualDensity.compact,
                           ),
-                          icon: const Icon(Icons.swap_horiz_rounded, size: 17),
-                          label: Text(l10n.swap, style: text.labelMedium),
+                          icon: Icon(
+                            Icons.swap_horiz_rounded,
+                            size: sc.s(17, min: 15, max: 20),
+                          ),
+                          label: ConstrainedBox(
+                            constraints: BoxConstraints(maxWidth: sc.s(86)),
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                l10n.swap,
+                                maxLines: 1,
+                                style: text.labelMedium,
+                              ),
+                            ),
+                          ),
                         ),
                       ),
                     ],

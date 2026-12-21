@@ -1,5 +1,8 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nutri_ai/features/ingredients/domain/ingredient_catalog.dart';
+import 'package:nutri_ai/features/ingredients/domain/ingredient_image_assets.dart';
 import 'package:nutri_ai/features/ingredients/domain/ingredient_image_resolver.dart';
 
 void main() {
@@ -22,28 +25,17 @@ void main() {
         contains('sarimsoq'));
   });
 
-  test('blocked image slugs include all 20 flagged assets', () {
-    expect(IngredientImageResolver.blockedSlugs.length, 20);
-    expect(IngredientImageResolver.isBlockedSlug('noxat'), isTrue);
-    expect(IngredientImageResolver.isBlockedSlug('tovuq-kokragi'), isTrue);
-    expect(IngredientImageResolver.isBlockedSlug('pomidor'), isFalse);
-  });
-
-  test('legacy jpg fallback stays for unflagged existing items', () {
-    IngredientImageResolver.setManifestForTest({
-      'assets/images/ingredients/pomidor.jpg',
-    });
-    expect(
-      IngredientImageResolver.resolveBundledAsset(
-        IngredientCatalog.bySlug('pomidor')!,
-      ),
-      'assets/images/ingredients/pomidor.jpg',
-    );
-    expect(
-      IngredientImageResolver.resolveBundledAsset(
-        IngredientCatalog.bySlug('noxat')!,
-      ),
-      isNull,
-    );
+  test('every catalog ingredient has an explicit valid WebP asset', () {
+    expect(IngredientImageAssets.byId.length, IngredientCatalog.length);
+    for (final ingredient in IngredientCatalog.all) {
+      final path = IngredientImageResolver.resolveBundledAsset(ingredient);
+      expect(path, 'assets/images/ingredients/${ingredient.id}.webp');
+      final file = File(path!);
+      expect(file.existsSync(), isTrue, reason: 'missing $path');
+      final bytes = file.readAsBytesSync();
+      expect(bytes.length, greaterThanOrEqualTo(2048), reason: path);
+      expect(String.fromCharCodes(bytes.sublist(0, 4)), 'RIFF');
+      expect(String.fromCharCodes(bytes.sublist(8, 12)), 'WEBP');
+    }
   });
 }

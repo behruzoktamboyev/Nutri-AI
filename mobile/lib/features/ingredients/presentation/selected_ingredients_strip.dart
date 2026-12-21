@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/l10n/l10n_ext.dart';
+import '../../../core/scaling/app_scale_tokens.dart';
 import '../../../core/theme/app_colors.dart';
 import '../domain/ingredient.dart';
 
@@ -23,13 +24,19 @@ class SelectedIngredientsStrip extends StatelessWidget {
     final l10n = context.l10n;
     final text = Theme.of(context).textTheme;
     final colors = context.colors;
+    final sc = context.sc;
     if (selected.isEmpty && unmatchedTerms.isEmpty) {
       return const SizedBox.shrink();
     }
     return Container(
       width: double.infinity,
       color: colors.surface,
-      padding: const EdgeInsets.fromLTRB(12, 6, 12, 8),
+      padding: EdgeInsets.fromLTRB(
+        sc.gap(12),
+        sc.gap(6),
+        sc.gap(12),
+        sc.gap(8),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -45,48 +52,45 @@ class SelectedIngredientsStrip extends StatelessWidget {
                 onPressed: onClear,
                 style: TextButton.styleFrom(
                   visualDensity: VisualDensity.compact,
-                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  padding: EdgeInsets.symmetric(horizontal: sc.gap(8)),
                 ),
                 child: Text(l10n.ingredientsClearSelection),
               ),
             ],
           ),
           if (selected.isNotEmpty)
-            SizedBox(
-              height: 34,
-              child: ListView.separated(
-                scrollDirection: Axis.horizontal,
-                itemCount: selected.length,
-                separatorBuilder: (_, __) => const SizedBox(width: 6),
-                itemBuilder: (context, index) {
-                  final ingredient = selected[index];
-                  return InputChip(
-                    visualDensity: VisualDensity.compact,
-                    materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    label: Text(
-                      ingredient.name(context.languageCode),
-                      overflow: TextOverflow.ellipsis,
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  for (var index = 0; index < selected.length; index++) ...[
+                    if (index > 0) SizedBox(width: sc.gap(6)),
+                    InputChip(
+                      visualDensity: VisualDensity.compact,
+                      label: Text(
+                        selected[index].name(context.languageCode),
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      onDeleted: () => onRemove(selected[index]),
                     ),
-                    onDeleted: () => onRemove(ingredient),
-                  );
-                },
+                  ],
+                ],
               ),
             ),
           if (unmatchedTerms.isNotEmpty) ...[
-            const SizedBox(height: 4),
+            SizedBox(height: sc.gap(4)),
             Text(
               l10n.ingredientsUnmatchedTitle,
               style: text.labelSmall?.copyWith(fontWeight: FontWeight.w700),
             ),
-            const SizedBox(height: 2),
+            SizedBox(height: sc.gap(2)),
             Wrap(
-              spacing: 6,
-              runSpacing: 4,
+              spacing: sc.gap(6),
+              runSpacing: sc.gap(4),
               children: unmatchedTerms
                   .map(
                     (term) => Chip(
                       visualDensity: VisualDensity.compact,
-                      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                       label: Text(term),
                       backgroundColor:
                           colors.surfaceContainerHighest.withValues(alpha: 0.7),

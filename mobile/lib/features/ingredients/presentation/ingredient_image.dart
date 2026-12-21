@@ -8,54 +8,31 @@ class IngredientImage extends StatelessWidget {
   const IngredientImage({
     super.key,
     required this.ingredient,
-    this.imageUrl,
     this.cacheWidth,
     this.cacheHeight,
     this.radius = 12,
   });
 
   final Ingredient ingredient;
-  final String? imageUrl;
   final int? cacheWidth;
   final int? cacheHeight;
   final double radius;
 
   @override
   Widget build(BuildContext context) {
+    final assetPath = IngredientImageResolver.resolveBundledAsset(ingredient);
     return ClipRRect(
       borderRadius: BorderRadius.circular(radius),
-      child: FutureBuilder<void>(
-        future: IngredientImageResolver.ensureLoaded(),
-        builder: (context, snapshot) {
-          final source = IngredientImageResolver.resolve(
-            ingredient,
-            imageUrl: imageUrl,
-          );
-          if (source?.assetPath != null) {
-            return Image.asset(
-              source!.assetPath!,
+      child: assetPath == null
+          ? _placeholder(context)
+          : Image.asset(
+              assetPath,
               fit: BoxFit.cover,
               cacheWidth: cacheWidth,
               cacheHeight: cacheHeight,
               filterQuality: FilterQuality.low,
               errorBuilder: (_, __, ___) => _placeholder(context),
-            );
-          }
-          if (source?.url != null) {
-            return Image.network(
-              source!.url!,
-              fit: BoxFit.cover,
-              cacheWidth: cacheWidth,
-              cacheHeight: cacheHeight,
-              filterQuality: FilterQuality.low,
-              errorBuilder: (_, __, ___) => _placeholder(context),
-              loadingBuilder: (context, child, progress) =>
-                  progress == null ? child : _placeholder(context),
-            );
-          }
-          return _placeholder(context);
-        },
-      ),
+            ),
     );
   }
 

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/l10n/l10n_ext.dart';
+import '../../../core/scaling/app_scale_tokens.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/utils/labels.dart';
@@ -153,9 +154,8 @@ class KundalikGuidancePanel extends StatelessWidget {
                   : (item) => onLogSuggested!(mealSlot, item),
               onEditEntry: onEditEntry,
               onDeleteEntry: onDeleteEntry,
-              onAddToSlot: onAddToSlot == null
-                  ? null
-                  : () => onAddToSlot!(mealSlot),
+              onAddToSlot:
+                  onAddToSlot == null ? null : () => onAddToSlot!(mealSlot),
             ),
           );
         }),
@@ -517,7 +517,7 @@ class _SlotSuggestionCarouselState extends State<_SlotSuggestionCarousel> {
           )
         else
           SizedBox(
-            height: 118,
+            height: context.sc.s(154, min: 150, max: 220),
             child: PageView.builder(
               controller: _controller,
               physics: const BouncingScrollPhysics(),
@@ -526,38 +526,27 @@ class _SlotSuggestionCarouselState extends State<_SlotSuggestionCarousel> {
               itemBuilder: (context, index) {
                 final card = cards[index];
                 final dist = (_page - index).abs().clamp(0.0, 1.0);
-                final scale = 1.0 - (dist * 0.08);
                 final opacity = 1.0 - (dist * 0.22);
-                return Transform.scale(
-                  scale: scale,
-                  child: Opacity(
-                    opacity: opacity,
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 4,
-                        vertical: 4,
-                      ),
-                      child: _SuggestedMealCard(
+                return Opacity(
+                  opacity: opacity,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 4,
+                      vertical: 4,
+                    ),
+                    child: _SuggestedMealCard(
+                      item: card.item,
+                      focused: dist < 0.25,
+                      locked: card.locked,
+                      lockedEntry: card.entry,
+                      lockedByOrder: card.lockedByOrder && card.entry == null,
+                      replayKey: widget.replayKey,
+                      onTap: () => _showKundalikFoodDetails(
+                        context,
                         item: card.item,
-                        focused: dist < 0.25,
                         locked: card.locked,
-                        lockedEntry: card.entry,
                         lockedByOrder: card.lockedByOrder && card.entry == null,
-                        replayKey: widget.replayKey,
-                        onTap: () => _showKundalikFoodDetails(
-                          context,
-                          item: card.item,
-                          locked: card.locked,
-                          lockedByOrder:
-                              card.lockedByOrder && card.entry == null,
-                          entry: card.entry,
-                          onLog: card.locked || widget.onLogSuggested == null
-                              ? null
-                              : () => widget.onLogSuggested!(card.item),
-                          onEdit: card.entry != null ? widget.onEditEntry : null,
-                          onDelete:
-                              card.entry != null ? widget.onDeleteEntry : null,
-                        ),
+                        entry: card.entry,
                         onLog: card.locked || widget.onLogSuggested == null
                             ? null
                             : () => widget.onLogSuggested!(card.item),
@@ -565,6 +554,12 @@ class _SlotSuggestionCarouselState extends State<_SlotSuggestionCarousel> {
                         onDelete:
                             card.entry != null ? widget.onDeleteEntry : null,
                       ),
+                      onLog: card.locked || widget.onLogSuggested == null
+                          ? null
+                          : () => widget.onLogSuggested!(card.item),
+                      onEdit: card.entry != null ? widget.onEditEntry : null,
+                      onDelete:
+                          card.entry != null ? widget.onDeleteEntry : null,
                     ),
                   ),
                 );
@@ -642,13 +637,14 @@ class _SuggestedMealCard extends StatelessWidget {
                   nameEn: item.nameEn,
                 ),
                 imageUrl: item.imageUrl,
-                width: 88,
-                height: 88,
-                radius: 12,
+                width: context.sc.s(88, min: 80, max: 100),
+                height: context.sc.s(88, min: 80, max: 100),
+                radius: context.sc.radius(12),
               ),
-              const SizedBox(width: 12),
+              SizedBox(width: context.sc.gap(12)),
               Expanded(
                 child: Column(
+                  mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
@@ -688,47 +684,55 @@ class _SuggestedMealCard extends StatelessWidget {
                           fontWeight: FontWeight.w700,
                         ),
                       ),
-                    const Spacer(),
+                    SizedBox(height: context.sc.gap(4)),
                     Row(
                       children: [
-                        if (item.proteinG != null && item.proteinG! > 0)
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 7,
-                              vertical: 2.5,
-                            ),
-                            decoration: BoxDecoration(
-                              color: colors.primaryContainer,
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            child: OdometerNumber(
-                              value:
-                                  '${l10n.protein} ${context.nutrition.grams(item.proteinG!)}',
-                              replayKey: replayKey,
-                              duration: const Duration(milliseconds: 780),
-                              minSpins: 3,
-                              maxSpins: 3,
-                              style: text.labelSmall?.copyWith(
-                                fontSize: 10.5,
-                                fontWeight: FontWeight.w700,
-                                color: colors.onPrimaryContainer,
-                              ),
-                            ),
-                          )
-                        else if (item.cookingMethod != null &&
-                            item.cookingMethod!.isNotEmpty)
-                          Flexible(
-                            child: Text(
-                              item.cookingMethod!,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: text.labelSmall?.copyWith(
-                                color: colors.secondary,
-                                fontSize: 11,
-                              ),
-                            ),
+                        Expanded(
+                          child: Align(
+                            alignment: Alignment.centerLeft,
+                            child: item.proteinG != null && item.proteinG! > 0
+                                ? Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 7,
+                                      vertical: 2.5,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: colors.primaryContainer,
+                                      borderRadius: BorderRadius.circular(8),
+                                    ),
+                                    child: FittedBox(
+                                      fit: BoxFit.scaleDown,
+                                      child: OdometerNumber(
+                                        value:
+                                            '${l10n.protein} ${context.nutrition.grams(item.proteinG!)}',
+                                        replayKey: replayKey,
+                                        duration:
+                                            const Duration(milliseconds: 780),
+                                        minSpins: 3,
+                                        maxSpins: 3,
+                                        style: text.labelSmall?.copyWith(
+                                          fontSize: 10.5,
+                                          fontWeight: FontWeight.w700,
+                                          color: colors.onPrimaryContainer,
+                                        ),
+                                      ),
+                                    ),
+                                  )
+                                : item.cookingMethod != null &&
+                                        item.cookingMethod!.isNotEmpty
+                                    ? Text(
+                                        item.cookingMethod!,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: text.labelSmall?.copyWith(
+                                          color: colors.secondary,
+                                          fontSize: 11,
+                                        ),
+                                      )
+                                    : const SizedBox.shrink(),
                           ),
-                        const Spacer(),
+                        ),
+                        const SizedBox(width: 4),
                         if (locked)
                           AppPill(
                             label: lockedByOrder
@@ -748,11 +752,11 @@ class _SuggestedMealCard extends StatelessWidget {
                             child: InkWell(
                               onTap: onLog,
                               child: SizedBox(
-                                width: 30,
-                                height: 30,
+                                width: context.sc.tap(30),
+                                height: context.sc.tap(30),
                                 child: Icon(
                                   Icons.add_rounded,
-                                  size: 18,
+                                  size: context.sc.s(18),
                                   color: colors.onPrimary,
                                 ),
                               ),

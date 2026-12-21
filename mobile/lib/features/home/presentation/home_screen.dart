@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 
 import '../../../app/app_scope.dart';
 import '../../../core/l10n/l10n_ext.dart';
+import '../../../core/scaling/app_scale_tokens.dart';
 import '../../../core/storage/app_data_cache.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/error_text.dart';
@@ -13,22 +14,23 @@ import '../../../core/utils/formatters.dart';
 import '../../../core/utils/labels.dart';
 import '../../../core/widgets/nutri_pull_to_refresh.dart';
 import '../../../core/widgets/nutri_widgets.dart';
+import '../../../core/widgets/profile_avatar_badge.dart';
 import '../../../shared/widgets/odometer_number.dart';
 import '../../diet_tables/domain/diet_table_catalog.dart';
 import '../../diary/models/diary_models.dart';
 import '../../diary/presentation/quick_add_sheet.dart';
 import '../../marketplace/presentation/marketplace_screen.dart';
-import '../../plan/models/plan_models.dart';
+import '../../marketplace/presentation/order_detail_screen.dart';
+import '../../profile/presentation/dietitians_screen.dart';
+import '../models/home_status_models.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({
     super.key,
-    required this.onOpenPlan,
     required this.onOpenProfile,
     required this.onOpenDiary,
   });
 
-  final VoidCallback onOpenPlan;
   final VoidCallback onOpenProfile;
   final VoidCallback onOpenDiary;
 
@@ -39,13 +41,14 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   int _daysAgo = 0;
   DailyDiary? _diary;
-  MealPlan? _plan;
+  ActiveOrderStatus? _orderStatus;
+  UpcomingAppointment? _appointment;
   bool _loadingDiary = true;
-  bool _loadingPlan = true;
+  bool _loadingOrder = true;
+  bool _loadingAppointment = true;
   String? _diaryError;
-  String? _planError;
-  bool _busy = false;
-  int? _pendingItemId;
+  String? _orderError;
+  String? _appointmentError;
   int _replayKey = 0;
 
   DateTime get _selectedDate =>
@@ -60,20 +63,12 @@ class _HomeScreenState extends State<HomeScreen> {
     return userId == null ? null : _cache.readDiary(userId, _selectedDate);
   }
 
-  MealPlan? _readCachedPlan() {
-    final userId = _userId;
-    return userId == null ? null : _cache.readPlan(userId);
-  }
-
   @override
   void initState() {
     super.initState();
     final cachedDiary = _readCachedDiary();
-    final cachedPlan = _readCachedPlan();
     _diary = cachedDiary;
-    _plan = cachedPlan;
     _loadingDiary = cachedDiary == null;
-    _loadingPlan = cachedPlan == null;
     WidgetsBinding.instance.addPostFrameCallback(
       (_) => _load(showLoading: false),
     );
@@ -87,7 +82,8 @@ class _HomeScreenState extends State<HomeScreen> {
   Future<void> _load({bool showLoading = true}) async {
     await Future.wait([
       _loadDiary(showLoading: showLoading),
-      _loadPlan(showLoading: showLoading),
+      _loadOrder(showLoading: showLoading),
+      _loadAppointment(showLoading: showLoading),
     ]);
   }
 
@@ -124,33 +120,58 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
-  Future<void> _loadPlan({bool showLoading = false}) async {
+  Future<void> _loadOrder({bool showLoading = false}) async {
     if (!mounted) return;
-    if (showLoading && _plan == null) {
+    if (showLoading && _orderStatus == null) {
       setState(() {
-        _loadingPlan = true;
-        _planError = null;
+        _loadingOrder = true;
+        _orderError = null;
       });
     }
     try {
       final deps = AppScope.read(context).dependencies;
-      final plan = await deps.planRepository.getActivePlan();
+      final order = await deps.orderRepository.getActiveOrder();
       if (!mounted) return;
       setState(() {
-        _plan = plan;
-        _loadingPlan = false;
-        _planError = null;
+        _orderStatus = order;
+        _loadingOrder = false;
+        _orderError = null;
       });
-      final userId = _userId;
-      if (userId != null && plan != null) {
-        await _cache.writePlan(userId, plan);
-      }
     } catch (error) {
       if (!mounted) return;
-      if (_plan == null) {
+      if (_orderStatus == null) {
         setState(() {
-          _planError = apiErrorMessage(context, error);
-          _loadingPlan = false;
+          _orderError = apiErrorMessage(context, error);
+          _loadingOrder = false;
+        });
+      }
+    }
+  }
+
+  Future<void> _loadAppointment({bool showLoading = false}) async {
+    if (!mounted) return;
+    if (showLoading && _appointment == null) {
+      setState(() {
+        _loadingAppointment = true;
+        _appointmentError = null;
+      });
+    }
+    try {
+      final deps = AppScope.read(context).dependencies;
+      final appointment =
+          await deps.appointmentRepository.getUpcomingAppointment();
+      if (!mounted) return;
+      setState(() {
+        _appointment = appointment;
+        _loadingAppointment = false;
+        _appointmentError = null;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      if (_appointment == null) {
+        setState(() {
+          _appointmentError = apiErrorMessage(context, error);
+          _loadingAppointment = false;
         });
       }
     }
@@ -210,39 +231,31 @@ class _HomeScreenState extends State<HomeScreen> {
     if (mounted) await _load(showLoading: false);
   }
 
-  Future<void> _logPlanItem(PlannedMealItem item) async {
-    final plan = _plan;
-    if (plan == null || _busy || _pendingItemId != null) return;
-    final l10n = context.l10n;
-    setState(() => _pendingItemId = item.id.hashCode);
-    try {
-      final deps = AppScope.read(context).dependencies;
-      await deps.diaryRepository.addEntry(
-        nameUz: item.nameUz,
-        slot: item.slot,
-        weightG: item.weightG,
-        kcal: item.kcal,
-        proteinG: item.proteinG,
-        fatG: item.fatG,
-        carbsG: item.carbsG,
-        source: FoodSource.plan,
-        dishId: item.dishId,
-      );
-      final updated = await deps.planRepository.markChecked(
-        plan: plan,
-        itemId: item.id,
-        checked: true,
-      );
-      if (!mounted) return;
-      setState(() => _plan = updated);
-      showAppSnackBar(context, l10n.entrySaved);
-      await _load(showLoading: false);
-    } catch (error) {
-      if (!mounted) return;
-      showAppSnackBar(context, apiErrorMessage(context, error));
-    } finally {
-      if (mounted) setState(() => _pendingItemId = null);
-    }
+  Future<void> _openOrderDetails(ActiveOrderStatus order) async {
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => OrderDetailScreen(orderId: order.id),
+      ),
+    );
+    if (mounted) await _loadOrder();
+  }
+
+  Future<void> _openAppointmentDetails() async {
+    final appointment = _appointment;
+    if (appointment == null) return;
+    await showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      useSafeArea: true,
+      builder: (_) => _AppointmentDetailsSheet(appointment: appointment),
+    );
+  }
+
+  Future<void> _openBooking() async {
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(builder: (_) => const DietitiansScreen()),
+    );
+    if (mounted) await _loadAppointment(showLoading: true);
   }
 
   @override
@@ -256,9 +269,6 @@ class _HomeScreenState extends State<HomeScreen> {
     final consumedKcal = _diary?.consumedKcal ?? 0;
     final remainingKcal =
         targetKcal - consumedKcal < 0 ? 0 : targetKcal - consumedKcal;
-    final dayItems = (_plan?.days.isNotEmpty ?? false)
-        ? _plan!.days.first.items.take(2).toList()
-        : const <PlannedMealItem>[];
     final recommendedNumber = recommendedDietTableForProfile(profile);
     final dietCatalog = buildDietTableCatalog(l10n);
     final recommendedTable = dietCatalog.firstWhere(
@@ -281,8 +291,6 @@ class _HomeScreenState extends State<HomeScreen> {
             children: [
               _Header(
                 now: selectedDate,
-                isToday: _daysAgo == 0,
-                displayName: session.user?.displayName ?? '',
                 onOpenProfile: widget.onOpenProfile,
               ),
               const SizedBox(height: 12),
@@ -327,20 +335,16 @@ class _HomeScreenState extends State<HomeScreen> {
                       height: 1,
                       color: context.colors.outline.withValues(alpha: 0.45),
                     ),
-                    SizedBox(
-                      height: 74,
-                      child: _MacroBreakdownCard(
-                        consumedProtein: _diary?.consumedProtein ?? 0,
-                        targetProtein:
-                            (profile?.effectiveProteinG ?? 120).toDouble(),
-                        consumedFat: _diary?.consumedFat ?? 0,
-                        targetFat: (profile?.effectiveFatG ?? 70).toDouble(),
-                        consumedCarbs: _diary?.consumedCarbs ?? 0,
-                        targetCarbs:
-                            (profile?.effectiveCarbsG ?? 250).toDouble(),
-                        refreshState: refreshState,
-                        replayKey: _replayKey,
-                      ),
+                    _MacroBreakdownCard(
+                      consumedProtein: _diary?.consumedProtein ?? 0,
+                      targetProtein:
+                          (profile?.effectiveProteinG ?? 120).toDouble(),
+                      consumedFat: _diary?.consumedFat ?? 0,
+                      targetFat: (profile?.effectiveFatG ?? 70).toDouble(),
+                      consumedCarbs: _diary?.consumedCarbs ?? 0,
+                      targetCarbs: (profile?.effectiveCarbsG ?? 250).toDouble(),
+                      refreshState: refreshState,
+                      replayKey: _replayKey,
                     ),
                   ],
                 ),
@@ -348,7 +352,6 @@ class _HomeScreenState extends State<HomeScreen> {
               const SizedBox(height: 14),
               _DateNavigator(
                 date: selectedDate,
-                isToday: _daysAgo == 0,
                 onPrevious: () => _shiftDay(1),
                 onNext: _daysAgo == 0 ? null : () => _shiftDay(-1),
                 onTapDate: _pickDate,
@@ -367,55 +370,25 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                 ],
               ),
-              const SizedBox(height: 20),
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      l10n.todaysPlan,
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w700,
-                        color: context.colors.onSurface,
-                        height: 1.2,
-                      ),
-                    ),
-                  ),
-                  InkWell(
-                    onTap: widget.onOpenPlan,
-                    borderRadius: BorderRadius.circular(8),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 4,
-                        vertical: 2,
-                      ),
-                      child: Text(
-                        l10n.viewAll,
-                        style: TextStyle(
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w600,
-                          color: context.colors.secondary,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
+              const SizedBox(height: 12),
+              _OrderStatusCard(
+                order: _orderStatus,
+                loading: _loadingOrder,
+                error: _orderError,
+                onRetry: () => _loadOrder(showLoading: true),
+                onOpenDetails: _openOrderDetails,
+                onOrder: _openDelivery,
               ),
               const SizedBox(height: 8),
-              if (_planError != null && _plan == null) ...[
-                InlineErrorBanner(message: _planError!),
-                const SizedBox(height: 8),
-              ],
-              if (_loadingPlan && _plan == null)
-                const CardSkeletonList(count: 1)
-              else
-                _PlanCard(
-                  items: dayItems,
-                  pendingItemId: _pendingItemId,
-                  onEat: _logPlanItem,
-                  onOpenPlan: widget.onOpenPlan,
-                ),
-              const SizedBox(height: 14),
+              _AppointmentCard(
+                appointment: _appointment,
+                loading: _loadingAppointment,
+                error: _appointmentError,
+                onRetry: () => _loadAppointment(showLoading: true),
+                onOpenDetails: _openAppointmentDetails,
+                onBook: _openBooking,
+              ),
+              const SizedBox(height: 12),
               _QuickStatsRow(
                 waterMl: progress?.todayWaterMl ?? progress?.targetWaterMl ?? 0,
                 waterTargetMl: progress?.targetWaterMl ??
@@ -437,23 +410,16 @@ class _HomeScreenState extends State<HomeScreen> {
 class _Header extends StatelessWidget {
   const _Header({
     required this.now,
-    required this.isToday,
-    required this.displayName,
     required this.onOpenProfile,
   });
 
   final DateTime now;
-  final bool isToday;
-  final String displayName;
   final VoidCallback onOpenProfile;
 
   @override
   Widget build(BuildContext context) {
-    final l10n = context.l10n;
     final lang = Localizations.localeOf(context).languageCode;
-    final trimmed = displayName.trim();
-    final initial =
-        trimmed.isEmpty ? 'D' : trimmed.substring(0, 1).toUpperCase();
+    final sc = context.sc;
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
@@ -461,48 +427,36 @@ class _Header extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                isToday ? l10n.todayButton : formatDayDate(now, lang),
-                style: TextStyle(
-                  fontSize: 24,
-                  fontWeight: FontWeight.w700,
-                  color: context.colors.onSurface,
-                  height: 1.1,
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  formatDayDate(now, lang),
+                  maxLines: 1,
+                  style: TextStyle(
+                    fontSize: 24,
+                    fontWeight: FontWeight.w700,
+                    color: context.colors.onSurface,
+                    height: 1.2,
+                  ),
                 ),
               ),
-              const SizedBox(height: 3),
+              SizedBox(height: sc.gap(3)),
               Text(
-                '${formatDayDate(now, lang)}, ${formatWeekday(now.weekday, lang)}',
+                formatWeekday(now.weekday, lang),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   fontSize: 11.5,
                   color: context.nutri.muted,
-                  height: 1.2,
+                  height: 1.25,
                 ),
               ),
             ],
           ),
         ),
-        InkWell(
-          onTap: onOpenProfile,
-          customBorder: const CircleBorder(),
-          child: Container(
-            width: 34,
-            height: 34,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: context.colors.primaryContainer,
-            ),
-            child: Text(
-              initial,
-              style: TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w700,
-                color: context.colors.primary,
-              ),
-            ),
-          ),
-        ),
+        SizedBox(width: sc.gap(4)),
+        ProfileAvatarBadge(onTap: onOpenProfile),
       ],
     );
   }
@@ -535,202 +489,239 @@ class _HeroCard extends StatelessWidget {
     final progress = targetKcal <= 0
         ? 0.0
         : (consumedKcal / targetKcal).clamp(0.0, 1.0).toDouble();
-    return Container(
-      height: 206,
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Color(0xFF0C3225), AppPalette.primary, AppPalette.secondary],
-          stops: [0.0, 0.45, 1.0],
-        ),
-      ),
-      child: Stack(
-        children: [
-          Positioned(
-            right: -28,
-            top: -42,
-            child: Container(
-              width: 140,
-              height: 140,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: Colors.white.withValues(alpha: 0.06),
-              ),
+    final sc = context.sc;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final ringSize = math.min(
+          sc.s(142, min: 122, max: 158),
+          constraints.maxWidth * 0.56,
+        );
+        final innerWidth = ringSize * 0.72;
+        return Container(
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [
+                Color(0xFF0C3225),
+                AppPalette.primary,
+                AppPalette.secondary,
+              ],
+              stops: [0.0, 0.45, 1.0],
             ),
           ),
-          Positioned(
-            left: -46,
-            bottom: -64,
-            child: Container(
-              width: 140,
-              height: 140,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: AppPalette.accent.withValues(alpha: 0.14),
-              ),
-            ),
-          ),
-          Positioned(
-            left: 14,
-            top: 14,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(999),
-                color: Colors.white.withValues(alpha: 0.13),
-                border: Border.all(
-                  color: Colors.white.withValues(alpha: 0.16),
+          child: Stack(
+            children: [
+              Positioned(
+                right: -28,
+                top: -42,
+                child: Container(
+                  width: 140,
+                  height: 140,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: Colors.white.withValues(alpha: 0.06),
+                  ),
                 ),
               ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(
-                    Icons.restaurant_menu_rounded,
-                    size: 13,
-                    color: AppPalette.primaryContainer,
+              Positioned(
+                left: -46,
+                bottom: -64,
+                child: Container(
+                  width: 140,
+                  height: 140,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: AppPalette.accent.withValues(alpha: 0.14),
                   ),
-                  const SizedBox(width: 5),
-                  Text(
-                    dietTableLabel,
-                    maxLines: 1,
-                    style: const TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700,
-                      color: AppPalette.primaryContainer,
-                    ),
-                  ),
-                ],
+                ),
               ),
-            ),
-          ),
-          Positioned(
-            left: 0,
-            right: 0,
-            top: 26,
-            child: Center(
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: onTapRing,
-                child: SizedBox(
-                  width: 142,
-                  height: 142,
-                  child: Stack(
-                    alignment: Alignment.center,
-                    children: [
-                      TweenAnimationBuilder<double>(
-                        key: ValueKey('hero-ring-$replayKey'),
-                        tween: Tween<double>(begin: 0, end: progress),
-                        duration: const Duration(milliseconds: 980),
-                        curve: const Cubic(0.16, 1.0, 0.3, 1.0),
-                        builder: (context, animatedProgress, _) => CustomPaint(
-                          size: const Size(142, 142),
-                          painter: _CalorieRingPainter(
-                            progress: animatedProgress,
-                            refreshState: refreshState,
+              Padding(
+                padding: EdgeInsets.fromLTRB(
+                  sc.gap(14),
+                  sc.gap(12),
+                  sc.gap(14),
+                  sc.gap(8),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: Container(
+                        padding: EdgeInsets.symmetric(
+                          horizontal: sc.gap(10),
+                          vertical: sc.gap(5),
+                        ),
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(sc.radius(999)),
+                          color: Colors.white.withValues(alpha: 0.13),
+                          border: Border.all(
+                            color: Colors.white.withValues(alpha: 0.16),
                           ),
                         ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.restaurant_menu_rounded,
+                              size: sc.s(13, min: 11, max: 16),
+                              color: AppPalette.primaryContainer,
+                            ),
+                            SizedBox(width: sc.gap(5)),
+                            Text(
+                              dietTableLabel,
+                              maxLines: 1,
+                              style: const TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                                color: AppPalette.primaryContainer,
+                                height: 1.2,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 16),
-                        child: PullMetricMotion(
-                          state: refreshState,
-                          maxOffset: 6,
-                          minScale: 0.92,
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
+                    ),
+                    SizedBox(height: sc.gap(4)),
+                    Center(
+                      child: GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: onTapRing,
+                        child: SizedBox(
+                          width: ringSize,
+                          height: ringSize,
+                          child: Stack(
+                            alignment: Alignment.center,
                             children: [
-                              OdometerNumber(
-                                value: formatInt(remainingKcal),
-                                replayKey: replayKey,
-                                duration: const Duration(milliseconds: 1050),
-                                minSpins: 3,
-                                maxSpins: 4,
-                                enableHaptic: true,
-                                textAlign: TextAlign.center,
-                                style: const TextStyle(
-                                  fontSize: 33,
-                                  fontWeight: FontWeight.w800,
-                                  letterSpacing: -0.8,
-                                  color: Colors.white,
-                                  height: 1.05,
+                              TweenAnimationBuilder<double>(
+                                key: ValueKey('hero-ring-$replayKey'),
+                                tween: Tween<double>(begin: 0, end: progress),
+                                duration: const Duration(milliseconds: 980),
+                                curve: const Cubic(0.16, 1.0, 0.3, 1.0),
+                                builder: (context, animatedProgress, _) =>
+                                    CustomPaint(
+                                  size: Size.square(ringSize),
+                                  painter: _CalorieRingPainter(
+                                    progress: animatedProgress,
+                                    refreshState: refreshState,
+                                    diameter: ringSize,
+                                    strokeWidth: sc.stroke(9.5),
+                                  ),
                                 ),
                               ),
-                              const SizedBox(height: 2),
-                              Text(
-                                l10n.homeKcalLeft,
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w500,
-                                  color: Colors.white.withValues(alpha: 0.85),
-                                  height: 1.1,
-                                ),
-                              ),
-                              const SizedBox(height: 3),
-                              OdometerNumber(
-                                value:
-                                    '${formatInt(consumedKcal)} / ${formatInt(targetKcal)}',
-                                replayKey: replayKey,
-                                duration: const Duration(milliseconds: 920),
-                                minSpins: 3,
-                                maxSpins: 4,
-                                textAlign: TextAlign.center,
-                                style: TextStyle(
-                                  fontSize: 9.5,
-                                  fontWeight: FontWeight.w600,
-                                  color: AppPalette.primaryContainer
-                                      .withValues(alpha: 0.82),
+                              SizedBox(
+                                width: innerWidth,
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: PullMetricMotion(
+                                    state: refreshState,
+                                    maxOffset: 6,
+                                    minScale: 0.92,
+                                    child: Column(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        OdometerNumber(
+                                          value: formatInt(remainingKcal),
+                                          replayKey: replayKey,
+                                          duration: const Duration(
+                                              milliseconds: 1050),
+                                          minSpins: 3,
+                                          maxSpins: 4,
+                                          enableHaptic: true,
+                                          textAlign: TextAlign.center,
+                                          style: const TextStyle(
+                                            fontSize: 33,
+                                            fontWeight: FontWeight.w800,
+                                            letterSpacing: -0.8,
+                                            color: Colors.white,
+                                            height: 1.15,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 2),
+                                        Text(
+                                          l10n.homeKcalLeft,
+                                          maxLines: 1,
+                                          style: TextStyle(
+                                            fontSize: 11,
+                                            fontWeight: FontWeight.w500,
+                                            color: Colors.white
+                                                .withValues(alpha: 0.85),
+                                            height: 1.25,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 3),
+                                        OdometerNumber(
+                                          value:
+                                              '${formatInt(consumedKcal)} / ${formatInt(targetKcal)}',
+                                          replayKey: replayKey,
+                                          duration:
+                                              const Duration(milliseconds: 920),
+                                          minSpins: 3,
+                                          maxSpins: 4,
+                                          textAlign: TextAlign.center,
+                                          style: TextStyle(
+                                            fontSize: 9.5,
+                                            fontWeight: FontWeight.w600,
+                                            color: AppPalette.primaryContainer
+                                                .withValues(alpha: 0.82),
+                                            height: 1.25,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
                                 ),
                               ),
                             ],
                           ),
                         ),
                       ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: 10,
-            child: Center(
-              child: InkWell(
-                onTap: onViewStatistics,
-                borderRadius: BorderRadius.circular(8),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 4,
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        l10n.homeViewStatistics,
-                        style: const TextStyle(
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w600,
-                          color: AppPalette.primaryContainer,
+                    ),
+                    SizedBox(height: sc.gap(4)),
+                    Center(
+                      child: InkWell(
+                        onTap: onViewStatistics,
+                        borderRadius: BorderRadius.circular(sc.radius(8)),
+                        child: Padding(
+                          padding: EdgeInsets.symmetric(
+                            horizontal: sc.gap(10),
+                            vertical: sc.gap(4),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Flexible(
+                                child: Text(
+                                  l10n.homeViewStatistics,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w600,
+                                    color: AppPalette.primaryContainer,
+                                    height: 1.25,
+                                  ),
+                                ),
+                              ),
+                              SizedBox(width: sc.gap(4)),
+                              Icon(
+                                Icons.keyboard_arrow_down_rounded,
+                                size: sc.s(15, min: 13, max: 18),
+                                color: AppPalette.primaryContainer,
+                              ),
+                            ],
+                          ),
                         ),
                       ),
-                      const SizedBox(width: 4),
-                      const Icon(
-                        Icons.keyboard_arrow_down_rounded,
-                        size: 15,
-                        color: AppPalette.primaryContainer,
-                      ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
               ),
-            ),
+            ],
           ),
-        ],
-      ),
+        );
+      },
     );
   }
 }
@@ -739,53 +730,52 @@ class _CalorieRingPainter extends CustomPainter {
   const _CalorieRingPainter({
     required this.progress,
     required this.refreshState,
+    required this.diameter,
+    required this.strokeWidth,
   });
 
   final double progress;
   final PullRefreshState refreshState;
+  final double diameter;
+  final double strokeWidth;
 
   @override
   void paint(Canvas canvas, Size size) {
     final center = Offset(size.width / 2, size.height / 2);
-    const stroke = 9.5;
+    final stroke = strokeWidth;
     final radius = (size.shortestSide - stroke - 10) / 2;
     final rect = Rect.fromCircle(center: center, radius: radius);
 
-    // Subtle outer halo (glows softly during refresh or completion)
-    final haloAlpha = refreshState.justCompleted
-        ? 0.34
-        : refreshState.refreshing
-            ? 0.14 + (0.14 * refreshState.pulseValue)
-            : refreshState.pullProgress > 0
-                ? 0.08 + (0.18 * refreshState.pullProgress)
-                : 0.08;
-    canvas.drawCircle(
-      center,
-      radius + 7,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = refreshState.isActive ? 1.8 : 1.0
-        ..color = AppPalette.accent.withValues(
-          alpha: refreshState.isActive ? haloAlpha : 0.0,
-        ),
-    );
-    canvas.drawCircle(
-      center,
-      radius + 7,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1
-        ..color = Colors.white.withValues(alpha: haloAlpha),
-    );
+    // Subtle outer halo, active only while pulling or refreshing.
+    final haloAlpha = refreshState.refreshing
+        ? 0.14 + (0.14 * refreshState.pulseValue)
+        : refreshState.pullProgress > 0
+            ? 0.08 + (0.18 * refreshState.pullProgress)
+            : 0.08;
+    final accentHaloPaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = refreshState.isActive ? 1.8 : 1.0
+      ..color = AppPalette.accent.withValues(
+        alpha: refreshState.isActive ? haloAlpha : 0.0,
+      )
+      ..colorFilter = null
+      ..shader = null;
+    canvas.drawCircle(center, radius + 7, accentHaloPaint);
+    final whiteHaloPaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1
+      ..color = Colors.white.withValues(alpha: haloAlpha)
+      ..colorFilter = null
+      ..shader = null;
+    canvas.drawCircle(center, radius + 7, whiteHaloPaint);
 
     // Delicate inner frosted disc
-    canvas.drawCircle(
-      center,
-      radius - 9,
-      Paint()
-        ..style = PaintingStyle.fill
-        ..color = Colors.white.withValues(alpha: 0.05),
-    );
+    final discPaint = Paint()
+      ..style = PaintingStyle.fill
+      ..color = Colors.white.withValues(alpha: 0.05)
+      ..colorFilter = null
+      ..shader = null;
+    canvas.drawCircle(center, radius - 9, discPaint);
 
     // Track ticks for precision dial look (sequentially illuminate on pull)
     final tickPaint = Paint()
@@ -860,16 +850,19 @@ class _CalorieRingPainter extends CustomPainter {
         ],
         transform: GradientRotation(startAngle),
       );
+      final arcPaint = Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = stroke
+        ..strokeCap = StrokeCap.round
+        ..color = Colors.transparent
+        ..colorFilter = null
+        ..shader = gradient.createShader(rect);
       canvas.drawArc(
         rect,
         startAngle,
         sweep,
         false,
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = stroke
-          ..strokeCap = StrokeCap.round
-          ..shader = gradient.createShader(rect),
+        arcPaint,
       );
 
       // End cap indicator dot when idle
@@ -886,23 +879,17 @@ class _CalorieRingPainter extends CustomPainter {
         );
       }
     }
-
-    if (refreshState.justCompleted) {
-      canvas.drawCircle(
-        center,
-        radius,
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = stroke + 3
-          ..color = const Color(0xFFA8F0CB).withValues(alpha: 0.22),
-      );
-    }
   }
 
   @override
   bool shouldRepaint(covariant _CalorieRingPainter oldDelegate) {
     return oldDelegate.progress != progress ||
-        oldDelegate.refreshState != refreshState;
+        oldDelegate.diameter != diameter ||
+        oldDelegate.strokeWidth != strokeWidth ||
+        oldDelegate.refreshState.pullProgress != refreshState.pullProgress ||
+        oldDelegate.refreshState.refreshing != refreshState.refreshing ||
+        oldDelegate.refreshState.spinValue != refreshState.spinValue ||
+        oldDelegate.refreshState.pulseValue != refreshState.pulseValue;
   }
 }
 
@@ -990,62 +977,72 @@ class _MacroBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final sc = context.sc;
     final percent = (progress.clamp(0.0, 1.0) * 100).round();
     final labelStyle = TextStyle(
       fontSize: 11,
       fontWeight: FontWeight.w700,
       color: context.colors.onSurface,
-      height: 1.1,
+      height: 1.2,
     );
-    return Column(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        PullMetricMotion(
-          state: refreshState,
-          maxOffset: 2.5,
-          minScale: 0.95,
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text('$label ', style: labelStyle),
-              OdometerNumber(
-                value: '$percent%',
-                replayKey: replayKey,
-                duration: const Duration(milliseconds: 820),
-                minSpins: 3,
-                maxSpins: 3,
-                style: labelStyle,
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 6),
-        SizedBox(
-          width: 86,
-          height: 6,
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(3.5),
-            child: Stack(
-              children: [
-                Container(color: context.colors.surfaceContainerHighest),
-                TweenAnimationBuilder<double>(
-                  key: ValueKey('macro-bar-$label-$replayKey'),
-                  tween: Tween<double>(
-                    begin: 0,
-                    end: progress.clamp(0.0, 1.0),
-                  ),
-                  duration: const Duration(milliseconds: 820),
-                  curve: const Cubic(0.16, 1.0, 0.3, 1.0),
-                  builder: (context, animWidth, _) => FractionallySizedBox(
-                    widthFactor: animWidth,
-                    child: Container(color: color),
-                  ),
+    return Padding(
+      padding: EdgeInsets.symmetric(vertical: sc.gap(10)),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Padding(
+            padding: EdgeInsets.symmetric(horizontal: sc.gap(3)),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: PullMetricMotion(
+                state: refreshState,
+                maxOffset: 2.5,
+                minScale: 0.95,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text('$label ', style: labelStyle),
+                    OdometerNumber(
+                      value: '$percent%',
+                      replayKey: replayKey,
+                      duration: const Duration(milliseconds: 820),
+                      minSpins: 3,
+                      maxSpins: 3,
+                      style: labelStyle,
+                    ),
+                  ],
                 ),
-              ],
+              ),
             ),
           ),
-        ),
-      ],
+          SizedBox(height: sc.gap(6)),
+          SizedBox(
+            width: sc.s(86, min: 66, max: 104),
+            height: sc.stroke(6),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(sc.radius(3.5)),
+              child: Stack(
+                children: [
+                  Container(color: context.colors.surfaceContainerHighest),
+                  TweenAnimationBuilder<double>(
+                    key: ValueKey('macro-bar-$label-$replayKey'),
+                    tween: Tween<double>(
+                      begin: 0,
+                      end: progress.clamp(0.0, 1.0),
+                    ),
+                    duration: const Duration(milliseconds: 820),
+                    curve: const Cubic(0.16, 1.0, 0.3, 1.0),
+                    builder: (context, animWidth, _) => FractionallySizedBox(
+                      widthFactor: animWidth,
+                      child: Container(color: color),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -1053,14 +1050,12 @@ class _MacroBar extends StatelessWidget {
 class _DateNavigator extends StatelessWidget {
   const _DateNavigator({
     required this.date,
-    required this.isToday,
     required this.onPrevious,
     required this.onNext,
     required this.onTapDate,
   });
 
   final DateTime date;
-  final bool isToday;
   final VoidCallback onPrevious;
   final VoidCallback? onNext;
   final VoidCallback onTapDate;
@@ -1068,10 +1063,9 @@ class _DateNavigator extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final sc = context.sc;
     final lang = Localizations.localeOf(context).languageCode;
-    final label = isToday
-        ? l10n.todayLabel(formatDayDate(date, lang))
-        : '${formatDayDate(date, lang)}, ${formatWeekday(date.weekday, lang)}';
+    final label = formatDayDate(date, lang);
     return GestureDetector(
       onHorizontalDragEnd: (details) {
         final v = details.primaryVelocity ?? 0;
@@ -1082,51 +1076,58 @@ class _DateNavigator extends StatelessWidget {
         }
       },
       child: Container(
-        height: 40,
+        constraints: BoxConstraints(minHeight: sc.tap(40)),
         decoration: BoxDecoration(
           color: context.colors.surface,
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(sc.radius(12)),
           border: Border.all(
             color: context.colors.outline.withValues(alpha: 0.55),
           ),
         ),
-        padding: const EdgeInsets.symmetric(horizontal: 4),
+        padding: EdgeInsets.symmetric(horizontal: sc.gap(4)),
         child: Row(
           children: [
             IconButton(
               onPressed: onPrevious,
-              visualDensity: VisualDensity.compact,
+              constraints: BoxConstraints(
+                minWidth: sc.tap(40),
+                minHeight: sc.tap(40),
+              ),
+              padding: EdgeInsets.all(sc.gap(8)),
               tooltip: l10n.back,
               icon: Icon(
                 Icons.chevron_left_rounded,
-                size: 22,
+                size: sc.s(22, min: 19, max: 26),
                 color: context.nutri.muted,
               ),
             ),
             Expanded(
               child: InkWell(
                 onTap: onTapDate,
-                borderRadius: BorderRadius.circular(8),
-                child: SizedBox(
-                  height: 32,
+                borderRadius: BorderRadius.circular(sc.radius(8)),
+                child: Padding(
+                  padding: EdgeInsets.symmetric(vertical: sc.gap(8)),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       Icon(
                         Icons.calendar_today_outlined,
-                        size: 16,
+                        size: sc.s(16, min: 14, max: 19),
                         color: context.colors.primary,
                       ),
-                      const SizedBox(width: 7),
+                      SizedBox(width: sc.gap(7)),
                       Flexible(
-                        child: Text(
-                          label,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.w600,
-                            color: context.colors.onSurface,
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            label,
+                            maxLines: 1,
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w600,
+                              color: context.colors.onSurface,
+                              height: 1.25,
+                            ),
                           ),
                         ),
                       ),
@@ -1137,11 +1138,15 @@ class _DateNavigator extends StatelessWidget {
             ),
             IconButton(
               onPressed: onNext,
-              visualDensity: VisualDensity.compact,
+              constraints: BoxConstraints(
+                minWidth: sc.tap(40),
+                minHeight: sc.tap(40),
+              ),
+              padding: EdgeInsets.all(sc.gap(8)),
               tooltip: l10n.continueLabel,
               icon: Icon(
                 Icons.chevron_right_rounded,
-                size: 22,
+                size: sc.s(22, min: 19, max: 26),
                 color: onNext == null
                     ? context.colors.outline
                     : context.nutri.muted,
@@ -1162,34 +1167,46 @@ class _AddMealButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final sc = context.sc;
     return Material(
       color: context.colors.primary,
-      borderRadius: BorderRadius.circular(14),
+      borderRadius: BorderRadius.circular(sc.radius(14)),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
-        child: SizedBox(
-          height: 48,
-          child: Row(
-            children: [
-              const SizedBox(width: 16),
-              Icon(Icons.add_rounded,
-                  size: 20, color: context.colors.onPrimary),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  l10n.addMeal,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.w600,
-                    color: context.colors.onPrimary,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minHeight: sc.tap(48)),
+          child: Padding(
+            padding: EdgeInsets.symmetric(
+              horizontal: sc.gap(12),
+              vertical: sc.gap(8),
+            ),
+            child: Row(
+              children: [
+                Icon(
+                  Icons.add_rounded,
+                  size: sc.s(20, min: 17, max: 24),
+                  color: context.colors.onPrimary,
+                ),
+                SizedBox(width: sc.gap(8)),
+                Expanded(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      l10n.addMeal,
+                      maxLines: 1,
+                      style: TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w600,
+                        color: context.colors.onPrimary,
+                        height: 1.25,
+                      ),
+                    ),
                   ),
                 ),
-              ),
-              const SizedBox(width: 8),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -1205,215 +1222,626 @@ class _BozorButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final sc = context.sc;
     return Material(
       color: context.colors.surface,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(sc.radius(14)),
         side: BorderSide(color: context.colors.outline),
       ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
-        child: SizedBox(
-          height: 48,
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(
-                Icons.shopping_cart_outlined,
-                size: 18,
-                color: context.colors.primary,
-              ),
-              const SizedBox(width: 7),
-              Text(
-                l10n.bozor,
-                style: TextStyle(
-                  fontSize: 13.5,
-                  fontWeight: FontWeight.w600,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minHeight: sc.tap(48)),
+          child: Padding(
+            padding: EdgeInsets.symmetric(
+              horizontal: sc.gap(8),
+              vertical: sc.gap(8),
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(
+                  Icons.shopping_cart_outlined,
+                  size: sc.s(18, min: 16, max: 22),
                   color: context.colors.primary,
                 ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _PlanCard extends StatelessWidget {
-  const _PlanCard({
-    required this.items,
-    required this.pendingItemId,
-    required this.onEat,
-    required this.onOpenPlan,
-  });
-
-  final List<PlannedMealItem> items;
-  final int? pendingItemId;
-  final ValueChanged<PlannedMealItem> onEat;
-  final VoidCallback onOpenPlan;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = context.l10n;
-    return Container(
-      height: 126,
-      decoration: BoxDecoration(
-        color: context.colors.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: context.colors.outline.withValues(alpha: 0.55),
-        ),
-      ),
-      child: items.isEmpty
-          ? Center(
-              child: Text(
-                l10n.todayPlanEmpty,
-                style: TextStyle(
-                  fontSize: 13,
-                  color: context.nutri.muted,
-                ),
-              ),
-            )
-          : Column(
-              children: [
-                Expanded(
-                  child: _PlanRow(
-                    item: items[0],
-                    pending: pendingItemId == items[0].id.hashCode,
-                    onEat: () => onEat(items[0]),
+                SizedBox(width: sc.gap(7)),
+                Flexible(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      l10n.bozor,
+                      maxLines: 1,
+                      style: TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w600,
+                        color: context.colors.primary,
+                        height: 1.25,
+                      ),
+                    ),
                   ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 14),
-                  child: Container(
-                    height: 1,
-                    color: context.colors.surfaceContainerHighest,
-                  ),
-                ),
-                Expanded(
-                  child: items.length > 1
-                      ? _PlanRow(
-                          item: items[1],
-                          pending: pendingItemId == items[1].id.hashCode,
-                          onEat: () => onEat(items[1]),
-                        )
-                      : const SizedBox.shrink(),
                 ),
               ],
             ),
+          ),
+        ),
+      ),
     );
   }
 }
 
-class _PlanRow extends StatelessWidget {
-  const _PlanRow({
-    required this.item,
-    required this.pending,
-    required this.onEat,
+class _StatusCardShell extends StatelessWidget {
+  const _StatusCardShell({
+    required this.icon,
+    required this.title,
+    required this.child,
+    this.onTap,
   });
 
-  final PlannedMealItem item;
-  final bool pending;
-  final VoidCallback onEat;
+  final IconData icon;
+  final String title;
+  final Widget child;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
-    final l10n = context.l10n;
-    final icon = switch (item.slot) {
-      MealSlot.breakfast => Icons.wb_sunny_outlined,
-      MealSlot.lunch => Icons.lunch_dining_outlined,
-      MealSlot.dinner => Icons.dinner_dining_outlined,
-      MealSlot.snack => Icons.cookie_outlined,
-    };
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 10),
-      child: Row(
+    final content = Padding(
+      padding: const EdgeInsets.fromLTRB(12, 10, 10, 11),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          MealThumbnail(
-            label: context.foodName(
-              item.nameUz,
-              nameRu: item.nameRu,
-              nameEn: item.nameEn,
-            ),
-            width: 42,
-            height: 42,
-            radius: 10,
-            icon: icon,
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Text(
-                  mealSlotLabel(l10n, item.slot),
-                  style: TextStyle(
-                    fontSize: 10.5,
-                    color: context.nutri.muted,
-                    height: 1.1,
-                  ),
+          Row(
+            children: [
+              Container(
+                width: 26,
+                height: 26,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: context.colors.primaryContainer,
+                  borderRadius: BorderRadius.circular(8),
                 ),
-                const SizedBox(height: 3),
-                Text(
-                  context.foodName(
-                    item.nameUz,
-                    nameRu: item.nameRu,
-                    nameEn: item.nameEn,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+                child: Icon(icon, size: 15, color: context.colors.primary),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  title,
                   style: TextStyle(
                     fontSize: 13.5,
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.w800,
                     color: context.colors.onSurface,
                     height: 1.15,
                   ),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
-          const SizedBox(width: 8),
-          Material(
-            color: context.nutri.accentContainer,
-            borderRadius: BorderRadius.circular(14),
-            clipBehavior: Clip.antiAlias,
-            child: InkWell(
-              onTap: pending ? null : onEat,
-              child: SizedBox(
-                width: 74,
-                height: 28,
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    if (pending)
-                      const SizedBox(
-                        width: 13,
-                        height: 13,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    else
-                      Icon(
-                        Icons.check_rounded,
-                        size: 15,
-                        color: context.colors.primary,
+          const SizedBox(height: 8),
+          child,
+        ],
+      ),
+    );
+    return Container(
+      decoration: BoxDecoration(
+        color: context.colors.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: context.colors.outline.withValues(alpha: 0.5),
+        ),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: onTap == null
+          ? content
+          : Material(
+              color: Colors.transparent,
+              child: InkWell(onTap: onTap, child: content),
+            ),
+    );
+  }
+}
+
+class _StatusPill extends StatelessWidget {
+  const _StatusPill({
+    required this.label,
+    required this.background,
+    required this.foreground,
+  });
+
+  final String label;
+  final Color background;
+  final Color foreground;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Text(
+        label,
+        style: TextStyle(
+          fontSize: 10,
+          fontWeight: FontWeight.w700,
+          color: foreground,
+          height: 1.1,
+        ),
+      ),
+    );
+  }
+}
+
+class _StatusErrorRow extends StatelessWidget {
+  const _StatusErrorRow({required this.onRetry});
+
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    return Row(
+      children: [
+        Icon(Icons.error_outline_rounded,
+            size: 17, color: context.nutri.warning),
+        const SizedBox(width: 7),
+        Expanded(
+          child: Text(
+            l10n.homeStatusError,
+            style: TextStyle(fontSize: 12, color: context.nutri.muted),
+          ),
+        ),
+        TextButton(
+          onPressed: onRetry,
+          style: TextButton.styleFrom(
+            visualDensity: VisualDensity.compact,
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            minimumSize: const Size(0, 32),
+          ),
+          child: Text(l10n.retry),
+        ),
+      ],
+    );
+  }
+}
+
+class _OrderStatusCard extends StatelessWidget {
+  const _OrderStatusCard({
+    required this.order,
+    required this.loading,
+    required this.error,
+    required this.onRetry,
+    required this.onOpenDetails,
+    required this.onOrder,
+  });
+
+  final ActiveOrderStatus? order;
+  final bool loading;
+  final String? error;
+  final VoidCallback onRetry;
+  final ValueChanged<ActiveOrderStatus> onOpenDetails;
+  final VoidCallback onOrder;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    if (order == null) {
+      return _StatusCardShell(
+        icon: Icons.receipt_long_outlined,
+        title: l10n.orderStatusTitle,
+        child: loading
+            ? const SizedBox(
+                height: 32,
+                child: Center(
+                  child: LinearProgressIndicator(minHeight: 2),
+                ),
+              )
+            : error != null
+                ? _StatusErrorRow(onRetry: onRetry)
+                : Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          l10n.orderStatusEmptyTitle,
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: context.nutri.muted,
+                          ),
+                        ),
                       ),
-                    const SizedBox(width: 4),
+                      const SizedBox(width: 8),
+                      FilledButton.tonal(
+                        onPressed: onOrder,
+                        style: FilledButton.styleFrom(
+                          visualDensity: VisualDensity.compact,
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          padding: const EdgeInsets.symmetric(horizontal: 10),
+                          minimumSize: const Size(0, 34),
+                        ),
+                        child: Text(
+                          l10n.orderStatusEmptyAction,
+                          style: const TextStyle(fontSize: 11.5),
+                        ),
+                      ),
+                    ],
+                  ),
+        onTap: null,
+      );
+    }
+
+    final statusLabel = switch (order!.stage) {
+      HomeOrderStage.preparing => l10n.orderStatusPreparing,
+      HomeOrderStage.onTheWay => l10n.orderStatusOnTheWay,
+      HomeOrderStage.delivered => l10n.orderStatusDelivered,
+    };
+    final pillBackground = switch (order!.stage) {
+      HomeOrderStage.preparing => context.nutri.warningContainer,
+      HomeOrderStage.onTheWay => context.nutri.infoContainer,
+      HomeOrderStage.delivered => context.nutri.accentContainer,
+    };
+    final pillForeground = switch (order!.stage) {
+      HomeOrderStage.preparing => context.nutri.warning,
+      HomeOrderStage.onTheWay => context.nutri.info,
+      HomeOrderStage.delivered => context.colors.primary,
+    };
+    final shortId = order!.orderNumber.length > 10
+        ? order!.orderNumber.substring(order!.orderNumber.length - 10)
+        : order!.orderNumber;
+
+    return _StatusCardShell(
+      icon: Icons.receipt_long_outlined,
+      title: l10n.orderStatusTitle,
+      onTap: () => onOpenDetails(order!),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
                     Text(
-                      l10n.homeEaten,
+                      order!.summary,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w700,
+                        color: context.colors.onSurface,
+                        height: 1.15,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      '#$shortId · ${order!.kitchenName}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontSize: 10.5,
-                        fontWeight: FontWeight.w600,
-                        color: context.colors.primary,
+                        color: context.nutri.muted,
                       ),
                     ),
                   ],
                 ),
               ),
-            ),
+              const SizedBox(width: 8),
+              _StatusPill(
+                label: statusLabel,
+                background: pillBackground,
+                foreground: pillForeground,
+              ),
+            ],
           ),
+          const SizedBox(height: 9),
+          Row(
+            children: [
+              for (var i = 0; i < HomeOrderStage.values.length; i++) ...[
+                if (i > 0) const SizedBox(width: 4),
+                Expanded(
+                  child: Container(
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: i <= order!.stage.index
+                          ? pillForeground
+                          : context.colors.surfaceContainerHighest,
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+          const SizedBox(height: 7),
+          Row(
+            children: [
+              Icon(
+                Icons.schedule_rounded,
+                size: 14,
+                color: context.nutri.muted,
+              ),
+              const SizedBox(width: 4),
+              Expanded(
+                child: Text(
+                  l10n.orderStatusEta(
+                    deliveryWindowLabel(l10n, order!.deliveryWindow),
+                  ),
+                  style: TextStyle(
+                    fontSize: 10.5,
+                    color: context.nutri.muted,
+                  ),
+                ),
+              ),
+              Text(
+                l10n.viewDetails,
+                style: TextStyle(
+                  fontSize: 10.5,
+                  fontWeight: FontWeight.w700,
+                  color: context.colors.primary,
+                ),
+              ),
+              Icon(
+                Icons.chevron_right_rounded,
+                size: 16,
+                color: context.colors.primary,
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _AppointmentCard extends StatelessWidget {
+  const _AppointmentCard({
+    required this.appointment,
+    required this.loading,
+    required this.error,
+    required this.onRetry,
+    required this.onOpenDetails,
+    required this.onBook,
+  });
+
+  final UpcomingAppointment? appointment;
+  final bool loading;
+  final String? error;
+  final VoidCallback onRetry;
+  final VoidCallback onOpenDetails;
+  final VoidCallback onBook;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    if (appointment == null) {
+      return _StatusCardShell(
+        icon: Icons.medical_services_outlined,
+        title: l10n.appointmentTitle,
+        child: loading
+            ? const SizedBox(
+                height: 32,
+                child: Center(
+                  child: LinearProgressIndicator(minHeight: 2),
+                ),
+              )
+            : error != null
+                ? _StatusErrorRow(onRetry: onRetry)
+                : Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          l10n.appointmentEmptyTitle,
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: context.nutri.muted,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      FilledButton.tonal(
+                        onPressed: onBook,
+                        style: FilledButton.styleFrom(
+                          visualDensity: VisualDensity.compact,
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          padding: const EdgeInsets.symmetric(horizontal: 10),
+                          minimumSize: const Size(0, 34),
+                        ),
+                        child: Text(
+                          l10n.appointmentEmptyAction,
+                          style: const TextStyle(fontSize: 11.5),
+                        ),
+                      ),
+                    ],
+                  ),
+        onTap: null,
+      );
+    }
+
+    final lang = Localizations.localeOf(context).languageCode;
+    final dateLabel = formatDayDate(appointment!.startsAt, lang);
+    final timeLabel =
+        '${appointment!.startsAt.hour.toString().padLeft(2, '0')}:'
+        '${appointment!.startsAt.minute.toString().padLeft(2, '0')}';
+    final modeLabel = appointment!.mode == AppointmentMode.online
+        ? l10n.appointmentModeOnline
+        : l10n.appointmentModeClinic;
+    final statusLabel = appointment!.status == AppointmentStatus.confirmed
+        ? l10n.appointmentStatusConfirmed
+        : l10n.appointmentStatusPending;
+    final confirmed = appointment!.status == AppointmentStatus.confirmed;
+
+    return _StatusCardShell(
+      icon: Icons.medical_services_outlined,
+      title: l10n.appointmentTitle,
+      onTap: onOpenDetails,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      appointment!.doctorName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w700,
+                        color: context.colors.onSurface,
+                        height: 1.15,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      '${appointment!.specialty} · $dateLabel, $timeLabel',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 10.5,
+                        color: context.nutri.muted,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              _StatusPill(
+                label: statusLabel,
+                background: confirmed
+                    ? context.nutri.accentContainer
+                    : context.nutri.warningContainer,
+                foreground:
+                    confirmed ? context.colors.primary : context.nutri.warning,
+              ),
+            ],
+          ),
+          const SizedBox(height: 7),
+          Row(
+            children: [
+              Icon(
+                appointment!.mode == AppointmentMode.online
+                    ? Icons.videocam_outlined
+                    : Icons.local_hospital_outlined,
+                size: 14,
+                color: context.colors.secondary,
+              ),
+              const SizedBox(width: 4),
+              Expanded(
+                child: Text(
+                  modeLabel,
+                  style: TextStyle(
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w600,
+                    color: context.colors.secondary,
+                  ),
+                ),
+              ),
+              Text(
+                l10n.viewDetails,
+                style: TextStyle(
+                  fontSize: 10.5,
+                  fontWeight: FontWeight.w700,
+                  color: context.colors.primary,
+                ),
+              ),
+              Icon(
+                Icons.chevron_right_rounded,
+                size: 16,
+                color: context.colors.primary,
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _AppointmentDetailsSheet extends StatelessWidget {
+  const _AppointmentDetailsSheet({required this.appointment});
+
+  final UpcomingAppointment appointment;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final lang = Localizations.localeOf(context).languageCode;
+    final timeLabel = '${appointment.startsAt.hour.toString().padLeft(2, '0')}:'
+        '${appointment.startsAt.minute.toString().padLeft(2, '0')}';
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            l10n.appointmentTitle,
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+          const SizedBox(height: 14),
+          Text(
+            appointment.doctorName,
+            style: Theme.of(context).textTheme.titleSmall,
+          ),
+          const SizedBox(height: 4),
+          Text(
+            appointment.specialty,
+            style: TextStyle(color: context.nutri.muted),
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Icon(Icons.calendar_month_outlined,
+                  size: 18, color: context.colors.primary),
+              const SizedBox(width: 8),
+              Text(
+                '${formatDayDate(appointment.startsAt, lang)}, $timeLabel',
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Icon(
+                appointment.mode == AppointmentMode.online
+                    ? Icons.videocam_outlined
+                    : Icons.local_hospital_outlined,
+                size: 18,
+                color: context.colors.primary,
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  appointment.mode == AppointmentMode.online
+                      ? l10n.appointmentModeOnline
+                      : l10n.appointmentModeClinic,
+                ),
+              ),
+              _StatusPill(
+                label: appointment.status == AppointmentStatus.confirmed
+                    ? l10n.appointmentStatusConfirmed
+                    : l10n.appointmentStatusPending,
+                background: appointment.status == AppointmentStatus.confirmed
+                    ? context.nutri.accentContainer
+                    : context.nutri.warningContainer,
+                foreground: appointment.status == AppointmentStatus.confirmed
+                    ? context.colors.primary
+                    : context.nutri.warning,
+              ),
+            ],
+          ),
+          if (appointment.clinicAddress != null) ...[
+            const SizedBox(height: 8),
+            Text(
+              appointment.clinicAddress!,
+              style: TextStyle(color: context.nutri.muted),
+            ),
+          ],
         ],
       ),
     );
@@ -1438,41 +1866,45 @@ class _QuickStatsRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    return Row(
-      children: [
-        Expanded(
-          child: _QuickStatCard(
-            icon: Icons.water_drop_outlined,
-            label: l10n.water,
-            value: context.nutrition.milliliters(waterMl),
-            background: context.nutri.infoContainer,
-            foreground: context.nutri.info,
-            replayKey: replayKey,
+    final sc = context.sc;
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(
+            child: _QuickStatCard(
+              icon: Icons.water_drop_outlined,
+              label: l10n.water,
+              value: context.nutrition.milliliters(waterMl),
+              background: context.nutri.infoContainer,
+              foreground: context.nutri.info,
+              replayKey: replayKey,
+            ),
           ),
-        ),
-        const SizedBox(width: 8),
-        Expanded(
-          child: _QuickStatCard(
-            icon: Icons.monitor_weight_outlined,
-            label: l10n.weight,
-            value: '${formatDecimalTrimmed(weightKg)} kg',
-            background: context.nutri.accentContainer,
-            foreground: context.colors.secondary,
-            replayKey: replayKey,
+          SizedBox(width: sc.gap(8)),
+          Expanded(
+            child: _QuickStatCard(
+              icon: Icons.monitor_weight_outlined,
+              label: l10n.weight,
+              value: '${formatDecimalTrimmed(weightKg)} kg',
+              background: context.nutri.accentContainer,
+              foreground: context.colors.secondary,
+              replayKey: replayKey,
+            ),
           ),
-        ),
-        const SizedBox(width: 8),
-        Expanded(
-          child: _QuickStatCard(
-            icon: Icons.local_fire_department_outlined,
-            label: l10n.streak,
-            value: l10n.streakDays(streakDays),
-            background: context.nutri.warningContainer,
-            foreground: context.nutri.warning,
-            replayKey: replayKey,
+          SizedBox(width: sc.gap(8)),
+          Expanded(
+            child: _QuickStatCard(
+              icon: Icons.local_fire_department_outlined,
+              label: l10n.streak,
+              value: l10n.streakDays(streakDays),
+              background: context.nutri.warningContainer,
+              foreground: context.nutri.warning,
+              replayKey: replayKey,
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }
@@ -1497,26 +1929,32 @@ class _QuickStatCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
+    final sc = context.sc;
     return Container(
-      padding: const EdgeInsets.all(10),
+      padding: EdgeInsets.all(sc.gap(10)),
       decoration: BoxDecoration(
         color: background,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(sc.radius(14)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, size: 17, color: foreground),
-          const SizedBox(height: 5),
-          OdometerNumber(
-            value: value,
-            replayKey: replayKey,
-            duration: const Duration(milliseconds: 840),
-            minSpins: 3,
-            maxSpins: 3,
-            style: text.labelLarge?.copyWith(
-              color: context.colors.onSurface,
-              fontWeight: FontWeight.w700,
+          Icon(icon, size: sc.s(17, min: 15, max: 20), color: foreground),
+          SizedBox(height: sc.gap(5)),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: OdometerNumber(
+              value: value,
+              replayKey: replayKey,
+              duration: const Duration(milliseconds: 840),
+              minSpins: 3,
+              maxSpins: 3,
+              style: text.labelLarge?.copyWith(
+                color: context.colors.onSurface,
+                fontWeight: FontWeight.w700,
+                height: 1.25,
+              ),
             ),
           ),
           Text(

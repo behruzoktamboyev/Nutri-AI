@@ -1,0 +1,7 @@
+# This file records the segment order used by Manim.
+file 'file:/home/chuck/projects/Nutri-AI/tools/intro_anim/manim_media/videos/cold_start_manim/1920p30/partial_movie_files/ColdStartReveal/uncached_00000.mp4'
+file 'file:/home/chuck/projects/Nutri-AI/tools/intro_anim/manim_media/videos/cold_start_manim/1920p30/partial_movie_files/ColdStartReveal/uncached_00001.mp4'
+file 'file:/home/chuck/projects/Nutri-AI/tools/intro_anim/manim_media/videos/cold_start_manim/1920p30/partial_movie_files/ColdStartReveal/uncached_00002.mp4'
+file 'file:/home/chuck/projects/Nutri-AI/tools/intro_anim/manim_media/videos/cold_start_manim/1920p30/partial_movie_files/ColdStartReveal/uncached_00003.mp4'
+file 'file:/home/chuck/projects/Nutri-AI/tools/intro_anim/manim_media/videos/cold_start_manim/1920p30/partial_movie_files/ColdStartReveal/uncached_00004.mp4'
+file 'file:/home/chuck/projects/Nutri-AI/tools/intro_anim/manim_media/videos/cold_start_manim/1920p30/partial_movie_files/ColdStartReveal/uncached_00005.mp4'

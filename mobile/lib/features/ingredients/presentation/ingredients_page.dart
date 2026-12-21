@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../../core/l10n/l10n_ext.dart';
+import '../../../core/scaling/app_scale_tokens.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/nutri_widgets.dart';
 import '../../plan/models/plan_models.dart';
@@ -56,7 +57,8 @@ class _IngredientsPageState extends State<IngredientsPage> {
     final selected = <String>{};
     final unmatched = <String>[];
     for (final id in widget.args.preselectedIds) {
-      final ingredient = IngredientCatalog.byId(id) ?? IngredientCatalog.bySlug(id);
+      final ingredient =
+          IngredientCatalog.byId(id) ?? IngredientCatalog.bySlug(id);
       if (ingredient != null) {
         selected.add(ingredient.id);
       } else if (id.trim().isNotEmpty) {
@@ -65,7 +67,8 @@ class _IngredientsPageState extends State<IngredientsPage> {
     }
     for (final term in widget.args.unmatchedTerms) {
       final trimmed = term.trim();
-      if (trimmed.isNotEmpty && !unmatched.contains(trimmed)) unmatched.add(trimmed);
+      if (trimmed.isNotEmpty && !unmatched.contains(trimmed))
+        unmatched.add(trimmed);
     }
 
     final plan = widget.initialPlan;
@@ -153,7 +156,9 @@ class _IngredientsPageState extends State<IngredientsPage> {
 
   List<Ingredient> _selectedIngredients() {
     final ids = _selectedIds.value;
-    return IngredientCatalog.all.where((item) => ids.contains(item.id)).toList();
+    return IngredientCatalog.all
+        .where((item) => ids.contains(item.id))
+        .toList();
   }
 
   Future<void> _openMix() async {
@@ -182,13 +187,19 @@ class _IngredientsPageState extends State<IngredientsPage> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final sc = context.sc;
     final items = _filtered();
     return Scaffold(
       appBar: AppBar(title: Text(l10n.ingredientsTitle)),
       body: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(12, 8, 12, 6),
+            padding: EdgeInsets.fromLTRB(
+              sc.gap(12),
+              sc.gap(8),
+              sc.gap(12),
+              sc.gap(6),
+            ),
             child: TextField(
               controller: _searchController,
               focusNode: _searchFocus,
@@ -207,11 +218,11 @@ class _IngredientsPageState extends State<IngredientsPage> {
               ),
             ),
           ),
-          SizedBox(
-            height: 42,
-            child: ListView(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 12),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            padding: EdgeInsets.symmetric(horizontal: sc.gap(12)),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
               children: [
                 _CategoryChip(
                   label: l10n.categoryAll,
@@ -229,15 +240,20 @@ class _IngredientsPageState extends State<IngredientsPage> {
           ),
           if (_planPreselected)
             Padding(
-              padding: const EdgeInsets.fromLTRB(12, 6, 12, 0),
+              padding: EdgeInsets.fromLTRB(
+                sc.gap(12),
+                sc.gap(6),
+                sc.gap(12),
+                0,
+              ),
               child: Row(
                 children: [
                   Icon(
                     Icons.shopping_basket_outlined,
-                    size: 15,
+                    size: sc.s(15, min: 13, max: 18),
                     color: context.colors.primary,
                   ),
-                  const SizedBox(width: 6),
+                  SizedBox(width: sc.gap(6)),
                   Expanded(
                     child: Text(
                       l10n.ingredientsPlanPreselected,
@@ -250,8 +266,9 @@ class _IngredientsPageState extends State<IngredientsPage> {
           ValueListenableBuilder<Set<String>>(
             valueListenable: _selectedIds,
             builder: (context, ids, _) {
-              final selected =
-                  IngredientCatalog.all.where((i) => ids.contains(i.id)).toList();
+              final selected = IngredientCatalog.all
+                  .where((i) => ids.contains(i.id))
+                  .toList();
               return SelectedIngredientsStrip(
                 selected: selected,
                 unmatchedTerms: _unmatched,
@@ -277,19 +294,32 @@ class _IngredientsPageState extends State<IngredientsPage> {
                           : width < 340
                               ? 2
                               : 3;
+                      final hPad = sc.gap(12);
+                      final spacing = sc.gap(8);
+                      final cardWidth =
+                          (width - hPad * 2 - spacing * (columns - 1)) /
+                              columns;
+                      final mainExtent = cardWidth * 0.92 +
+                          sc.gap(4) +
+                          sc.lineHeight(12, 1.25) * 2 +
+                          sc.gap(5) * 2;
                       return GridView.builder(
-                        padding: const EdgeInsets.fromLTRB(12, 8, 12, 104),
+                        padding: EdgeInsets.fromLTRB(
+                          hPad,
+                          sc.gap(8),
+                          hPad,
+                          sc.gap(104),
+                        ),
                         physics: const AlwaysScrollableScrollPhysics(
                           parent: BouncingScrollPhysics(),
                         ),
                         cacheExtent: 350,
                         addAutomaticKeepAlives: false,
-                        gridDelegate:
-                            SliverGridDelegateWithFixedCrossAxisCount(
+                        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                           crossAxisCount: columns,
-                          mainAxisSpacing: 8,
-                          crossAxisSpacing: 8,
-                          childAspectRatio: 0.80,
+                          mainAxisSpacing: spacing,
+                          crossAxisSpacing: spacing,
+                          mainAxisExtent: mainExtent,
                         ),
                         itemCount: items.length,
                         itemBuilder: (context, index) {
@@ -321,11 +351,27 @@ class _IngredientsPageState extends State<IngredientsPage> {
                   ? const SizedBox.shrink(key: ValueKey('mix-empty'))
                   : Padding(
                       key: const ValueKey('mix-ready'),
-                      padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
-                      child: FilledButton.icon(
-                        onPressed: _openMix,
-                        icon: const Icon(Icons.auto_awesome_rounded),
-                        label: Text(l10n.ingredientsMixCta('${ids.length}')),
+                      padding: EdgeInsets.fromLTRB(
+                        sc.gap(12),
+                        sc.gap(4),
+                        sc.gap(12),
+                        sc.gap(8),
+                      ),
+                      child: ConstrainedBox(
+                        constraints: BoxConstraints(
+                          minHeight: sc.tap(48),
+                        ),
+                        child: FilledButton.icon(
+                          onPressed: _openMix,
+                          icon: const Icon(Icons.auto_awesome_rounded),
+                          label: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              l10n.ingredientsMixCta('${ids.length}'),
+                              maxLines: 1,
+                            ),
+                          ),
+                        ),
                       ),
                     ),
             );
@@ -350,12 +396,10 @@ class _CategoryChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(right: 6),
+      padding: EdgeInsets.only(right: context.sc.gap(6)),
       child: ChoiceChip(
         label: Text(label),
         selected: selected,
-        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-        visualDensity: const VisualDensity(horizontal: -1, vertical: -2),
         onSelected: (_) => onTap(),
       ),
     );

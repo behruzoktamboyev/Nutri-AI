@@ -53,6 +53,12 @@ class InMemoryTokenStorage implements TokenStorage {
 abstract class AppPreferencesStorage {
   String readThemeMode();
   Future<void> writeThemeMode(String mode);
+  double? readScaleFont();
+  Future<void> writeScaleFont(double value);
+  double? readScaleUi();
+  Future<void> writeScaleUi(double value);
+  bool? readScaleFollowSystem();
+  Future<void> writeScaleFollowSystem(bool value);
   String readLocaleCode();
   Future<void> writeLocaleCode(String code);
   List<Map<String, dynamic>> readChatHistory(int userId);
@@ -74,6 +80,9 @@ class SharedPrefsAppPreferencesStorage implements AppPreferencesStorage {
   SharedPrefsAppPreferencesStorage(this._prefs);
 
   static const String _themeKey = 'nutri_ai_theme_mode';
+  static const String _scaleFontKey = 'app_scale_font';
+  static const String _scaleUiKey = 'app_scale_ui';
+  static const String _scaleFollowSystemKey = 'app_scale_follow_system';
   static const String _localeKey = 'nutri_ai_locale_code';
   static String _chatKey(int userId) => 'nutri_ai_chat_history_$userId';
   static String _threadsKey(int userId) => 'nutri_ai_chat_threads_$userId';
@@ -90,6 +99,39 @@ class SharedPrefsAppPreferencesStorage implements AppPreferencesStorage {
   @override
   Future<void> writeThemeMode(String mode) async {
     await _prefs.setString(_themeKey, mode);
+  }
+
+  @override
+  double? readScaleFont() {
+    final value = _prefs.get(_scaleFontKey);
+    return value is num ? value.toDouble() : null;
+  }
+
+  @override
+  Future<void> writeScaleFont(double value) async {
+    await _prefs.setDouble(_scaleFontKey, value);
+  }
+
+  @override
+  double? readScaleUi() {
+    final value = _prefs.get(_scaleUiKey);
+    return value is num ? value.toDouble() : null;
+  }
+
+  @override
+  Future<void> writeScaleUi(double value) async {
+    await _prefs.setDouble(_scaleUiKey, value);
+  }
+
+  @override
+  bool? readScaleFollowSystem() {
+    final value = _prefs.get(_scaleFollowSystemKey);
+    return value is bool ? value : null;
+  }
+
+  @override
+  Future<void> writeScaleFollowSystem(bool value) async {
+    await _prefs.setBool(_scaleFollowSystemKey, value);
   }
 
   @override
@@ -199,6 +241,9 @@ class SharedPrefsAppPreferencesStorage implements AppPreferencesStorage {
 
 class InMemoryAppPreferencesStorage implements AppPreferencesStorage {
   String _themeMode = 'light';
+  double? _scaleFont;
+  double? _scaleUi;
+  bool? _scaleFollowSystem;
   String _localeCode = 'uz';
   final Map<int, List<Map<String, dynamic>>> _chatHistory = {};
   final Map<int, List<Map<String, dynamic>>> _chatThreads = {};
@@ -212,6 +257,30 @@ class InMemoryAppPreferencesStorage implements AppPreferencesStorage {
   @override
   Future<void> writeThemeMode(String mode) async {
     _themeMode = mode;
+  }
+
+  @override
+  double? readScaleFont() => _scaleFont;
+
+  @override
+  Future<void> writeScaleFont(double value) async {
+    _scaleFont = value;
+  }
+
+  @override
+  double? readScaleUi() => _scaleUi;
+
+  @override
+  Future<void> writeScaleUi(double value) async {
+    _scaleUi = value;
+  }
+
+  @override
+  bool? readScaleFollowSystem() => _scaleFollowSystem;
+
+  @override
+  Future<void> writeScaleFollowSystem(bool value) async {
+    _scaleFollowSystem = value;
   }
 
   @override

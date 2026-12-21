@@ -1050,7 +1050,7 @@
           <div class="pct" id="pct0">0%</div>
         </div>
         <div class="macroLabel">Oqsil</div>
-        <div class="macroSub">25/137 g</div>
+        <div class="macroSub" id="sub0">25/137 g</div>
       </div>
       <div class="macroCard">
         <div class="miniRing">
@@ -1068,7 +1068,7 @@
           <div class="pct" id="pct1">0%</div>
         </div>
         <div class="macroLabel">Yog'</div>
-        <div class="macroSub">34/60 g</div>
+        <div class="macroSub" id="sub1">34/60 g</div>
       </div>
       <div class="macroCard">
         <div class="miniRing">
@@ -1086,7 +1086,7 @@
           <div class="pct" id="pct2">0%</div>
         </div>
         <div class="macroLabel">Uglevod</div>
-        <div class="macroSub">78/268 g</div>
+        <div class="macroSub" id="sub2">78/268 g</div>
       </div>
     </div>
   </div>
@@ -1115,7 +1115,7 @@
   'use strict';
 
   var FPS = 30;
-  var TOTAL_FRAMES = 450;
+  var TOTAL_FRAMES = 840;
   window.__FPS__ = FPS;
   window.__TOTAL_FRAMES__ = TOTAL_FRAMES;
 
@@ -1126,34 +1126,31 @@
   function lerp(a, b, p) { return a + (b - a) * p; }
   function seg(t, a, b) { return clamp01((t - a) / (b - a)); }
 
-  function cubicBezier(x1, y1, x2, y2) {
-    function sample(a1, a2, t) {
-      var u = 1 - t;
-      return 3 * u * u * t * a1 + 3 * u * t * t * a2 + t * t * t;
-    }
-    return function (x) {
-      x = clamp01(x);
-      if (x === 0) return 0;
-      if (x === 1) return 1;
-      var lo = 0, hi = 1, mid = x;
-      for (var i = 0; i < 26; i++) {
-        mid = (lo + hi) / 2;
-        if (sample(x1, x2, mid) < x) lo = mid; else hi = mid;
-      }
-      return sample(y1, y2, (lo + hi) / 2);
-    };
+  // Soft, unhurried Apple settle (critically damped, zero overshoot, long tail)
+  function appleEase(t) {
+    t = clamp01(t);
+    var k = 6.2;
+    var raw = 1 - (1 + k * t) * Math.exp(-k * t);
+    var max = 1 - (1 + k) * Math.exp(-k);
+    return raw / max;
   }
 
-  var easeOut = cubicBezier(0.16, 1, 0.3, 1);
-  var easeExit = cubicBezier(0.65, 0, 0.35, 1);
-  var easeInOut = cubicBezier(0.45, 0, 0.55, 1);
-  var easeOutCubic = function (p) { p = clamp01(p); return 1 - Math.pow(1 - p, 3); };
+  // Smooth symmetrical optical fade for cross-dissolves
+  function appleDissolve(t) {
+    t = clamp01(t);
+    return t * t * (3 - 2 * t);
+  }
+
+  var easeOut = appleEase;
+  var easeExit = appleDissolve;
+  var easeInOut = appleDissolve;
 
   function easeAt(t, a, b, fn) {
-    return (fn || easeOut)(seg(t, a, b));
+    return (fn || appleEase)(seg(t, a, b));
   }
-  function easeRing(t, a, b) {
-    return easeOutCubic(seg(t, a, b));
+
+  function formatInt(n) {
+    return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
   }
 
   var PI = Math.PI;
@@ -1169,7 +1166,7 @@
     'baseTag', 'aiOrbWrap', 'aiOrbAura', 'ring1', 'ring2',
     'h3a', 'h3b', 'userBubble', 'typing', 'dot0', 'dot1', 'dot2', 'aiBubble', 'aiChip',
     'pill0', 'pill1', 'pill2', 'trustWrap', 'dash', 'calArc', 'calVal', 'calDenom', 'calLeft',
-    'arc0', 'arc1', 'arc2', 'pct0', 'pct1', 'pct2',
+    'arc0', 'arc1', 'arc2', 'pct0', 'pct1', 'pct2', 'sub0', 'sub1', 'sub2',
     'tline0', 'tline1', 'tline2', 'act4GlowLine', 'finalAura', 'lockup',
     'finalLogoWrap', 'finalWordmark', 'finalTagline'
   ].forEach(function (id) { el[id] = $(id); });
@@ -1201,99 +1198,97 @@
     if (node.style.display !== v) node.style.display = v;
   }
 
-  function headline(node, t, start, outStart, outEnd) {
-    var pin = easeAt(t, start, start + 0.44, easeOut);
-    var pout = easeAt(t, outStart, outEnd, easeExit);
+  function headline(node, t, start, outStart, outEnd, dur) {
+    var d = dur || 0.75;
+    var pin = easeAt(t, start, start + d, appleEase);
+    var pout = easeAt(t, outStart, outEnd, appleDissolve);
     var o = (t < start ? 0 : pin) * (1 - pout);
     setOpacity(node, o);
     if (o > 0.0001 || pout > 0) {
-      node.style.transform = 'translateY(' + ((1 - pin) * 30 - pout * 22).toFixed(2) + 'px)';
-      setBlur(node, (1 - pin) * 10 + pout * 8);
+      node.style.transform = 'translateY(' + ((1 - pin) * 20 - pout * 12).toFixed(2) + 'px)';
+      setBlur(node, (1 - pin) * 5 + pout * 4);
     }
   }
 
   /* ---------- render ---------- */
   function render(t) {
     var i;
-    var hardBlack = (t < 0.15 || t >= 14.88);
+    var hardBlack = (t < 0.35 || t >= 27.92);
 
     /* ===== ambient background ===== */
-    var bgIn = easeAt(t, 0.15, 0.75, easeOut);
-    var bgOut = 1 - easeAt(t, 14.40, 14.86, easeExit);
+    var bgIn = easeAt(t, 0.35, 1.30, appleEase);
+    var bgOut = 1 - easeAt(t, 26.90, 27.88, appleDissolve);
     var bgA = hardBlack ? 0 : bgIn * bgOut;
 
-    var gA = bgA * (0.72 + 0.28 * Math.sin(t * 0.55));
-    var gB = bgA * (0.20 + 0.50 * easeAt(t, 2.3, 6.45, easeInOut)) * (0.8 + 0.2 * Math.sin(t * 0.5 + 1.2));
-    var gC = bgA * (0.20 + 0.80 * easeAt(t, 6.45, 9.40, easeInOut)) * (0.8 + 0.2 * Math.sin(t * 0.46 + 2.1));
+    var gA = bgA * (0.64 + 0.24 * Math.sin(t * 0.40));
+    var gB = bgA * (0.20 + 0.50 * easeAt(t, 3.55, 11.45, appleDissolve)) * (0.8 + 0.2 * Math.sin(t * 0.36 + 1.2));
+    var gC = bgA * (0.20 + 0.80 * easeAt(t, 11.45, 17.85, appleDissolve)) * (0.8 + 0.2 * Math.sin(t * 0.33 + 2.1));
     setOpacity(el.glowA, gA);
     setOpacity(el.glowB, gB);
     setOpacity(el.glowC, gC);
-    el.glowA.style.transform = 'translate(' + (Math.sin(t * 0.30) * 46).toFixed(2) + 'px,' + (Math.cos(t * 0.26) * 52).toFixed(2) + 'px) scale(' + (1.0 + 0.04 * Math.sin(t * 0.38)).toFixed(4) + ')';
-    el.glowB.style.transform = 'translate(' + (Math.cos(t * 0.27) * 40).toFixed(2) + 'px,' + (Math.sin(t * 0.24) * 46).toFixed(2) + 'px) scale(' + (1.0 + 0.05 * Math.sin(t * 0.34 + 0.7)).toFixed(4) + ')';
-    el.glowC.style.transform = 'translate(' + (Math.sin(t * 0.25 + 1.3) * 44).toFixed(2) + 'px,' + (Math.cos(t * 0.29 + 0.5) * 40).toFixed(2) + 'px) scale(' + (1.0 + 0.04 * Math.sin(t * 0.31 + 1.7)).toFixed(4) + ')';
+    el.glowA.style.transform = 'translate(' + (Math.sin(t * 0.22) * 46).toFixed(2) + 'px,' + (Math.cos(t * 0.20) * 52).toFixed(2) + 'px) scale(' + (1.0 + 0.035 * Math.sin(t * 0.28)).toFixed(4) + ')';
+    el.glowB.style.transform = 'translate(' + (Math.cos(t * 0.20) * 40).toFixed(2) + 'px,' + (Math.sin(t * 0.18) * 46).toFixed(2) + 'px) scale(' + (1.0 + 0.04 * Math.sin(t * 0.25 + 0.7)).toFixed(4) + ')';
+    el.glowC.style.transform = 'translate(' + (Math.sin(t * 0.19 + 1.3) * 44).toFixed(2) + 'px,' + (Math.cos(t * 0.22 + 0.5) * 40).toFixed(2) + 'px) scale(' + (1.0 + 0.035 * Math.sin(t * 0.23 + 1.7)).toFixed(4) + ')';
 
     /* ===== Act 1 — real logo ignition ===== */
     function pulse(node, start, end) {
       var p = seg(t, start, end);
       if (p <= 0 || p >= 1) { setOpacity(node, 0); return; }
-      var e = easeOut(p);
-      setOpacity(node, Math.sin(p * PI) * 0.62);
-      node.style.transform = 'scale(' + lerp(0.58, 1.85, e).toFixed(4) + ')';
+      var e = appleEase(p);
+      setOpacity(node, Math.sin(p * PI) * 0.52);
+      node.style.transform = 'scale(' + lerp(0.82, 1.55, e).toFixed(4) + ')';
     }
-    pulse(el.pulse1, 0.18, 1.00);
-    pulse(el.pulse2, 0.32, 1.12);
+    pulse(el.pulse1, 0.40, 2.00);
+    pulse(el.pulse2, 0.65, 2.25);
 
-    if (t < 0.15 || t > 2.32 || hardBlack) {
+    if (t < 0.35 || t > 3.92 || hardBlack) {
       setOpacity(el.logo1Wrap, 0);
       setOpacity(el.logo1Aura, 0);
     } else {
-      var lIn1 = easeAt(t, 0.15, 0.62, easeOut);
-      var lIn2 = easeAt(t, 0.62, 0.86, easeInOut);
-      var lOut = easeAt(t, 1.90, 2.28, easeExit);
-      var lScale = lerp(0.65, 1.04, lIn1);
-      lScale = lerp(lScale, 1.0, lIn2);
-      lScale = lerp(lScale, 0.88, lOut);
-      var lO = easeAt(t, 0.15, 0.38, easeOut) * (1 - lOut);
-      var lY = lerp(0, -70, lOut);
+      var lIn = easeAt(t, 0.35, 1.95, appleEase);
+      var lOut = easeAt(t, 3.25, 3.90, appleDissolve);
+      var lScale = lerp(0.90, 1.0, lIn) * lerp(1.0, 0.985, lOut);
+      var lO = easeAt(t, 0.35, 1.15, appleEase) * (1 - lOut);
+      var lY = lerp(0, -32, lOut);
       var lX = 540, lYc = 760 + lY;
       setOpacity(el.logo1Wrap, lO);
       el.logo1Wrap.style.transform = 'translate(' + (lX - 160).toFixed(2) + 'px,' + (lYc - 160).toFixed(2) + 'px) scale(' + lScale.toFixed(4) + ')';
-      setBlur(el.logo1Wrap, lOut * 6);
-      var auraO = easeAt(t, 0.15, 0.55, easeOut) * (1 - easeAt(t, 1.86, 2.26, easeExit));
-      setOpacity(el.logo1Aura, auraO * (0.8 + 0.2 * Math.sin(t * 2.4)));
-      el.logo1Aura.style.transform = 'translate(' + (540 - 380).toFixed(2) + 'px,' + (760 - 380 + lY).toFixed(2) + 'px) scale(' + (0.9 + 0.06 * Math.sin(t * 2.0)).toFixed(4) + ')';
+      setBlur(el.logo1Wrap, lOut * 4);
+      var auraO = easeAt(t, 0.35, 1.25, appleEase) * (1 - easeAt(t, 3.20, 3.88, appleDissolve));
+      setOpacity(el.logo1Aura, auraO * (0.82 + 0.18 * Math.sin(t * 1.5)));
+      el.logo1Aura.style.transform = 'translate(' + (540 - 380).toFixed(2) + 'px,' + (760 - 380 + lY).toFixed(2) + 'px) scale(' + (0.95 + 0.04 * Math.sin(t * 1.35)).toFixed(4) + ')';
     }
 
-    var wmIn = easeAt(t, 0.60, 1.10, easeOut);
-    var wmOut = easeAt(t, 1.86, 2.18, easeExit);
-    var wmO = (t < 0.60 ? 0 : wmIn) * (1 - wmOut);
+    var wmIn = easeAt(t, 1.10, 2.10, appleEase);
+    var wmOut = easeAt(t, 3.20, 3.82, appleDissolve);
+    var wmO = (t < 1.10 ? 0 : wmIn) * (1 - wmOut);
     setOpacity(el.wm1, wmO);
     if (wmO > 0.0001 || wmOut > 0) {
-      el.wm1.style.transform = 'translateY(' + (lerp(24, 0, wmIn) - 22 * wmOut).toFixed(2) + 'px)';
-      setBlur(el.wm1, (1 - wmIn) * 10 + wmOut * 8);
+      el.wm1.style.transform = 'translateY(' + (lerp(16, 0, wmIn) - 10 * wmOut).toFixed(2) + 'px)';
+      setBlur(el.wm1, (1 - wmIn) * 5 + wmOut * 3);
     }
 
     /* ===== Act 2 — compact logo badge + headline + search ===== */
-    var l2In = easeAt(t, 2.26, 2.60, easeOut);
-    var l2Out = easeAt(t, 5.90, 6.12, easeExit);
-    var l2O = (t < 2.26 ? 0 : l2In) * (1 - l2Out);
+    var l2In = easeAt(t, 3.55, 4.18, appleEase);
+    var l2Out = easeAt(t, 10.80, 11.22, appleDissolve);
+    var l2O = (t < 3.55 ? 0 : l2In) * (1 - l2Out);
     setOpacity(el.logo2Wrap, l2O);
     if (l2O > 0.0001) {
-      el.logo2Wrap.style.transform = 'translateY(' + (lerp(14, 0, l2In) - 10 * l2Out).toFixed(2) + 'px) scale(' + lerp(0.72, 1, l2In).toFixed(4) + ')';
+      el.logo2Wrap.style.transform = 'translateY(' + (lerp(14, 0, l2In) - 10 * l2Out).toFixed(2) + 'px) scale(' + lerp(0.86, 1, l2In).toFixed(4) + ')';
     }
 
-    headline(el.h2a, t, 2.40, 5.92, 6.16);
-    headline(el.h2b, t, 2.70, 5.94, 6.18);
+    headline(el.h2a, t, 3.75, 10.82, 11.22, 0.80);
+    headline(el.h2b, t, 4.25, 10.84, 11.24, 0.80);
 
-    var sIn = easeAt(t, 2.60, 2.94, easeOut);
-    var sOut = easeAt(t, 5.90, 6.12, easeExit);
-    var sO = (t < 2.60 ? 0 : sIn) * (1 - sOut);
+    var sIn = easeAt(t, 4.60, 5.30, appleEase);
+    var sOut = easeAt(t, 10.80, 11.20, appleDissolve);
+    var sO = (t < 4.60 ? 0 : sIn) * (1 - sOut);
     setOpacity(el.searchBar, sO);
     if (sO > 0.0001 || sOut > 0) {
-      el.searchBar.style.transform = 'translateY(' + (lerp(28, 0, sIn) - 16 * sOut).toFixed(2) + 'px)';
-      setBlur(el.searchBar, (1 - sIn) * 6 + sOut * 6);
+      el.searchBar.style.transform = 'translateY(' + (lerp(20, 0, sIn) - 12 * sOut).toFixed(2) + 'px)';
+      setBlur(el.searchBar, (1 - sIn) * 5 + sOut * 4);
     }
-    var typeStart = 2.95, typeEnd = 3.55;
+    var typeStart = 5.30, typeEnd = 6.75;
     var typeTarget = "yog'siz ovqatlar";
     var typeP = seg(t, typeStart, typeEnd);
     var chars = Math.round(typeP * typeTarget.length);
@@ -1306,44 +1301,44 @@
       var typed = typeTarget.slice(0, chars);
       if (el.searchVal.textContent !== typed) el.searchVal.textContent = typed;
       el.searchVal.style.color = '#F1F7F3';
-      var blink = typeP < 1 ? 1 : ((Math.floor((t - typeEnd) * 4) % 2 === 0) ? 0.9 : 0.12);
+      var blink = typeP < 1 ? 1 : ((Math.floor((t - typeEnd) * 3.2) % 2 === 0) ? 0.9 : 0.12);
       el.searchCaret.style.opacity = String(blink);
     }
-    var glowP = easeAt(t, 3.46, 3.76, easeOut) * sO;
+    var glowP = easeAt(t, 6.50, 6.95, appleEase) * sO;
     el.searchBar.style.borderColor = 'rgba(82,183,136,' + (0.24 + 0.62 * glowP).toFixed(3) + ')';
     el.searchBar.style.boxShadow = '0 18px 46px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.06), 0 0 ' + (38 * glowP).toFixed(1) + 'px rgba(82,183,136,' + (0.26 * glowP).toFixed(3) + ')';
 
     /* ===== Act 2 — dish cards ===== */
-    var cardStarts = [3.60, 3.695, 3.79, 3.885];
-    var tiltY = [-6, 6, -6, 6];
-    var tiltX = [8, 8, 8, 8];
-    var offX = [-34, 34, -34, 34];
+    var cardStarts = [6.65, 6.87, 7.09, 7.31];
+    var tiltY = [-3, 3, -3, 3];
+    var tiltX = [4, 4, 4, 4];
+    var offX = [-18, 18, -18, 18];
     var cardCx = [228, 708, 228, 708];
     var cardCy = [194, 194, 606, 606];
-    var sel = easeAt(t, 4.75, 5.00, easeOut);
-    var swap = easeAt(t, 4.82, 5.12, easeOut);
+    var sel = easeAt(t, 9.05, 9.80, appleEase);
+    var swap = easeAt(t, 9.20, 9.75, appleEase);
 
     for (i = 0; i < 4; i++) {
       var c = cards[i];
-      var pIn = easeAt(t, cardStarts[i], cardStarts[i] + 0.55, easeOut);
-      var exitStart = i === 1 ? 6.02 : 5.95;
-      var pOut = easeAt(t, exitStart, 6.45, easeExit);
+      var pIn = easeAt(t, cardStarts[i], cardStarts[i] + 0.75, appleEase);
+      var exitStart = i === 1 ? 10.86 : 10.80;
+      var pOut = easeAt(t, exitStart, 11.55, appleDissolve);
       var o = (t < cardStarts[i] ? 0 : pIn) * (1 - pOut);
-      if (i !== 1) o *= lerp(1, 0.62, sel);
+      if (i !== 1) o *= lerp(1, 0.56, sel);
       setOpacity(c, o);
       if (o <= 0.0001 && pOut <= 0) continue;
 
-      var s = lerp(0.92, 1.0, pIn);
-      if (i === 1) s = lerp(s, 1.04, sel);
-      else s = lerp(s, 0.985, sel);
+      var s = lerp(0.96, 1.0, pIn);
+      if (i === 1) s = lerp(s, 1.03, sel);
+      else s = lerp(s, 0.99, sel);
       var targetX = 468 - cardCx[i];
       var targetY = 18 - cardCy[i];
-      var tx = offX[i] * (1 - pIn) + targetX * 0.82 * pOut;
-      var ty = 44 * (1 - pIn) + targetY * 0.82 * pOut;
-      var blurAmt = (1 - pIn) * 7 + pOut * 8;
+      var tx = offX[i] * (1 - pIn) + targetX * 0.30 * pOut;
+      var ty = 22 * (1 - pIn) + targetY * 0.30 * pOut;
+      var blurAmt = (1 - pIn) * 5 + pOut * 6;
       var ry = tiltY[i] * (1 - pIn);
       var rx = tiltX[i] * (1 - pIn);
-      var scaleTotal = s * (1 - 0.52 * pOut);
+      var scaleTotal = s * lerp(1, 0.97, pOut);
       c.style.transform =
         'translate3d(' + tx.toFixed(2) + 'px,' + ty.toFixed(2) + 'px,0) ' +
         'rotateX(' + rx.toFixed(3) + 'deg) rotateY(' + ry.toFixed(3) + 'deg) ' +
@@ -1378,192 +1373,202 @@
       ck.style.transform = 'scale(' + lerp(0.35, 1, sw).toFixed(4) + ')';
     }
 
-    var tagIn = easeAt(t, 5.05, 5.35, easeOut);
-    var tagOut = easeAt(t, 5.86, 6.05, easeExit);
+    var tagIn = easeAt(t, 9.30, 9.80, appleEase);
+    var tagOut = easeAt(t, 10.82, 11.20, appleDissolve);
     var tagO = tagIn * (1 - tagOut);
     setOpacity(el.baseTag, tagO);
     if (tagO > 0.0001) {
-      el.baseTag.style.transform = 'translateY(' + (lerp(20, 0, tagIn) - 10 * tagOut).toFixed(2) + 'px)';
-      setBlur(el.baseTag, (1 - tagIn) * 6 + tagOut * 6);
+      el.baseTag.style.transform = 'translateY(' + (lerp(16, 0, tagIn) - 8 * tagOut).toFixed(2) + 'px)';
+      setBlur(el.baseTag, (1 - tagIn) * 5 + tagOut * 4);
     }
 
     /* ===== Act 3A — AI assistant orb + headline + chat ===== */
-    var oIn = easeAt(t, 6.45, 6.82, easeOut);
-    var oOut = easeAt(t, 9.00, 9.26, easeExit);
-    var orbO = (t < 6.45 ? 0 : easeAt(t, 6.45, 6.66, easeOut)) * (1 - oOut);
-    var orbY = lerp(650, 420, oOut) + (t >= 6.82 && t < 9.00 ? Math.sin((t - 6.82) * 1.7) * 4 : 0);
-    var orbS = lerp(0.55, 0.86, oIn);
-    if (t >= 6.82) orbS = 0.86 + 0.012 * (0.5 + 0.5 * Math.sin((t - 6.82) * 2.1));
+    var oIn = easeAt(t, 11.15, 11.85, appleEase);
+    var oOut = easeAt(t, 17.12, 17.55, appleDissolve);
+    var orbO = (t < 11.15 ? 0 : easeAt(t, 11.15, 11.55, appleEase)) * (1 - oOut);
+    var orbY = lerp(650, 420, oOut) + (t >= 11.85 && t < 17.12 ? Math.sin((t - 11.85) * 1.4) * 4 : 0);
+    var orbS = lerp(0.84, 0.86, oIn);
+    if (t >= 11.85) orbS = 0.86 + 0.012 * (0.5 + 0.5 * Math.sin((t - 11.85) * 1.5));
     orbS = lerp(orbS, 0.68, oOut);
     setOpacity(el.aiOrbWrap, orbO);
     if (orbO > 0.0001) {
       el.aiOrbWrap.style.transform = 'translate(' + (540 - 100).toFixed(2) + 'px,' + (orbY - 100).toFixed(2) + 'px) scale(' + orbS.toFixed(4) + ')';
     }
-    var haloPulse = 0.82 + 0.18 * Math.sin(t * 2.4);
+    var haloPulse = 0.82 + 0.18 * Math.sin(t * 1.6);
     el.aiOrbAura.style.transform = 'scale(' + (0.94 + 0.08 * haloPulse).toFixed(4) + ')';
     setOpacity(el.aiOrbAura, orbO * (0.72 + 0.22 * haloPulse));
 
-    var ringVisible = easeAt(t, 6.52, 6.82, easeOut) * (1 - easeAt(t, 8.96, 9.16, easeExit));
+    var ringVisible = easeAt(t, 11.30, 11.95, appleEase) * (1 - easeAt(t, 17.05, 17.28, appleDissolve));
     for (i = 0; i < 2; i++) {
-      var ph = ((t - 6.55) * 0.56 + i * 0.5) % 1;
+      var ph = ((t - 11.35) * 0.42 + i * 0.5) % 1;
       if (ph < 0) ph += 1;
       setOpacity(rings[i], ringVisible * (1 - ph) * 0.60);
       rings[i].style.transform = 'scale(' + (0.84 + ph * 0.58).toFixed(4) + ')';
     }
 
-    headline(el.h3a, t, 6.45, 9.05, 9.30);
-    headline(el.h3b, t, 6.70, 9.05, 9.31);
+    headline(el.h3a, t, 11.15, 17.20, 17.64, 0.80);
+    headline(el.h3b, t, 11.40, 17.20, 17.66, 0.70);
 
-    var uIn = easeAt(t, 6.86, 7.22, easeOut);
-    var uOut = easeAt(t, 9.05, 9.36, easeExit);
-    var uO = (t < 6.86 ? 0 : uIn) * (1 - uOut);
+    var uIn = easeAt(t, 11.85, 12.60, appleEase);
+    var uOut = easeAt(t, 17.20, 17.64, appleDissolve);
+    var uO = (t < 11.85 ? 0 : uIn) * (1 - uOut);
     setOpacity(el.userBubble, uO);
     if (uO > 0.0001) {
-      el.userBubble.style.transform = 'translateY(' + (lerp(32, 0, uIn) - 26 * uOut).toFixed(2) + 'px) scale(' + lerp(0.92, 1, uIn).toFixed(4) + ')';
-      setBlur(el.userBubble, (1 - uIn) * 6 + uOut * 6);
+      el.userBubble.style.transform = 'translateY(' + (lerp(20, 0, uIn) - 12 * uOut).toFixed(2) + 'px) scale(' + lerp(0.96, 1, uIn).toFixed(4) + ')';
+      setBlur(el.userBubble, (1 - uIn) * 5 + uOut * 4);
     }
 
-    // compact typing bubble 7.24 - 7.66
-    var tIn = easeAt(t, 7.23, 7.36, easeOut);
-    var tOut = easeAt(t, 7.56, 7.66, easeExit);
+    // compact typing bubble 12.60 - 13.40 (0.80s thinking beat)
+    var tIn = easeAt(t, 12.60, 12.80, appleEase);
+    var tOut = easeAt(t, 13.34, 13.46, appleDissolve);
     var tO = tIn * (1 - tOut);
     setOpacity(el.typing, tO);
     if (tO > 0.0001) {
-      el.typing.style.transform = 'translateY(' + (lerp(14, 0, tIn) - 8 * tOut).toFixed(2) + 'px) scale(' + lerp(0.94, 1, tIn).toFixed(4) + ')';
+      el.typing.style.transform = 'translateY(' + (lerp(12, 0, tIn) - 6 * tOut).toFixed(2) + 'px) scale(' + lerp(0.94, 1, tIn).toFixed(4) + ')';
       for (i = 0; i < 3; i++) {
-        var bob = Math.max(0, Math.sin((t - 7.23) * 15 + i * 0.9));
-        dots[i].style.transform = 'translateY(' + (-5 * bob).toFixed(2) + 'px)';
+        var bob = Math.max(0, Math.sin((t - 12.60) * 8 + i * 0.9));
+        dots[i].style.transform = 'translateY(' + (-4 * bob).toFixed(2) + 'px)';
         dots[i].style.opacity = String(0.55 + 0.45 * bob);
       }
     }
 
-    var aIn = easeAt(t, 7.65, 7.98, easeOut);
-    var aOut = easeAt(t, 9.05, 9.38, easeExit);
-    var aO = (t < 7.65 ? 0 : aIn) * (1 - aOut);
+    var aIn = easeAt(t, 13.40, 14.30, appleEase);
+    var aOut = easeAt(t, 17.20, 17.64, appleDissolve);
+    var aO = (t < 13.40 ? 0 : aIn) * (1 - aOut);
     setOpacity(el.aiBubble, aO);
     if (aO > 0.0001) {
-      el.aiBubble.style.transform = 'translateY(' + (lerp(26, 0, aIn) - 26 * aOut).toFixed(2) + 'px) scale(' + lerp(0.96, 1, aIn).toFixed(4) + ')';
-      setBlur(el.aiBubble, (1 - aIn) * 7 + aOut * 6);
+      el.aiBubble.style.transform = 'translateY(' + (lerp(20, 0, aIn) - 12 * aOut).toFixed(2) + 'px) scale(' + lerp(0.97, 1, aIn).toFixed(4) + ')';
+      setBlur(el.aiBubble, (1 - aIn) * 5 + aOut * 4);
     }
-    var chipIn = easeAt(t, 7.76, 8.02, easeOut);
-    var chipO = chipIn * (1 - easeAt(t, 9.05, 9.35, easeExit));
+    var chipIn = easeAt(t, 13.58, 14.15, appleEase);
+    var chipO = chipIn * (1 - easeAt(t, 17.20, 17.62, appleDissolve));
     setOpacity(el.aiChip, chipO);
     if (chipO > 0.0001) {
-      el.aiChip.style.transform = 'translateY(' + (lerp(12, 0, chipIn)).toFixed(2) + 'px) scale(' + lerp(0.95, 1, chipIn).toFixed(4) + ')';
+      el.aiChip.style.transform = 'translateY(' + (lerp(10, 0, chipIn)).toFixed(2) + 'px) scale(' + lerp(0.97, 1, chipIn).toFixed(4) + ')';
     }
 
-    var pillStarts = [8.05, 8.13, 8.21];
+    var pillStarts = [14.30, 14.52, 14.74];
     for (i = 0; i < 3; i++) {
-      var pIn = easeAt(t, pillStarts[i], pillStarts[i] + 0.30, easeOut);
-      var pOut = easeAt(t, 9.05, 9.34, easeExit);
+      var pIn = easeAt(t, pillStarts[i], pillStarts[i] + 0.55, appleEase);
+      var pOut = easeAt(t, 17.20, 17.64, appleDissolve);
       var po = (t < pillStarts[i] ? 0 : pIn) * (1 - pOut);
       setOpacity(pills[i], po);
       if (po > 0.0001) {
-        pills[i].style.transform = 'translateY(' + (lerp(20, 0, pIn) - 22 * pOut).toFixed(2) + 'px) scale(' + lerp(0.96, 1, pIn).toFixed(4) + ')';
-        setBlur(pills[i], (1 - pIn) * 5 + pOut * 5);
+        pills[i].style.transform = 'translateY(' + (lerp(16, 0, pIn) - 10 * pOut).toFixed(2) + 'px) scale(' + lerp(0.97, 1, pIn).toFixed(4) + ')';
+        setBlur(pills[i], (1 - pIn) * 4 + pOut * 4);
       }
     }
 
-    var trIn = easeAt(t, 8.42, 8.64, easeOut);
-    var trOut = easeAt(t, 9.05, 9.34, easeExit);
+    var trIn = easeAt(t, 15.20, 15.80, appleEase);
+    var trOut = easeAt(t, 17.20, 17.64, appleDissolve);
     var trO = trIn * (1 - trOut);
     setOpacity(el.trustWrap, trO);
     if (trO > 0.0001) {
-      el.trustWrap.style.transform = 'translateY(' + (lerp(16, 0, trIn) - 20 * trOut).toFixed(2) + 'px)';
-      setBlur(el.trustWrap, (1 - trIn) * 5 + trOut * 5);
+      el.trustWrap.style.transform = 'translateY(' + (lerp(14, 0, trIn) - 10 * trOut).toFixed(2) + 'px)';
+      setBlur(el.trustWrap, (1 - trIn) * 4 + trOut * 4);
     }
 
     /* ===== Act 3B — Bugun dashboard ===== */
-    var dIn = easeAt(t, 9.28, 9.62, easeOut);
-    var dOut = easeAt(t, 11.30, 11.65, easeExit);
-    var dO = (t < 9.28 ? 0 : dIn) * (1 - dOut);
+    var dIn = easeAt(t, 17.58, 18.35, appleEase);
+    var dOut = easeAt(t, 21.50, 22.25, appleDissolve);
+    var dO = (t < 17.58 ? 0 : dIn) * (1 - dOut);
     setOpacity(el.dash, dO);
     if (dO > 0.0001 || dOut > 0) {
-      el.dash.style.transform = 'translateY(' + (lerp(34, 0, dIn) - 12 * dOut).toFixed(2) + 'px) scale(' + (lerp(0.94, 1, dIn) * lerp(1, 0.94, dOut)).toFixed(4) + ')';
-      setBlur(el.dash, (1 - dIn) * 8 + dOut * 8);
+      el.dash.style.transform = 'translateY(' + (lerp(20, 0, dIn) - 10 * dOut).toFixed(2) + 'px) scale(' + (lerp(0.96, 1, dIn) * lerp(1, 0.97, dOut)).toFixed(4) + ')';
+      setBlur(el.dash, (1 - dIn) * 5 + dOut * 5);
     }
 
-    // All four arcs + counters sweep 0 -> target over 9.55..10.75 (1.20s, easeOutCubic)
-    var ringP = easeRing(t, 9.55, 10.75);
+    // One single appleEase progress drives every arc, count, remaining kcal and gram value.
+    // Start at 18.18 so the 18.15s QA frame sits cleanly at exact zero values.
+    var sweepStart = 18.18, sweepEnd = 20.23;
+    var ringP = appleEase(seg(t, sweepStart, sweepEnd));
     var calVal = Math.round(728 * ringP);
     if (el.calVal.textContent !== String(calVal)) el.calVal.textContent = String(calVal);
+    var remainingKcal = 2160 - calVal;
+    var leftTxt = 'Qolgan ' + formatInt(remainingKcal);
+    if (el.calLeft.textContent !== leftTxt) el.calLeft.textContent = leftTxt;
     el.calArc.style.strokeDasharray = C_BIG.toFixed(3);
     el.calArc.style.strokeDashoffset = (C_BIG * (1 - (728 / 2160) * ringP)).toFixed(3);
 
     var macroTargets = [18, 57, 29];
+    var macroGrams = [25, 34, 78];
+    var macroDenoms = [137, 60, 268];
     var macroFractions = [25 / 137, 34 / 60, 78 / 268];
     var macroArcs = [el.arc0, el.arc1, el.arc2];
     var macroPcts = [el.pct0, el.pct1, el.pct2];
+    var macroSubs = [el.sub0, el.sub1, el.sub2];
     for (i = 0; i < 3; i++) {
       macroArcs[i].style.strokeDasharray = C_MINI.toFixed(3);
       macroArcs[i].style.strokeDashoffset = (C_MINI * (1 - macroFractions[i] * ringP)).toFixed(3);
       var pvTxt = Math.round(macroTargets[i] * ringP) + '%';
       if (macroPcts[i].textContent !== pvTxt) macroPcts[i].textContent = pvTxt;
+      var gramTxt = Math.round(macroGrams[i] * ringP) + '/' + macroDenoms[i] + ' g';
+      if (macroSubs[i].textContent !== gramTxt) macroSubs[i].textContent = gramTxt;
     }
 
     /* ===== Act 4 — feature triad ===== */
-    var triadStarts = [11.65, 11.78, 11.91];
-    var triadExitStarts = [12.68, 12.71, 12.74];
+    var triadStarts = [21.95, 22.33, 22.71];
+    var triadExitStarts = [24.22, 24.27, 24.32];
     for (i = 0; i < 3; i++) {
-      var ti = easeAt(t, triadStarts[i], triadStarts[i] + 0.42, easeOut);
-      var to = easeAt(t, triadExitStarts[i], triadExitStarts[i] + 0.20, easeExit);
+      var ti = easeAt(t, triadStarts[i], triadStarts[i] + 0.65, appleEase);
+      var to = easeAt(t, triadExitStarts[i], triadExitStarts[i] + 0.40, appleDissolve);
       var toO = (t < triadStarts[i] ? 0 : ti) * (1 - to);
       setOpacity(tlines[i], toO);
       if (toO > 0.0001) {
-        tlines[i].style.transform = 'translateY(' + (lerp(46, 0, ti) - 60 * to).toFixed(2) + 'px) scale(' + lerp(0.97, 1, ti).toFixed(4) + ')';
-        setBlur(tlines[i], (1 - ti) * 10 + to * 8);
+        tlines[i].style.transform = 'translateY(' + ((1 - ti) * 20 - 12 * to).toFixed(2) + 'px) scale(' + lerp(0.97, 1, ti).toFixed(4) + ')';
+        setBlur(tlines[i], (1 - ti) * 5 + to * 4);
       }
     }
-    var glIn = easeAt(t, 12.05, 12.48, easeOut);
-    var glOut = easeAt(t, 12.70, 12.92, easeExit);
+    var glIn = easeAt(t, 23.15, 24.05, appleEase);
+    var glOut = easeAt(t, 24.22, 24.62, appleDissolve);
     var glO = glIn * (1 - glOut);
-    setOpacity(el.act4GlowLine, glO * 0.92);
+    setOpacity(el.act4GlowLine, glO * 0.88);
     if (glO > 0.0001) {
       el.act4GlowLine.style.transform = 'scaleX(' + lerp(0.05, 1, glIn).toFixed(4) + ')';
     }
 
     /* ===== Act 5 — real logo lockup ===== */
-    var auraIn = easeAt(t, 12.78, 13.20, easeOut);
-    var auraOut = easeAt(t, 14.45, 14.86, easeExit);
+    var auraIn = easeAt(t, 24.45, 25.20, appleEase);
+    var auraOut = easeAt(t, 27.15, 27.88, appleDissolve);
     var auraO = auraIn * (1 - auraOut);
     setOpacity(el.finalAura, auraO * 0.95);
     if (auraO > 0.0001) {
-      var aScale = 0.94 + 0.05 * Math.sin((t - 12.8) * 1.7);
+      var aScale = 0.96 + 0.04 * Math.sin((t - 24.5) * 1.4);
       el.finalAura.style.transform = 'scale(' + aScale.toFixed(4) + ')';
     }
 
-    var lockOut = easeAt(t, 14.50, 14.88, easeExit);
+    var lockOut = easeAt(t, 27.15, 27.92, appleDissolve);
     var lockO = 1 - lockOut;
     setOpacity(el.lockup, lockO);
     if (lockO > 0.0001 || lockOut > 0) {
-      var holdScale = lerp(1.0, 1.012, easeAt(t, 13.45, 14.50, easeInOut));
-      var outScale = lerp(1.0, 0.97, lockOut);
+      var holdScale = lerp(1.0, 1.008, easeAt(t, 25.85, 27.15, appleDissolve));
+      var outScale = lerp(1.0, 0.98, lockOut);
       el.lockup.style.transform = 'scale(' + (holdScale * outScale).toFixed(4) + ')';
-      setBlur(el.lockup, lockOut * 8);
+      setBlur(el.lockup, lockOut * 5);
     }
 
-    var finalIn = easeAt(t, 12.88, 13.45, easeOut);
-    var finalScale = lerp(0.84, 1.0, finalIn);
-    var finalO = easeAt(t, 12.88, 13.20, easeOut);
+    var finalIn = easeAt(t, 24.50, 25.60, appleEase);
+    var finalScale = lerp(0.92, 1.0, finalIn);
+    var finalO = easeAt(t, 24.50, 25.10, appleEase);
     setOpacity(el.finalLogoWrap, finalO);
     if (finalO > 0.0001) {
       el.finalLogoWrap.style.transform = 'translate(' + (540 - 160).toFixed(2) + 'px,' + (815 - 160).toFixed(2) + 'px) scale(' + finalScale.toFixed(4) + ')';
     }
 
-    var wm2In = easeAt(t, 13.20, 13.52, easeOut);
-    var wm2O = (t < 13.20 ? 0 : wm2In);
+    var wm2In = easeAt(t, 25.05, 25.60, appleEase);
+    var wm2O = (t < 25.05 ? 0 : wm2In);
     setOpacity(el.finalWordmark, wm2O);
     if (wm2O > 0.0001) {
-      el.finalWordmark.style.transform = 'translateY(' + lerp(20, 0, wm2In).toFixed(2) + 'px)';
-      setBlur(el.finalWordmark, (1 - wm2In) * 9);
+      el.finalWordmark.style.transform = 'translateY(' + lerp(16, 0, wm2In).toFixed(2) + 'px)';
+      setBlur(el.finalWordmark, (1 - wm2In) * 5);
     }
 
-    var tag2In = easeAt(t, 13.30, 13.65, easeOut);
-    var tag2O = (t < 13.30 ? 0 : tag2In);
+    var tag2In = easeAt(t, 25.15, 25.85, appleEase);
+    var tag2O = (t < 25.15 ? 0 : tag2In);
     setOpacity(el.finalTagline, tag2O);
     if (tag2O > 0.0001) {
-      el.finalTagline.style.transform = 'translateY(' + lerp(14, 0, tag2In).toFixed(2) + 'px)';
-      setBlur(el.finalTagline, (1 - tag2In) * 6);
+      el.finalTagline.style.transform = 'translateY(' + lerp(12, 0, tag2In).toFixed(2) + 'px)';
+      setBlur(el.finalTagline, (1 - tag2In) * 4);
     }
 
     /* ===== hard bookends: exact solid #000000 ===== */

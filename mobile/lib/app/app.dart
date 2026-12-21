@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 
 import '../core/l10n/l10n_ext.dart';
+import '../core/scaling/app_scale_controller.dart';
+import '../core/scaling/app_scale_math.dart';
+import '../core/scaling/app_scale_tokens.dart';
 import '../core/theme/app_colors.dart';
 import '../core/theme/app_theme.dart';
 import '../core/widgets/nutri_widgets.dart';
@@ -13,6 +16,7 @@ import 'app_dependencies.dart';
 import 'app_scope.dart';
 import 'b2c_shell.dart';
 import 'intro_launch_screen.dart';
+import 'nutri_zoom_flood_overlay.dart';
 import 'session_controller.dart';
 
 class NutriAiApp extends StatefulWidget {
@@ -31,6 +35,7 @@ class NutriAiApp extends StatefulWidget {
 
 class _NutriAiAppState extends State<NutriAiApp> {
   late final SessionController _session;
+  late final AppScaleController _scale;
   final CartController _cart = CartController();
 
   @override
@@ -38,38 +43,88 @@ class _NutriAiAppState extends State<NutriAiApp> {
     super.initState();
     _session = SessionController(widget.dependencies);
     _session.initialize();
+    _scale = AppScaleController(widget.dependencies.preferencesStorage);
   }
 
   @override
   void dispose() {
+    _scale.dispose();
     _cart.dispose();
     _session.dispose();
     super.dispose();
   }
 
+  ThemeData _withScaleFallback(ThemeData theme) {
+    return theme.copyWith(
+      extensions: [
+        ...theme.extensions.values.where((e) => e is! AppScaleTokens),
+        AppScaleTokens.fallback,
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final listenable = Listenable.merge([_session, _scale]);
     return AppScope(
       dependencies: widget.dependencies,
       session: _session,
       cart: _cart,
+      scale: _scale,
       child: AnimatedBuilder(
-        animation: _session,
-        builder: (context, _) => MaterialApp(
-          title: 'Nutri AI',
-          debugShowCheckedModeBanner: false,
-          theme: AppTheme.light(),
-          darkTheme: AppTheme.dark(),
-          themeMode: _session.themeMode,
-          locale: _session.locale,
-          supportedLocales: AppLocalizations.supportedLocales,
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          home: widget.showIntro
-              ? IntroLaunchScreen(
-                  nextScreenBuilder: (_) => const AuthGate(),
-                )
-              : const AuthGate(),
-        ),
+        animation: listenable,
+        builder: (context, _) {
+          final light = _withScaleFallback(AppTheme.light());
+          final dark = _withScaleFallback(AppTheme.dark());
+          return MaterialApp(
+            title: 'Nutri AI',
+            debugShowCheckedModeBanner: false,
+            theme: light,
+            darkTheme: dark,
+            themeMode: _session.themeMode,
+            locale: _session.locale,
+            supportedLocales: AppLocalizations.supportedLocales,
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            builder: (context, child) {
+              final media = MediaQuery.of(context);
+              final values = AppScaleMath.resolve(
+                settings: _scale.settings,
+                size: media.size,
+                systemTextScaler: media.textScaler,
+              );
+              final tokens = AppScaleTokens(
+                uiScale: values.effectiveUiScale,
+                fontScale: values.effectiveFontScale,
+                deviceScale: values.deviceScale,
+              );
+              final theme = Theme.of(context);
+              final scaledTheme = theme.copyWith(
+                extensions: [
+                  ...theme.extensions.values.where((e) => e is! AppScaleTokens),
+                  tokens,
+                ],
+              );
+              return Theme(
+                data: scaledTheme,
+                child: MediaQuery(
+                  data: media.copyWith(
+                    textScaler: TextScaler.linear(values.effectiveFontScale),
+                  ),
+                  child: child ?? const SizedBox.shrink(),
+                ),
+              );
+            },
+            home: widget.showIntro
+                ? IntroLaunchScreen(
+                    nextScreenBuilder: (_) => const AuthGate(),
+                  )
+                : const NutriZoomFloodOverlay(
+                    playOnMount: true,
+                    skipEntryFade: false,
+                    child: AuthGate(),
+                  ),
+          );
+        },
       ),
     );
   }
