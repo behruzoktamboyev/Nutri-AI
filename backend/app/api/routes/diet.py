@@ -47,6 +47,7 @@ from app.services.diet_engine import (
     build_kundalik,
     build_onboarding_ai_conclusion,
     check_food,
+    ensure_onboarding_ready,
     evaluate_assignment,
     get_active_assignment,
     get_or_create_onboarding,
@@ -121,8 +122,7 @@ def complete_onboarding(
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> dict:
-    row = get_or_create_onboarding(db, user.id)
-    missing_steps, missing_fields = onboarding_missing(db, user, row)
+    row, missing_steps, missing_fields, _ = ensure_onboarding_ready(db, user)
     if missing_steps:
         raise AppError(
             ErrorCode.ONBOARDING_INCOMPLETE,
@@ -493,8 +493,7 @@ def get_current_diet_assignment(
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> dict:
-    row = get_or_create_onboarding(db, user.id)
-    missing_steps, missing_fields = onboarding_missing(db, user, row)
+    _row, missing_steps, missing_fields, backfilled = ensure_onboarding_ready(db, user)
     if missing_steps:
         raise AppError(
             ErrorCode.ONBOARDING_INCOMPLETE,
@@ -502,7 +501,11 @@ def get_current_diet_assignment(
             status_code=409,
             details={"missing_steps": missing_steps, "missing_fields": missing_fields},
         )
-    assignment = get_active_assignment(db, user.id) or evaluate_assignment(db, user)
+    assignment = get_active_assignment(db, user.id)
+    if assignment is None:
+        assignment = evaluate_assignment(db, user)
+    elif backfilled:
+        db.commit()
     return assignment_to_payload(db, assignment)
 
 

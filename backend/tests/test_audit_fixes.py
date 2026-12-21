@@ -10,8 +10,10 @@ from app.core.rate_limit import rate_limiter
 from app.db.base import utc_now
 from app.db.migrations import run_db_migrations
 from app.db.models.diet import (
+    DietAssignment,
     DietTable,
     DietTableSlotRule,
+    OnboardingProfile,
     UserAllergy,
     UserDislikedFood,
     UserMedicalCondition,
@@ -917,5 +919,122 @@ def test_onboarding_ai_conclusion_bmi_symptoms_and_markdown_newlines() -> None:
         assert res2.status_code == 200
         assert res2.json()["recommended_table_id"] == 8
         assert res2.json()["inferred_goal"] == "lose"
+
+
+def test_mobile_profile_onboarding_and_legacy_user_unlock_kundalik() -> None:
+    with TestClient(app) as client:
+        # 1. Phone-registered user without full_name completes 4-step mobile onboarding (PUT /profile only)
+        reg = client.post(
+            "/api/v1/auth/register",
+            json={"phone_e164": "+998909876543", "password": "Password123"},
+        )
+        assert reg.status_code == 201, reg.text
+        user_id = reg.json()["user"]["id"]
+        headers = {"Authorization": f"Bearer {reg.json()['access_token']}"}
+
+        prof = client.put(
+            "/api/v1/profile",
+            headers=headers,
+            json={
+                "age": 26,
+                "gender": "male",
+                "height_cm": 180.0,
+                "current_weight_kg": 76.0,
+                "target_weight_kg": 76.0,
+                "activity_level": "moderate",
+                "goal": "maintain",
+                "meals_per_day": 3,
+                "dietary_restrictions": [],
+                "allergies": [],
+                "disliked_foods": [],
+                "home_cooking_habit": "balanced",
+                "budget_level": "standard",
+                "household_size": 1,
+                "delivery_zone_id": None,
+                "health_conditions": [],
+                "medications": "",
+                "health_notes": "",
+            },
+        )
+        assert prof.status_code == 200, prof.text
+
+        status_res = client.get("/api/v1/onboarding/status", headers=headers)
+        assert status_res.status_code == 200, status_res.text
+        assert status_res.json()["completed"] is True
+        assert status_res.json()["missing_steps"] == []
+
+        kundalik_res = client.get("/api/v1/kundalik", headers=headers)
+        assert kundalik_res.status_code == 200, kundalik_res.text
+        assert kundalik_res.json()["table"]["id"] == 15
+
+        check_res = client.get("/api/v1/kundalik/check-food", params={"q": "osh"}, headers=headers)
+        assert check_res.status_code == 200, check_res.text
+
+        assign_res = client.get("/api/v1/diet-assignment/current", headers=headers)
+        assert assign_res.status_code == 200, assign_res.text
+        assert assign_res.json()["primary_table_id"] == 15
+
+        # 2. Existing stuck user with UserProfile targets but incomplete OnboardingProfile unlocks Kundalik
+        with SessionLocal() as db:
+            ob = db.scalar(select(OnboardingProfile).where(OnboardingProfile.user_id == user_id))
+            assert ob is not None
+            ob.completed_steps = []
+            ob.completed_at = None
+            ob.safety_consent = False
+            ob.data = {
+                "identity": {"age": 26, "gender": "male"},
+                "metrics": {
+                    "age": 26,
+                    "height_cm": 180.0,
+                    "current_weight_kg": 76.0,
+                    "target_weight_kg": 76.0,
+                    "goal": "maintain",
+                },
+                "schedule": {"activity_level": "moderate", "meals_per_day": 3},
+                "medical": {"conditions": [], "no_conditions": True},
+                "preferences": {"allergies": []},
+            }
+            for row in db.scalars(select(DietAssignment).where(DietAssignment.user_id == user_id)).all():
+                db.delete(row)
+            db.commit()
+
+        unlocked = client.get("/api/v1/kundalik", headers=headers)
+        assert unlocked.status_code == 200, unlocked.text
+        assert unlocked.json()["table"]["id"] == 15
+
+        # 3. User mid-way through 6-step /onboarding/step/* API is NOT prematurely unlocked
+        reg2 = client.post(
+            "/api/v1/auth/register",
+            json={"email": "mid_6step@nutriai.uz", "password": "Password123", "full_name": "Madina"},
+        )
+        assert reg2.status_code == 201
+        h2 = {"Authorization": f"Bearer {reg2.json()['access_token']}"}
+        assert (
+            client.put(
+                "/api/v1/onboarding/step/identity",
+                headers=h2,
+                json={"data": {"full_name": "Madina", "age": 25, "gender": "female", "city": "Urganch"}},
+            ).status_code
+            == 200
+        )
+        assert (
+            client.put(
+                "/api/v1/onboarding/step/metrics",
+                headers=h2,
+                json={
+                    "data": {
+                        "height_cm": 165.0,
+                        "current_weight_kg": 60.0,
+                        "target_weight_kg": 58.0,
+                        "goal": "lose",
+                    }
+                },
+            ).status_code
+            == 200
+        )
+        mid_k = client.get("/api/v1/kundalik", headers=h2)
+        assert mid_k.status_code == 409
+        assert mid_k.json()["error_code"] == "ONBOARDING_INCOMPLETE"
+
 
 

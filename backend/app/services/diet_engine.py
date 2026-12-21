@@ -706,10 +706,148 @@ def onboarding_missing(
     return missing_steps, missing_fields
 
 
-def onboarding_status_payload(db: Session, user: User) -> dict[str, Any]:
-    row = get_or_create_onboarding(db, user.id)
+def backfill_onboarding_from_profile(
+    db: Session,
+    user: User,
+    row: OnboardingProfile | None = None,
+    *,
+    profile: UserProfile | None = None,
+    force: bool = False,
+) -> bool:
+    """Fill missing OnboardingProfile steps/fields from an existing UserProfile or DietAssignment.
+
+    Mobile's 4-step onboarding submits via ``PUT /api/v1/profile`` instead of the
+    step-by-step ``/api/v1/onboarding/*`` endpoints. When ``force=True`` (explicit
+    ``PUT /profile`` save) or when a legacy user already has a ``UserProfile`` with
+    no step-API progress (or an active ``DietAssignment``), missing required keys
+    are populated with safe defaults without overwriting existing user inputs.
+    Returns ``True`` if the onboarding row was updated.
+    """
+    row = row or get_or_create_onboarding(db, user.id)
+    profile = profile or db.scalar(select(UserProfile).where(UserProfile.user_id == user.id))
+    active_assignment = get_active_assignment(db, user.id)
+    if not force:
+        has_legacy_profile = profile is not None and not row.completed_steps
+        if not has_legacy_profile and active_assignment is None:
+            return False
+    if profile is None and active_assignment is None:
+        return False
+
+    data = dict(row.data or {})
+    ident = dict(_get_step_data(data, "identity"))
+    met = dict(_get_step_data(data, "metrics"))
+    sched = dict(_get_step_data(data, "schedule"))
+    med = dict(_get_step_data(data, "medical"))
+    prefs = dict(_get_step_data(data, "preferences"))
+    consent = dict(_get_step_data(data, "consent"))
+
+    if not (ident.get("full_name") or user.full_name):
+        ident["full_name"] = user.phone_e164 or user.email or "Foydalanuvchi"
+    if not ident.get("birth_date") and not ident.get("age"):
+        ident["age"] = profile.age if profile is not None else 30
+    if not ident.get("gender"):
+        ident["gender"] = profile.gender if profile is not None else "female"
+    if profile is not None and profile.delivery_zone_id is not None and not ident.get("delivery_zone_id"):
+        ident["delivery_zone_id"] = profile.delivery_zone_id
+    if not ident.get("city") and not ident.get("delivery_zone_id"):
+        ident["city"] = "Urganch"
+
+    if met.get("height_cm") in (None, ""):
+        met["height_cm"] = profile.height_cm if profile is not None else 165.0
+    if met.get("current_weight_kg") in (None, ""):
+        met["current_weight_kg"] = profile.current_weight_kg if profile is not None else 70.0
+    if met.get("target_weight_kg") in (None, ""):
+        met["target_weight_kg"] = profile.target_weight_kg if profile is not None else met["current_weight_kg"]
+    if met.get("goal") in (None, ""):
+        met["goal"] = profile.goal if profile is not None else "maintain"
+    if met.get("age") in (None, "") and not ident.get("birth_date") and profile is not None:
+        met["age"] = profile.age
+
+    if sched.get("wake_time") in (None, ""):
+        sched["wake_time"] = "07:00"
+    if sched.get("sleep_time") in (None, ""):
+        sched["sleep_time"] = "23:00"
+    if sched.get("occupation") in (None, ""):
+        sched["occupation"] = "general"
+    if sched.get("meals_per_day") in (None, ""):
+        sched["meals_per_day"] = profile.meals_per_day if profile is not None else 3
+    if sched.get("activity_level") in (None, "") and profile is not None:
+        sched["activity_level"] = profile.activity_level
+    if sched.get("shift_type") in (None, "") and sched.get("schedule_pattern") in (None, ""):
+        sched["shift_type"] = "standard_day"
+
+    if "conditions" not in med and not med.get("no_conditions"):
+        if profile is not None and profile.health_conditions:
+            normalized_conds = [
+                {"slug": normalize_condition_slug(str(c)), "status": "active"}
+                for c in profile.health_conditions
+                if normalize_condition_slug(str(c)) not in ("", "none", "other")
+            ]
+            med["conditions"] = normalized_conds
+            med["no_conditions"] = len(normalized_conds) == 0
+        else:
+            med["conditions"] = []
+            med["no_conditions"] = True
+
+    if "allergies" not in prefs:
+        if profile is not None and profile.allergies:
+            prefs["allergies"] = [
+                {"slug": str(a).lower(), "name_uz": str(a), "severity": "allergy"}
+                for a in profile.allergies
+            ]
+        else:
+            prefs["allergies"] = []
+    if "disliked_foods" not in prefs and profile is not None and profile.disliked_foods:
+        prefs["disliked_foods"] = list(profile.disliked_foods)
+    if "dietary_restrictions" not in prefs and profile is not None and profile.dietary_restrictions:
+        prefs["dietary_restrictions"] = list(profile.dietary_restrictions)
+    if not prefs.get("diet_pattern"):
+        prefs["diet_pattern"] = "halal"
+
+    if consent.get("safety_consent") is not True:
+        consent["safety_consent"] = True
+
+    data["identity"] = ident
+    data["metrics"] = met
+    data["schedule"] = sched
+    data["medical"] = med
+    data["preferences"] = prefs
+    data["consent"] = consent
+    row.data = data
+    row.safety_consent = True
+
+    existing_steps = list(row.completed_steps or [])
+    for step in STEP_KEYS:
+        if step not in existing_steps:
+            existing_steps.append(step)
+    row.completed_steps = existing_steps
+    row.completed_at = row.completed_at or utc_now()
+    _sync_structured_rows(db, user.id, data)
+    return True
+
+
+def ensure_onboarding_ready(
+    db: Session, user: User, row: OnboardingProfile | None = None
+) -> tuple[OnboardingProfile, list[str], dict[str, list[str]], bool]:
+    """Check onboarding completeness, backfilling legacy UserProfile holders if stuck."""
+    row = row or get_or_create_onboarding(db, user.id)
     missing_steps, missing_fields = onboarding_missing(db, user, row)
+    backfilled = False
+    if missing_steps or row.completed_at is None:
+        if backfill_onboarding_from_profile(db, user, row):
+            backfilled = True
+            db.flush()
+            missing_steps, missing_fields = onboarding_missing(db, user, row)
+    return row, missing_steps, missing_fields, backfilled
+
+
+def onboarding_status_payload(db: Session, user: User) -> dict[str, Any]:
+    row, missing_steps, missing_fields, backfilled = ensure_onboarding_ready(db, user)
     assignment = get_active_assignment(db, user.id)
+    if assignment is None and not missing_steps and backfilled:
+        assignment = evaluate_assignment(db, user, trigger_reason="Onboarding yakunlandi")
+    elif backfilled:
+        db.commit()
     return {
         "user_id": user.id,
         "completed_steps": list(row.completed_steps or []),
@@ -1690,8 +1828,7 @@ def _build_suggested_meals(
 def build_kundalik(
     db: Session, user: User, day: date | None = None
 ) -> dict[str, Any]:
-    row = get_or_create_onboarding(db, user.id)
-    missing_steps, missing_fields = onboarding_missing(db, user, row)
+    row, missing_steps, missing_fields, backfilled = ensure_onboarding_ready(db, user)
     if missing_steps:
         raise AppError(
             ErrorCode.ONBOARDING_INCOMPLETE,
@@ -1702,6 +1839,8 @@ def build_kundalik(
     assignment = get_active_assignment(db, user.id)
     if assignment is None:
         assignment = evaluate_assignment(db, user, trigger_reason="Kundalik ochildi")
+    elif backfilled:
+        db.commit()
     inputs = _extract_inputs(db, user, row)
     primary = db.get(DietTable, assignment.primary_table_id)
     if primary is None:
@@ -1932,8 +2071,7 @@ def evaluate_food_for_tables(
 
 
 def check_food(db: Session, user: User, query: str) -> dict[str, Any]:
-    row = get_or_create_onboarding(db, user.id)
-    missing_steps, missing_fields = onboarding_missing(db, user, row)
+    row, missing_steps, missing_fields, backfilled = ensure_onboarding_ready(db, user)
     if missing_steps:
         raise AppError(
             ErrorCode.ONBOARDING_INCOMPLETE,
@@ -1941,7 +2079,11 @@ def check_food(db: Session, user: User, query: str) -> dict[str, Any]:
             status_code=409,
             details={"missing_steps": missing_steps, "missing_fields": missing_fields},
         )
-    assignment = get_active_assignment(db, user.id) or evaluate_assignment(db, user)
+    assignment = get_active_assignment(db, user.id)
+    if assignment is None:
+        assignment = evaluate_assignment(db, user, trigger_reason="Kundalik ochildi")
+    elif backfilled:
+        db.commit()
     inputs = _extract_inputs(db, user, row)
     resolved = resolve_slot_rules(db, assignment=assignment, inputs=inputs)
     query_clean = query.strip()

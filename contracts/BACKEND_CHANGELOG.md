@@ -2,6 +2,14 @@
 
 Append-only log (**newest entry at the top**) documenting every API change for the Flutter frontend agent.
 
+## 2026-12-21 — Sync Mobile Onboarding (`PUT /api/v1/profile`) & Unlock Kundalik Fallback (`ONBOARD-01`, `KUNDALIK-01`)
+- Endpoint(s): `PUT /api/v1/profile`, `GET /api/v1/kundalik`, `GET /api/v1/kundalik/check-food`, `GET /api/v1/diet-assignment/current`, `GET /api/v1/onboarding/status`, `POST /api/v1/onboarding/complete`
+- Key changes:
+  - Updated `PUT /api/v1/profile` to populate missing onboarding step defaults (`city="Urganch"`, `wake_time="07:00"`, `sleep_time="23:00"`, `occupation="general"`, `shift_type="standard_day"`, `diet_pattern="halal"`, `safety_consent=true`, `full_name` fallback when empty) without overwriting existing step inputs, mark onboarding completed (`completed_steps` + `completed_at`), and run deterministic `evaluate_assignment`.
+  - Added automatic legacy-profile backfill (`ensure_onboarding_ready` / `backfill_onboarding_from_profile`) so existing users who already saved targets (`UserProfile`) or an active `DietAssignment` immediately unlock `GET /api/v1/kundalik` without re-onboarding, while users mid-way through step-by-step `/onboarding/step/*` remain gated until finished.
+- Auth / Errors: Unchanged (`401 UNAUTHORIZED`, `409 ONBOARDING_INCOMPLETE`, `422 VALIDATION_ERROR`)
+- BREAKING: None
+
 ## 2026-12-20 — AI Onboarding Conclusion (`ONBOARD-01`) & Markdown Newline Preservation (`CHAT-01`)
 - Endpoint(s): `POST /api/v1/onboarding/ai-conclusion`, `POST /api/v1/chat/message`
 - Key changes:

@@ -26,10 +26,10 @@ from app.schemas.profile import (
 )
 from app.services.diet_engine import (
     _sync_structured_rows,
+    backfill_onboarding_from_profile,
     evaluate_assignment,
     get_or_create_onboarding,
     normalize_condition_slug,
-    onboarding_missing,
 )
 from app.services.nutrition import (
     ActivityLevel,
@@ -305,11 +305,14 @@ def upsert_profile(
     onboarding.data = ob_data
     db.flush()
     _sync_structured_rows(db, user.id, onboarding.data)
-    missing_steps, _ = onboarding_missing(db, user, onboarding)
-    if onboarding.completed_at is not None and not missing_steps:
-        evaluate_assignment(
-            db, user, trigger_reason="Profil ma'lumotlari yangilandi", commit=False
-        )
+    backfill_onboarding_from_profile(db, user, onboarding, profile=profile, force=True)
+    db.flush()
+    evaluate_assignment(
+        db,
+        user,
+        trigger_reason="Onboarding yakunlandi" if is_new else "Profil ma'lumotlari yangilandi",
+        commit=False,
+    )
 
     _record_metric_snapshot(
         db,
