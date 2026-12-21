@@ -1,4 +1,5 @@
 import '../../../core/network/api_exception.dart';
+import '../domain/auth_diagnostics.dart';
 import '../models/auth_models.dart';
 
 abstract class AuthRepository {
@@ -126,16 +127,47 @@ class ApiAuthRepository implements AuthRepository {
     String? email,
     required String password,
   }) async {
-    final json = await _client.post(
-      '/api/v1/auth/login',
-      authenticated: false,
-      body: {
-        'phone_e164': phoneE164,
-        'email': email,
-        'password': password,
-      },
+    final payload = <String, dynamic>{
+      'phone_e164': phoneE164,
+      'email': email,
+      'password': password,
+    };
+    final stopwatch = Stopwatch()..start();
+    authLog(
+      'request method=POST url=${redactUrl('${_client.baseUrl}/api/v1/auth/login')} '
+      'payloadKeys=${payload.keys.join(',')}',
     );
-    return AuthTokenResponse.fromJson(json as Map<String, dynamic>);
+    try {
+      final json = await _client.post(
+        '/api/v1/auth/login',
+        authenticated: false,
+        body: payload,
+      );
+      final map = json is Map<String, dynamic>
+          ? json
+          : Map<String, dynamic>.from(json as Map);
+      final token = map['access_token'];
+      authLog(
+        'response status=200 elapsedMs=${stopwatch.elapsedMilliseconds} '
+        'jsonKeys=${topLevelKeys(map)} '
+        'tokenIsSet=${token is String && token.isNotEmpty} '
+        'tokenLength=${token is String ? token.length : 0}',
+      );
+      return AuthTokenResponse.fromJson(map);
+    } on ApiException catch (error) {
+      authLog(
+        'response status=${error.statusCode ?? 'n/a'} '
+        'elapsedMs=${stopwatch.elapsedMilliseconds} error=${error.code} '
+        'body="${redactBody(error.responseBody ?? error.message)}"',
+      );
+      rethrow;
+    } catch (error) {
+      authLog(
+        'response status=n/a elapsedMs=${stopwatch.elapsedMilliseconds} '
+        'error=${error.runtimeType} body="${redactBody(error)}"',
+      );
+      rethrow;
+    }
   }
 
   @override

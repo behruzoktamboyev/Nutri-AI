@@ -286,6 +286,30 @@ abstract class AppLocalizations {
   /// **'Email/telefon yoki parol noto\'g\'ri.'**
   String get invalidCredentials;
 
+  /// No description provided for @loginTimeout.
+  ///
+  /// In uz, this message translates to:
+  /// **'So\'rov vaqti tugadi. Internet aloqasini tekshirib, qayta urinib ko\'ring.'**
+  String get loginTimeout;
+
+  /// No description provided for @loginServerError.
+  ///
+  /// In uz, this message translates to:
+  /// **'Server xatoligi ({status}). Birozdan so\'ng qayta urinib ko\'ring.'**
+  String loginServerError(String status);
+
+  /// No description provided for @loginAccountInactive.
+  ///
+  /// In uz, this message translates to:
+  /// **'Hisobingiz faol emas yoki tasdiqlanmagan.'**
+  String get loginAccountInactive;
+
+  /// No description provided for @loginParseError.
+  ///
+  /// In uz, this message translates to:
+  /// **'Serverdan noto\'g\'ri javob olindi. Qayta urinib ko\'ring.'**
+  String get loginParseError;
+
   /// No description provided for @sessionExpired.
   ///
   /// In uz, this message translates to:

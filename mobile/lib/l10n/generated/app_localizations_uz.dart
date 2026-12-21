@@ -102,6 +102,23 @@ class AppLocalizationsUz extends AppLocalizations {
   String get invalidCredentials => 'Email/telefon yoki parol noto\'g\'ri.';
 
   @override
+  String get loginTimeout =>
+      'So\'rov vaqti tugadi. Internet aloqasini tekshirib, qayta urinib ko\'ring.';
+
+  @override
+  String loginServerError(String status) {
+    return 'Server xatoligi ($status). Birozdan so\'ng qayta urinib ko\'ring.';
+  }
+
+  @override
+  String get loginAccountInactive =>
+      'Hisobingiz faol emas yoki tasdiqlanmagan.';
+
+  @override
+  String get loginParseError =>
+      'Serverdan noto\'g\'ri javob olindi. Qayta urinib ko\'ring.';
+
+  @override
   String get sessionExpired => 'Sessiya muddati tugadi. Qayta kiring.';
 
   @override

@@ -22,16 +22,27 @@ String apiErrorMessageWithL10n(
   bool unauthorizedAsInvalidCredentials = false,
 }) {
   if (error is ApiException) {
+    if (error.isTimeout) return l10n.loginTimeout;
     if (error.isNetwork) return l10n.networkError;
     if (error.isInviteRequired) return l10n.inviteRequired;
-    if (unauthorizedAsInvalidCredentials && error.isUnauthorized) {
+    if (unauthorizedAsInvalidCredentials && error.statusCode == 403) {
+      return l10n.loginAccountInactive;
+    }
+    if (unauthorizedAsInvalidCredentials &&
+        (error.isUnauthorized || error.statusCode == 400)) {
       return l10n.invalidCredentials;
     }
     if (error.code == 'PREMIUM_REQUIRED') return l10n.lockedFeature;
     if (error.isUnauthorized) return l10n.sessionExpired;
     if (error.isForbiddenRole) return l10n.forbiddenRole;
+    if (error.isServerError) {
+      return l10n.loginServerError('${error.statusCode ?? 500}');
+    }
     final message = error.message.trim();
     if (message.isNotEmpty) return message;
+  }
+  if (error is FormatException || error is TypeError) {
+    return l10n.loginParseError;
   }
   return l10n.errorGeneric;
 }

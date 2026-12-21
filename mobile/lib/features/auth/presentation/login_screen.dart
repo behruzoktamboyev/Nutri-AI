@@ -2,10 +2,12 @@ import 'package:flutter/material.dart';
 
 import '../../../app/app_scope.dart';
 import '../../../core/l10n/l10n_ext.dart';
+import '../../../core/network/api_exception.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/error_text.dart';
 import '../../../core/widgets/nutri_widgets.dart';
 import '../../../l10n/generated/app_localizations.dart';
+import '../domain/auth_diagnostics.dart';
 import '../models/auth_models.dart';
 import 'otp_screen.dart';
 import 'register_screen.dart';
@@ -88,18 +90,34 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   Future<void> _submit() async {
-    if (!(_formKey.currentState?.validate() ?? false)) return;
+    final valid = _formKey.currentState?.validate() ?? false;
+    authLog(
+      'submit identifier=${redactIdentifier(_identifierController.text)} '
+      'passwordLength=${_passwordController.text.length} validator=$valid',
+    );
+    if (!valid) return;
     setState(() {
       _loading = true;
       _error = null;
     });
     try {
-      await AppScope.read(context).session.loginWithPassword(
-            identifier: _identifierController.text,
-            password: _passwordController.text,
-          );
+      final session = AppScope.read(context).session;
+      await session.loginWithPassword(
+        identifier: _identifierController.text,
+        password: _passwordController.text,
+      );
+      if (!mounted) return;
+      authLog('route from=login to=root authStatus=${session.status.name}');
+      final navigator = Navigator.of(context);
+      if (navigator.canPop()) {
+        navigator.popUntil((route) => route.isFirst);
+      }
     } catch (error) {
       if (!mounted) return;
+      authLog(
+        'submit failed error=${error.runtimeType} '
+        'status=${error is ApiException ? error.statusCode ?? 'n/a' : 'n/a'}',
+      );
       setState(() {
         _error = apiErrorMessage(
           context,
@@ -221,9 +239,8 @@ class _LoginScreenState extends State<LoginScreen> {
                         labelText: l10n.passwordLabel,
                         prefixIcon: const Icon(Icons.lock_outline_rounded),
                         suffixIcon: IconButton(
-                          tooltip: _obscure
-                              ? l10n.showPassword
-                              : l10n.hidePassword,
+                          tooltip:
+                              _obscure ? l10n.showPassword : l10n.hidePassword,
                           onPressed: () => setState(() => _obscure = !_obscure),
                           icon: Icon(
                             _obscure
@@ -397,8 +414,9 @@ class _LoginScreenState extends State<LoginScreen> {
                       ),
                     ],
                     const SizedBox(height: 20),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
+                    Wrap(
+                      alignment: WrapAlignment.center,
+                      crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
                         Text(
                           l10n.noAccount,

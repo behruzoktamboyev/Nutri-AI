@@ -102,6 +102,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String get invalidCredentials => 'Incorrect email/phone or password.';
 
   @override
+  String get loginTimeout =>
+      'The request timed out. Check your connection and try again.';
+
+  @override
+  String loginServerError(String status) {
+    return 'Server error ($status). Please try again shortly.';
+  }
+
+  @override
+  String get loginAccountInactive => 'Your account is inactive or unverified.';
+
+  @override
+  String get loginParseError =>
+      'The server returned an invalid response. Please try again.';
+
+  @override
   String get sessionExpired => 'Session expired. Please sign in again.';
 
   @override

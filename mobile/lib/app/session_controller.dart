@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../core/mock/mock_store.dart';
 import '../core/network/api_exception.dart';
+import '../features/auth/domain/auth_diagnostics.dart';
 import '../features/auth/models/auth_models.dart';
 import '../features/profile/models/profile_models.dart';
 import 'app_dependencies.dart';
@@ -287,29 +288,104 @@ class SessionController extends ChangeNotifier {
 
   Future<void> _afterAuth(AuthTokenResponse session) async {
     await _deps.tokenStorage.writeToken(session.accessToken);
+    final readBack = await _deps.tokenStorage.readToken();
+    authLog(
+      'persist keys=[access_token] '
+      'tokenIsSet=${readBack != null && readBack.isNotEmpty} '
+      'tokenLength=${readBack?.length ?? 0}',
+    );
     _user = session.user;
     _deps.store.activeUserId = session.user.id;
     await _deps.cache.writeActiveUser(session.user);
-    await _loadAuthenticatedState();
+    try {
+      await _loadAuthenticatedState();
+    } on ApiException catch (error) {
+      if (error.isUnauthorized) {
+        await _clearSessionState();
+        _status = SessionStatus.unauthenticated;
+        notifyListeners();
+        rethrow;
+      }
+      await _enterAuthenticatedWithRefresh();
+      authLog(
+        'post_login result=degraded error=${error.code} '
+        'status=${error.statusCode ?? 'n/a'}',
+      );
+    } catch (error) {
+      await _enterAuthenticatedWithRefresh();
+      authLog(
+        'post_login result=degraded error=${error.runtimeType}',
+      );
+    }
   }
 
-  Future<void> _loadAuthenticatedState() async {
-    final results = await Future.wait<Object?>([
-      _deps.profileRepository.getProfile(),
-      _fetchProgressOrNull(),
-    ]);
-    final profile = results[0] as UserProfile?;
-    _profile = profile;
-    if (profile == null) {
-      _progress = null;
-      _status = SessionStatus.needsProfile;
-      notifyListeners();
-      return;
-    }
-    _progress = results[1] as ProfileProgress?;
+  Future<void> _enterAuthenticatedWithRefresh() async {
     await _persistSessionCache();
     _status = SessionStatus.authenticated;
     notifyListeners();
+    unawaited(_refreshSessionInBackground());
+  }
+
+  Future<void> _loadAuthenticatedState() async {
+    UserProfile? profile;
+    var profileLoadFailed = false;
+    try {
+      profile = await _deps.profileRepository.getProfile();
+      authLog(
+        'post_login profile=ok hasProfile=${profile != null}',
+      );
+    } on ApiException catch (error) {
+      if (error.isUnauthorized) rethrow;
+      profileLoadFailed = true;
+      authLog(
+        'post_login profile=error status=${error.statusCode ?? 'n/a'} '
+        'error=${error.code}',
+      );
+    } catch (error) {
+      profileLoadFailed = true;
+      authLog('post_login profile=error error=${error.runtimeType}');
+    }
+
+    if (profile == null && !profileLoadFailed) {
+      _profile = null;
+      _progress = null;
+      _status = SessionStatus.needsProfile;
+      authLog('post_login route=needsProfile reason=profileMissing');
+      notifyListeners();
+      return;
+    }
+
+    _profile = profile;
+    if (profile != null) {
+      try {
+        _progress = await _fetchProgressOrNull();
+        authLog(
+          'post_login progress=ok hasProgress=${_progress != null}',
+        );
+      } on ApiException catch (error) {
+        if (error.isUnauthorized) rethrow;
+        _progress = null;
+        authLog(
+          'post_login progress=error status=${error.statusCode ?? 'n/a'} '
+          'error=${error.code}',
+        );
+      } catch (error) {
+        _progress = null;
+        authLog('post_login progress=error error=${error.runtimeType}');
+      }
+    } else {
+      _progress = null;
+    }
+
+    await _persistSessionCache();
+    _status = SessionStatus.authenticated;
+    authLog(
+      'post_login route=authenticated degradedProfileLoad=$profileLoadFailed',
+    );
+    notifyListeners();
+    if (profileLoadFailed) {
+      unawaited(_refreshSessionInBackground());
+    }
   }
 
   Future<void> _refreshProgressInternal() async {

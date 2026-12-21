@@ -102,6 +102,23 @@ class AppLocalizationsRu extends AppLocalizations {
   String get invalidCredentials => 'Неверный email/телефон или пароль.';
 
   @override
+  String get loginTimeout =>
+      'Время запроса истекло. Проверьте соединение и повторите попытку.';
+
+  @override
+  String loginServerError(String status) {
+    return 'Ошибка сервера ($status). Повторите попытку позже.';
+  }
+
+  @override
+  String get loginAccountInactive =>
+      'Ваш аккаунт неактивен или не подтверждён.';
+
+  @override
+  String get loginParseError =>
+      'Сервер вернул некорректный ответ. Повторите попытку.';
+
+  @override
   String get sessionExpired => 'Сессия истекла. Войдите снова.';
 
   @override
