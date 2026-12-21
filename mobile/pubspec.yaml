@@ -29,4 +29,5 @@ flutter:
     - assets/ai_legal_policy.md
     - assets/images/dishes/
     - assets/images/ingredients/
-    - assets/video/intro_launch.mp4
+    - assets/video/intro_first_launch.mp4
+    - assets/video/intro_cold_start.mp4

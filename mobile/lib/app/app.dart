@@ -15,8 +15,7 @@ import '../l10n/generated/app_localizations.dart';
 import 'app_dependencies.dart';
 import 'app_scope.dart';
 import 'b2c_shell.dart';
-import 'intro_launch_screen.dart';
-import 'nutri_zoom_flood_overlay.dart';
+import 'intro_video_overlay.dart';
 import 'session_controller.dart';
 
 class NutriAiApp extends StatefulWidget {
@@ -114,15 +113,10 @@ class _NutriAiAppState extends State<NutriAiApp> {
                 ),
               );
             },
-            home: widget.showIntro
-                ? IntroLaunchScreen(
-                    nextScreenBuilder: (_) => const AuthGate(),
-                  )
-                : const NutriZoomFloodOverlay(
-                    playOnMount: true,
-                    skipEntryFade: false,
-                    child: AuthGate(),
-                  ),
+            home: IntroVideoOverlay(
+              isFirstLaunch: widget.showIntro,
+              child: const AuthGate(),
+            ),
           );
         },
       ),

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Deterministic frame renderer for Nutri AI intro V3 (Plan B, 840 frames / 28s).
+// Deterministic frame renderer for Nutri AI intro showcase (Plan B, 750 frames / 25s).
 // Launches an isolated headless Cromite, drives window.seekToFrame(i) over CDP,
 // and writes PNG frames into tools/intro_anim/frames (or a custom --out dir).
 
@@ -15,7 +15,7 @@ const CHROME = existsSync('/usr/lib/cromite/cromite') ? '/usr/lib/cromite/cromit
 const PORT = Number(process.env.CDP_PORT || 9333);
 const W = 1080;
 const H = 1920;
-const TOTAL = 840;
+const TOTAL = 750;
 
 function parseArgs(argv) {
   const args = { out: path.join(ROOT, 'frames'), frames: null, html: path.join(ROOT, 'scene.html') };

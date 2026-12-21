@@ -3,7 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../../../app/app_scope.dart';
-import '../../../app/intro_launch_screen.dart';
+import '../../../app/intro_video_overlay.dart';
 import '../../../core/l10n/l10n_ext.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/error_text.dart';
@@ -93,21 +93,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
   void _openIntroReplay() {
     Navigator.of(context).push<void>(
       PageRouteBuilder<void>(
-        opaque: true,
-        transitionDuration: const Duration(milliseconds: 250),
+        opaque: false,
+        barrierColor: Colors.transparent,
+        transitionDuration: Duration.zero,
         reverseTransitionDuration: const Duration(milliseconds: 250),
         pageBuilder: (context, animation, secondaryAnimation) =>
-            const IntroLaunchScreen(replayOnly: true),
-        transitionsBuilder: (context, animation, secondaryAnimation, child) {
-          final curved = CurvedAnimation(
-            parent: animation,
-            curve: Curves.easeOutCubic,
-          );
-          return ColoredBox(
-            color: const Color(0xFF000000),
-            child: FadeTransition(opacity: curved, child: child),
-          );
-        },
+            const IntroVideoOverlay(
+          isFirstLaunch: true,
+          replayOnly: true,
+          child: SizedBox.shrink(),
+        ),
+        transitionsBuilder: (context, animation, secondaryAnimation, child) =>
+            child,
       ),
     );
   }
